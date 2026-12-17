@@ -21,6 +21,14 @@ BE9A5F71B888C772F7D6CDD1651C6E08F15EEB5E9098DF0B9599D70D72C970E0
 
 如哈希不一致，请以 GitHub Release 为准。
 
+## 界面预览
+
+![软件启动器](docs/screenshots/launcher.png)
+
+![资源地图全貌](docs/screenshots/map-overview.webp)
+
+![资源与矿物显示](docs/screenshots/map-resources.webp)
+
 ## 运行环境
 
 - Windows 10/11 64 位（PSS 和进程读取是 Windows 能力）
