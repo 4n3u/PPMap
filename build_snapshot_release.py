@@ -1,0 +1,125 @@
+"""Build one sanitized snapshot release (PSS capture retained, no bridge)."""
+import json, os, shutil, sys, zipfile
+from pathlib import Path
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / 'dist' / '星布谷地资源地图-快照版'
+ZIP = ROOT / 'dist' / '星布谷地资源地图-快照版.zip'
+if OUT.exists(): shutil.rmtree(OUT)
+if ZIP.exists(): ZIP.unlink()
+(OUT / 'state').mkdir(parents=True)
+(OUT / 'icons').mkdir(parents=True)
+
+# --- runtime code (snapshot path; no bridge/live_snapshot) ---
+CODE = [
+    'snapshot_server.py', 'snapshot_view.html', 'snapshot_collect.py', 'snapshot.py',
+    'live_collector.py', 'runtime_reader.py', 'decode_metadata.py', 'entity_extract.py',
+    'codex_collector.py', 'world_ops.py', 'build_terrain_height.py',
+]
+for name in CODE:
+    shutil.copy2(ROOT / name, OUT / name)
+
+# --- map assets (exclude the non-runtime reference dump) ---
+shutil.copytree(ROOT / 'map-assets', OUT / 'map-assets',
+                ignore=shutil.ignore_patterns('models-3d-reference.json'))
+
+# --- icons: downscale to <=64 px, strip metadata, keep manifest names ---
+src_icons = ROOT / 'icons'
+manifest = json.load(open(src_icons / 'manifest.json', encoding='utf8'))
+
+# Only ship icon files the page can actually resolve: by_config (canonical
+# icon per config ID), by_stem (asset fallback), and explicit custom aliases.
+# The raw UISprite dump contains many unreferenced _s/_b/variant files.
+used_icons = set()
+for v in (manifest.get('by_config') or {}).values():
+    if isinstance(v, str) and v:
+        used_icons.add(v)
+for v in (manifest.get('by_stem') or {}).values():
+    if isinstance(v, str) and v:
+        used_icons.add(v)
+for v in (manifest.get('custom') or {}).values():
+    if isinstance(v, dict) and v.get('file'):
+        used_icons.add(v['file'])
+
+for p in src_icons.glob('*.png'):
+    if p.name not in used_icons:
+        continue
+    try:
+        with Image.open(p) as im:
+            im = im.convert('RGBA')
+            if max(im.size) > 64:
+                im.thumbnail((64, 64), Image.Resampling.LANCZOS)
+            im.save(OUT / 'icons' / p.name, 'PNG', optimize=True)
+    except Exception:
+        shutil.copy2(p, OUT / 'icons' / p.name)
+shutil.copy2(src_icons / 'manifest.json', OUT / 'icons' / 'manifest.json')
+
+# --- state: DO NOT ship the author's planet ---
+# Terrain, live entities and terrain identity are per-account/per-planet.
+# Every user has a different planet, so the first capture must discover and
+# rebuild it locally. Only generic game data and an empty codex are shipped.
+if (ROOT / 'state' / 'quality_by_name.json').exists():
+    shutil.copy2(ROOT / 'state' / 'quality_by_name.json', OUT / 'state' / 'quality_by_name.json')
+# Keep only the generic name tables for the first build; no grid, bounds,
+# image, terrain_id or per-planet data.
+try:
+    src_terrain = json.load(open(ROOT / 'state' / 'terrain.json', encoding='utf8'))
+    names_only = {k: src_terrain[k] for k in
+                  ('names', 'names_by_config', 'official_names_by_config', 'official_names_by_stem')
+                  if k in src_terrain}
+    json.dump(names_only, open(OUT / 'state' / 'terrain.json', 'w', encoding='utf8'),
+              ensure_ascii=False, separators=(',', ':'))
+except Exception:
+    pass
+json.dump({}, open(OUT / 'state' / 'star_map.json', 'w', encoding='utf8'))
+
+# --- portable Python runtime (Windows x64) ---
+RUNTIME = OUT / 'runtime'
+RUNTIME.mkdir()
+SRC_PY = Path(os.environ.get('PP_BUILD_PYTHON') or sys.base_prefix)
+for f in ('python.exe', 'python3.dll', 'python314.dll', 'vcruntime140.dll',
+          'vcruntime140_1.dll', 'LICENSE.txt'):
+    src = SRC_PY / f
+    if src.exists():
+        shutil.copy2(src, RUNTIME / f)
+if (SRC_PY / 'DLLs').exists():
+    shutil.copytree(SRC_PY / 'DLLs', RUNTIME / 'DLLs')
+lib_ignore = shutil.ignore_patterns('site-packages', 'test', 'ensurepip', 'idlelib',
+                                     'tkinter', 'venv', 'pydoc_data', '__pycache__')
+if (SRC_PY / 'Lib').exists():
+    shutil.copytree(SRC_PY / 'Lib', RUNTIME / 'Lib', ignore=lib_ignore)
+sp_src = SRC_PY / 'Lib' / 'site-packages'
+sp_dst = RUNTIME / 'Lib' / 'site-packages'
+sp_dst.mkdir(parents=True, exist_ok=True)
+for name in ('numpy', 'numpy.libs', 'PIL', 'typing_extensions.py'):
+    src = sp_src / name
+    if src.is_dir():
+        shutil.copytree(src, sp_dst / name, ignore=shutil.ignore_patterns('__pycache__'))
+    elif src.exists():
+        shutil.copy2(src, sp_dst / name)
+for pattern in ('numpy-*.dist-info', 'pillow-*.dist-info'):
+    for src in sp_src.glob(pattern):
+        shutil.copytree(src, sp_dst / src.name, ignore=shutil.ignore_patterns('__pycache__'))
+
+# --- docs / launcher ---
+shutil.copy2(ROOT / 'LICENSE', OUT / 'LICENSE')
+shutil.copy2(ROOT / 'THIRD_PARTY_NOTICES.md', OUT / 'THIRD_PARTY_NOTICES.md')
+shutil.copy2(ROOT / 'README_snapshot.md', OUT / 'README.md')
+launcher_exe = ROOT / 'launcher' / 'bin' / 'Release' / 'net48' / 'ResourceMapLauncher.exe'
+if launcher_exe.exists():
+    shutil.copy2(launcher_exe, OUT / '星布谷地资源地图.exe')
+else:
+    print('warning: launcher not built; run dotnet build launcher/ResourceMapLauncher.csproj -c Release')
+
+
+# --- zip ---
+with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
+    for base, dirs, files in os.walk(OUT):
+        for f in files:
+            fp = Path(base) / f
+            z.write(fp, fp.relative_to(OUT))
+print('output', OUT)
+print('zip', ZIP, round(ZIP.stat().st_size / 1048576, 1), 'MB')
+print('icons', len(list((OUT / 'icons').glob('*.png'))))
+print('models', len(json.load(open(OUT / 'map-assets' / 'models-3d.json', encoding='utf8'))))

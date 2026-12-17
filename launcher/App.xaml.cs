@@ -1,0 +1,57 @@
+using System;
+using System.IO;
+using System.Threading;
+using System.Windows;
+
+namespace ResourceMapLauncher
+{
+    public partial class App : Application
+    {
+        private Mutex? _instanceMutex;
+
+        protected override void OnStartup(StartupEventArgs e)
+        {
+            AppDomain.CurrentDomain.UnhandledException += (_, args) => LogStartupError(args.ExceptionObject as Exception);
+            DispatcherUnhandledException += (_, args) =>
+            {
+                LogStartupError(args.Exception);
+                MessageBox.Show("启动器遇到错误，详细信息已写入 launcher_startup.log。", "资源地图", MessageBoxButton.OK, MessageBoxImage.Error);
+                args.Handled = true;
+                Shutdown(1);
+            };
+            try
+            {
+                _instanceMutex = new Mutex(true, "PetitPlanetResourceMapLauncher_SingleInstance", out var createdNew);
+                if (!createdNew)
+                {
+                    MessageBox.Show("星布谷地资源地图已经在运行。", "资源地图", MessageBoxButton.OK, MessageBoxImage.Information);
+                    Shutdown();
+                    return;
+                }
+                base.OnStartup(e);
+            }
+            catch (Exception ex)
+            {
+                LogStartupError(ex);
+                throw;
+            }
+        }
+
+        private static void LogStartupError(Exception? ex)
+        {
+            try
+            {
+                File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "launcher_startup.log"),
+                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}{Environment.NewLine}");
+            }
+            catch { }
+        }
+
+        protected override void OnExit(ExitEventArgs e)
+        {
+            try { _instanceMutex?.ReleaseMutex(); } catch { }
+            _instanceMutex?.Dispose();
+            base.OnExit(e);
+        }
+    }
+}

@@ -1,0 +1,23 @@
+# Runtime and release assets must NOT be committed
+runtime/
+icons/
+map-assets/
+dist/
+
+# Per-account capture/state data
+state/
+
+# Local launcher build output
+launcher/bin/
+launcher/obj/
+.vs/
+
+# Logs and caches
+*.log
+launcher_startup.log
+__pycache__/
+*.pyc
+*.pdb
+
+# Release archives belong in GitHub Releases, not Git
+*.zip
