@@ -1,6 +1,13 @@
-﻿# 星布谷地资源地图 v1.0.0 · 快照版
+# 星布谷地资源地图 v1.0.0 · 快照版
 
 本版为 Windows 10/11 64 位本地软件版，内置 Python 运行时与依赖；解压后运行 `星布谷地资源地图.exe`。
+
+## 下载
+
+- GitHub Release（推荐）：本页附件 `PetitPlanet-Resource-Map-v1.0.0-windows-x64.zip`
+- 蓝奏云备用：[https://wwapd.lanzn.com/it0pq4k3kkpi](https://wwapd.lanzn.com/it0pq4k3kkpi)（提取码：`dbuq`）
+
+蓝奏云文件与 GitHub Release ZIP 相同；SHA256 不一致时，以 GitHub Release 为准。
 
 ## 主要内容
 

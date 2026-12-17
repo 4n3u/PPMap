@@ -8,6 +8,19 @@
 
 > **开发中声明**：本软件仍在持续完善中，可能存在任何形式的 Bug、卡顿或数据识别错误；欢迎反馈或提交问题，敬请谅解。
 
+## 下载
+
+- [GitHub Releases（推荐，含源码与 SHA256）](https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/latest)
+- 蓝奏云备用下载：[https://wwapd.lanzn.com/it0pq4k3kkpi](https://wwapd.lanzn.com/it0pq4k3kkpi)（提取码：`dbuq`）
+
+蓝奏云文件与 GitHub Release ZIP 相同，SHA256 应为：
+
+```text
+BE9A5F71B888C772F7D6CDD1651C6E08F15EEB5E9098DF0B9599D70D72C970E0
+```
+
+如哈希不一致，请以 GitHub Release 为准。
+
 ## 运行环境
 
 - Windows 10/11 64 位（PSS 和进程读取是 Windows 能力）
