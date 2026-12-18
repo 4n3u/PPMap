@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>星布谷地 · 资源地图 v1.0.2</title>
+  <title>星布谷地 · 资源地图 v1.0.3</title>
   <style>
     :root { --bg:#f3ecd9; --panel:#fffaf0; --text:#4b3a28; --muted:#8b775c; --line:#e7d7b9; --soft:#f4ebd7; --red:#c13d2e; --green:#5f8f4e; --blue:#3d6f97; --gold:#d8a64c; --shadow:0 12px 32px rgba(96,72,38,.10); }
     * { box-sizing:border-box; }
@@ -288,6 +288,11 @@
         <path d="M5 10v11h14V10" fill="currentColor" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
         <rect x="10" y="14" width="4" height="7" fill="#f3ead7"/>
       </symbol>
+            <symbol id="ic-signpost" viewBox="0 0 24 24">
+        <path d="M11.2 3.2h1.6v17.6h-1.6z" fill="currentColor" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>
+        <path d="M4.5 5.2h11.2l2.3 2.2-2.3 2.2H4.5z" fill="currentColor" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>
+        <path d="M19.5 12.2H8.3L6 14.4l2.3 2.2h11.2z" fill="currentColor" stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>
+      </symbol>
       <symbol id="ic-chest" viewBox="0 0 24 24">
         <path d="M4 10h16v9.5H4z" fill="currentColor" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
         <path d="M4 10c0-2.8 3-4.8 8-4.8s8 2 8 4.8" fill="currentColor" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/>
@@ -388,7 +393,7 @@
       <div class="brand">
         <svg class="brand-ico" viewBox="0 0 64 58" aria-hidden="true"><use href="#ui-brand"/></svg>
         <div>
-          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.2</span></h1>
+          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.3</span></h1>
           <p class="sub" id="subtitle">北京时间 — | — 个有效实体</p>
         </div>
       </div>
@@ -484,7 +489,7 @@
         <div>
           <div class="announce-kicker">使用前请阅读</div>
           <h2 id="announceTitle">星布谷地 · 资源地图</h2>
-          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.2</span><span>本地快照版</span></div>
+          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.3</span><span>本地快照版</span></div>
         </div>
       </div>
       <div class="announce-body">
@@ -500,9 +505,9 @@
         <div class="announce-notes">
           <div class="announce-note"><b>首次使用</b>：点击“单次抓取”，自动校验游戏进程身份并识别 UID，重建当前账号的星球地形；发布包不携带任何人的地形或实体缓存。</div>
           <div class="announce-note"><b>运行条件</b>：Windows 10/11 64 位；游戏已启动并进入岛屿世界；游戏更新后内存偏移可能失效。</div>
-          <div class="announce-note"><b>本地运行</b>：服务仅监听 127.0.0.1，不主动联网、不上传数据；点击 GitHub 链接会由浏览器访问外部网站。抓取缓存只保存在本机。</div>
+          <div class="announce-note"><b>本地运行</b>：抓取服务仅监听 127.0.0.1；启动器会访问 GitHub Releases 检查更新，不上传本地抓取数据；点击下载链接会由浏览器访问外部网站。</div>
           <div class="announce-note"><b>外部读取</b>：通过 Windows PSS 外部快照读取，不注入 DLL、不写游戏内存；<strong style="color:#8b3e2c">读取游戏进程可能违反游戏服务条款，存在账号或封号风险，请自行评估并承担。</strong></div>
-          <div class="announce-note"><b>其他玩家星球</b>：支持前往其他玩家星球；进入对方星球后重新点击“单次抓取”，会自动识别当前世界并重建该星球的地形与资源。返回自己星球时再次抓取即可。</div>
+          <div class="announce-note"><b>其他玩家星球 / 星海小岛</b>：前往其他玩家星球或星海旅行小岛后重新点击“单次抓取”，会自动识别当前世界并重建该处地形与资源。星海小岛使用独立 TGrid 原点；返回主星球时再次抓取即可。</div>
           <div class="announce-note"><b>多人地图</b>：抓取结果会包含同地图其他玩家的信息；分享截图或数据前请自行检查。</div>
           <div class="announce-note"><b>免费、源码公开与赞助声明</b>：本工具免费发布，源码公开，为独立非商业项目；不销售软件或服务，所有功能免费开放。欢迎自愿赞助支持项目维护：<a href="https://afdian.com/a/WNF074" target="_blank" rel="noopener" style="color:#356f52;font-weight:700">爱发电</a>。赞助不意味着购买软件或服务，不提供付费内容、优先支持或商业授权，也不影响下载、功能与更新。禁止任何形式的付费售卖或商业分发。</div>
           <div class="announce-note"><b>开发中声明</b>：本软件仍在持续完善中，可能存在任何形式的 Bug、卡顿或数据识别错误；欢迎反馈或提交问题，敬请谅解。</div>
@@ -518,12 +523,12 @@
 
   <script src="/map-assets/vendor/three.min.js"></script>
   <script>
-const APP_VERSION="v1.0.2";
+const APP_VERSION="v1.0.3";
 const GITHUB_URL="https://github.com/WeskNissenFOX/petitplanet-resource-map";
-const KIND_ICON = { tree:"ic-tree", bush:"ic-bush", grass:"ic-grass", flower:"ic-flower", crop:"ic-crop", mushroom:"ic-mushroom", seaplant:"ic-seaplant", coral:"ic-seaplant", duckweed:"ic-duckweed", reef:"ic-reef", reefhole:"ic-reef-hole", shell:"ic-shell", mineral:"ic-ore", item:"ic-item", collectible:"ic-collectible", facility:"ic-gameplay", snowball:"ic-snowball", snowman:"ic-snowman", soilpile:"ic-soilpile", fish:"ic-fish", insect:"ic-insect", beach:"ic-beach", creature:"ic-creature", building:"ic-building", furniture:"ic-furniture", chest:"ic-chest", gameplay:"ic-gameplay", boat:"ic-boat", npc:"ic-npc", otherplayer:"ic-player", scene:"ic-scene", mesh:"ic-mesh", other:"ic-other", unknown:"ic-other", player:"ic-player" };
+const KIND_ICON = { tree:"ic-tree", bush:"ic-bush", grass:"ic-grass", flower:"ic-flower", crop:"ic-crop", mushroom:"ic-mushroom", seaplant:"ic-seaplant", coral:"ic-seaplant", duckweed:"ic-duckweed", reef:"ic-reef", reefhole:"ic-reef-hole", shell:"ic-shell", mineral:"ic-ore", item:"ic-item", collectible:"ic-collectible", facility:"ic-gameplay", snowball:"ic-snowball", snowman:"ic-snowman", soilpile:"ic-soilpile", fish:"ic-fish", insect:"ic-insect", beach:"ic-beach", creature:"ic-creature", building:"ic-building", furniture:"ic-furniture", chest:"ic-chest", signpost:"ic-signpost", gameplay:"ic-gameplay", boat:"ic-boat", npc:"ic-npc", otherplayer:"ic-player", scene:"ic-scene", mesh:"ic-mesh", other:"ic-other", unknown:"ic-other", player:"ic-player" };
 const KIND_LABEL = { tree:"树木", bush:"灌木", grass:"草丛", flower:"花卉", crop:"农作物", mushroom:"菌类", seaplant:"海生植物", coral:"海底珊瑚", duckweed:"浮水植物", reef:"大礁石", reefhole:"礁石洞", shell:"贝壳", mineral:"矿物", item:"物品", collectible:"收集物", facility:"设施", fish:"鱼影", insect:"昆虫", beach:"海滩生物", creature:"其他生物", building:"建筑", furniture:"家具", chest:"箱子", gameplay:"玩法设施", boat:"船只", npc:"NPC/角色", otherplayer:"其他玩家", scene:"场景", mesh:"模型", other:"其他", unknown:"未知", player:"玩家" };
 const KIND_COLOR = { tree:"#3f8f57", bush:"#5a9f4a", grass:"#68a955", flower:"#e85fa0", crop:"#b7a23c", mushroom:"#b0714a", seaplant:"#3a9d8f", coral:"#c77f8f", duckweed:"#6fb56c", reef:"#b48a6a", reefhole:"#46505b", shell:"#e8a6c0", mineral:"#7a7f8c", item:"#6c8fb5", collectible:"#d7a64a", facility:"#e0a63a", fish:"#2f7fd0", insect:"#7a5a2e", beach:"#d9792e", creature:"#9b8a2f", building:"#d9a85c", furniture:"#b07a4a", chest:"#b07a4a", gameplay:"#e0a63a", boat:"#4f86a6", npc:"#e08a3a", otherplayer:"#2f6fd6", scene:"#7f8fa6", mesh:"#7f8fa6", other:"#8a94a0", unknown:"#9aa3ad", player:"#d92b3a" };
-const SIZES = { tree:5.4, bush:4.0, grass:3.0, flower:3.5, crop:3.5, mushroom:3.5, seaplant:3.9, coral:3.0, duckweed:3.0, reef:4.2, reefhole:2.2, shell:3.3, mineral:4.8, item:3.5, collectible:3.6, facility:4.6, snowman:4.6, fish:4.2, insect:3.3, beach:3.9, creature:3.6, building:8.0, furniture:4.2, gameplay:4.6, boat:6.0, npc:4.4, otherplayer:6.2, scene:3.4, mesh:3.0, other:2.4, unknown:2.4, player:6.2 };
+const SIZES = { tree:5.4, bush:4.0, grass:3.0, flower:3.5, crop:3.5, mushroom:3.5, seaplant:3.9, coral:3.0, duckweed:3.0, reef:4.2, reefhole:2.2, shell:3.3, mineral:4.8, item:3.5, collectible:3.6, facility:4.6, snowman:4.6, fish:4.2, insect:3.3, beach:3.9, creature:3.6, building:8.0, furniture:4.2, signpost:4.4, gameplay:4.6, boat:6.0, npc:4.4, otherplayer:6.2, scene:3.4, mesh:3.0, other:2.4, unknown:2.4, player:6.2 };
 // Height layers 1..9 (absolute levels 0..8) get progressively deeper greens.
 // User-specified base: 1F #A7CF6A, 2F #97C851, 3F #5FB734.
 const HEIGHT_COLORS = ["#a7cf6a","#97c851","#5fb734","#4ea92a","#409a22","#358c1c","#2b7d17","#236f12","#1c620e"];
@@ -547,7 +552,7 @@ const NAME_OVERRIDES = { "43080":"海螯虾", "43091":"普通黄道蟹", "50130"
 const ASSET_NAME_OVERRIDES = { "50130_Scene_107mogu_banyuanxingjun":"香菇", "50131_Scene_107mogu_banqiuxingjun":"金针菇", "50132_Scene_107mogu_bianyuanxingjun":"平菇" };
 // 星球树 uses the building map/selection icon instead of the generic
 // gameplay/tree marker.
-const ICON_KIND_OVERRIDES = { "20070":"building", "30273":"snowball", "30274":"snowman", "30275":"snowman", "30276":"snowman", "30277":"snowman", "10202":"soilpile" };
+const ICON_KIND_OVERRIDES = { "10510":"signpost", "20070":"building", "30273":"snowball", "30274":"snowman", "30275":"snowman", "30276":"snowman", "30277":"snowman", "10202":"soilpile" };
 
 // Some scene configs (config_id=0) have no icon manifest entry by config/stem.
 // Keep the official extracted item icon by asset stem for the three mushrooms.
@@ -576,7 +581,8 @@ function isHiddenEntity(e){
   return HIDDEN_ENTITY_ASSETS.some(x=>a.includes(x));
 }
 function isSoilPile(e){ return !!e && (String(e.config_id??"")==="10202" || /tubao/i.test(e.asset_path||"")); }
-const COLLECTIBLE_CONFIGS = new Set(["10202","25037","25038","30273"]);
+const COLLECTIBLE_CONFIGS = new Set(["10202","25037","25038","30273","10504","10505"]);
+const COLLECTIBLE_QUALITY = { "10504":"purple" };
 const SNOWMAN_CONFIGS = new Set(["30274","30275","30276","30277"]);
 function isSnowmanPart(e){
   if(!e) return false;
@@ -616,7 +622,7 @@ function mergeSnowmanParts(d){
 // 1450's generated icon row points at Cloud.png (wrong); fall back to the
 // furniture glyph instead of showing a cloud for a shopping machine.
 const ICON_SKIP = new Set(["1450"]);
-const EXTRA_CONFIG_NAMES = { "10702":"礼物台", "10703":"见面礼架", "30273":"雪球", "30275":"雪人", "30276":"雪人", "30277":"雪人", "10202":"土包", "25037":"漂流星", "25038":"漂流星", "30104":"碎木", "30108":"原木", "30050":"贝壳", "30051":"珊瑚枝", "30106":"银杏木", "30107":"杉木", "30111":"热木", "30114":"仙人掌纤维", "30131":"流金石", "30136":"陨星矿石", "52070":"白冰凌花", "120180":"火龙果", "1766":"生态缸", "1816":"小型生态鱼缸", "1817":"中型生态鱼缸", "1818":"大型生态鱼缸", "1819":"小型生态昆虫缸", "1820":"中型生态昆虫缸", "1821":"大型生态昆虫缸", "1822":"小型生态赶海缸", "1823":"大型生态赶海缸" };
+const EXTRA_CONFIG_NAMES = { "10510":"胡途指路牌", "10517":"岛屿宝箱", "10518":"珍稀岛屿宝箱", "10504":"旅行漂流星", "10505":"星屿露珠（大）", "10702":"礼物台", "10703":"见面礼架", "30273":"雪球", "30275":"雪人", "30276":"雪人", "30277":"雪人", "10202":"土包", "25037":"漂流星", "25038":"漂流星", "30104":"碎木", "30108":"原木", "30050":"贝壳", "30051":"珊瑚枝", "30106":"银杏木", "30107":"杉木", "30111":"热木", "30114":"仙人掌纤维", "30131":"流金石", "30136":"陨星矿石", "52070":"白冰凌花", "120180":"火龙果", "1766":"生态缸", "1816":"小型生态鱼缸", "1817":"中型生态鱼缸", "1818":"大型生态鱼缸", "1819":"小型生态昆虫缸", "1820":"中型生态昆虫缸", "1821":"大型生态昆虫缸", "1822":"小型生态赶海缸", "1823":"大型生态赶海缸" };
 // Crop asset name fallback -> real Chinese plant names (seed-config names):
 // family + 植株. Covers every 11_Crop family in the game's native icon
 // inventory, so new/other players' farms still get Chinese names. Variant
@@ -1586,9 +1592,20 @@ function iconImageFor(e){
   const href=iconHrefFor(e); if(!href) return null;
   let img=iconImageCache.get(href);
   if(!img){
-    img=new Image(); img.decoding="async"; img._ready=0;
+    img=new Image(); img.decoding="async"; img._ready=0; img._retries=0;
     img.onload=()=>{ img._ready=2; scheduleIconRedraw(); };
-    img.onerror=()=>{ img._ready=3; scheduleIconRedraw(); };
+    img.onerror=()=>{
+      img._ready=3;
+      // A capture or service restart can make the first icon request fail.
+      // Retry twice so the native insect/creature icon recovers instead of
+      // staying on the vector fallback forever.
+      if((img._retries||0)<2){
+        img._retries=(img._retries||0)+1;
+        const n=img._retries;
+        setTimeout(()=>{ img._ready=0; img.src=href+"?retry="+n+"&t="+Date.now(); },900*n);
+      }
+      scheduleIconRedraw();
+    };
     img.src=href; iconImageCache.set(href,img);
   }
   return img._ready===2 && img.naturalWidth ? img : null;
@@ -1813,19 +1830,22 @@ function decodeTerrain(meta){
 }
 function levelAt(ix, iy){
   if(!levelGrid) return 0;
-  const i=ix-levelGrid.x0, j=iy-levelGrid.y0;
+  // Small islets have a fractional global grid origin (e.g. 415.5);
+  // global coordinates or rounded cell coordinates must map to the
+  // containing cell, never to a fractional array index.
+  const i=Math.floor(ix-levelGrid.x0), j=Math.floor(iy-levelGrid.y0);
   if(i<0||j<0||i>=levelGrid.w||j>=levelGrid.h) return 0;
   return levelGrid.data[j*levelGrid.w+i];
 }
 function typeAt(ix, iy){
   if(!typeGrid) return 2;
-  const i=ix-typeGrid.x0, j=iy-typeGrid.y0;
+  const i=Math.floor(ix-typeGrid.x0), j=Math.floor(iy-typeGrid.y0);
   if(i<0||j<0||i>=typeGrid.w||j>=typeGrid.h) return 2;
   return typeGrid.data[j*typeGrid.w+i];
 }
 function overlayAt(ix, iy){
   if(!overlayGrid) return 0;
-  const i=ix-overlayGrid.x0, j=iy-overlayGrid.y0;
+  const i=Math.floor(ix-overlayGrid.x0), j=Math.floor(iy-overlayGrid.y0);
   if(i<0||j<0||i>=overlayGrid.w||j>=overlayGrid.h) return 0;
   return overlayGrid.data[j*overlayGrid.w+i];
 }
@@ -3603,6 +3623,11 @@ function renderDetail(){
     if(e.shaking_drop!=null) body.append(row("剩余摇树次数", e.shaking_drop));
     return;
   }
+  if(kind==="collectible"){
+    const q=COLLECTIBLE_QUALITY[String(e.config_id??"")];
+    if(q) body.append(row("品质", qualityLabel(q)));
+    return;
+  }
   if(BIO_KINDS.has(kind)){
     body.append(row("品质", qualityLabel(bioQuality(e))));
     body.append(row("星级", starText(starCount(e))));
@@ -4002,7 +4027,11 @@ let selftestDone=false;
 
 function applyTerrainMeta(meta){
   if(!meta || !meta.grid_region) return;
-  const id=meta.terrain_id || (meta.grid_region.join(",")+"|"+String(meta.grid_heights_b64||meta.grid_levels_b64||"").length);
+  // The same small terrain can be placed at different map origins; include
+  // the global grid region in the page-side terrain version so the image is
+  // re-decoded and the camera re-fits when moving between islets.
+  const id=(meta.terrain_id || (meta.grid_region.join(",")+"|"+String(meta.grid_heights_b64||meta.grid_levels_b64||"").length))
+    + "|" + (meta.grid_region||[]).join(",");
   const changed = state.terrainId !== null && state.terrainId !== id;
   state.meta=meta; state.names=meta.names||{}; state.namesByConfig=meta.names_by_config||{};
   state.officialNamesByConfig=meta.official_names_by_config||{}; state.officialNamesByStem=meta.official_names_by_stem||{};
@@ -4025,7 +4054,7 @@ function initIcons(){
   fetch("/icons/manifest.json?ts="+Date.now(), {cache:"no-store"})
     .then(r=>r.ok?r.json():null)
     .then(m=>{ if(m){ state.iconManifest=m; if(state.data){ renderMap(); renderNotices(); } } })
-    .catch(()=>{});
+    .catch(()=>{ state.iconInitRetries=(state.iconInitRetries||0)+1; if(state.iconInitRetries<=3) setTimeout(initIcons,1500); });
 }
 let starsRequestSeq=0;
 function initStars(){

@@ -12,14 +12,18 @@ namespace ResourceMapLauncher
         private readonly Action _showAnnouncement;
         private readonly Action _showHotkeys;
         private readonly Action _openLog;
+        private readonly Action _checkUpdate;
+        private readonly Action _exportDiagnostics;
 
-        public ToolboxWindow(string root, Action showAnnouncement, Action showHotkeys, Action openLog)
+        public ToolboxWindow(string root, Action showAnnouncement, Action showHotkeys, Action openLog, Action checkUpdate, Action exportDiagnostics)
         {
             InitializeComponent();
             _root = root;
             _showAnnouncement = showAnnouncement;
             _showHotkeys = showHotkeys;
             _openLog = openLog;
+            _checkUpdate = checkUpdate;
+            _exportDiagnostics = exportDiagnostics;
         }
 
         private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -67,5 +71,7 @@ namespace ResourceMapLauncher
         private void Announcement_Click(object sender, RoutedEventArgs e) => _showAnnouncement?.Invoke();
         private void Hotkey_Click(object sender, RoutedEventArgs e) => _showHotkeys?.Invoke();
         private void Log_Click(object sender, RoutedEventArgs e) => _openLog?.Invoke();
+        private void Update_Click(object sender, RoutedEventArgs e) => _checkUpdate?.Invoke();
+        private void Diagnostics_Click(object sender, RoutedEventArgs e) => _exportDiagnostics?.Invoke();
     }
 }

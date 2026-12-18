@@ -332,10 +332,36 @@ def extract_terrain(snap, r):
             heightmap_obj = snap.u64(l2 + fs_l2[SYM["heightmap"]])
             tile = read_tarray2d(snap, r, tile_obj)
             heightmap = read_tarray2d(snap, r, heightmap_obj)
-            if not (tile["width"] == 832 and tile["height"] == 416 and tile["stride"] == 9):
+            # Home maps are 832x416; Starsea islets use smaller grids (e.g.
+            # 64x64). Accept any consistent grid shape and let the builder
+            # place it at the map control's local-to-world origin below.
+            if tile["stride"] != 9 or tile["width"] < 2 or tile["height"] < 2:
                 raise ValueError(f"tile shape {tile['width']}x{tile['height']} stride {tile['stride']}")
-            if not (heightmap["width"] == 833 and heightmap["height"] == 417 and heightmap["stride"] == 2):
-                raise ValueError(f"heightmap shape {heightmap['width']}x{heightmap['height']} stride {heightmap['stride']}")
+            if heightmap["stride"] != 2:
+                raise ValueError(f"heightmap stride {heightmap['stride']}")
+            if (heightmap["width"] != tile["width"] + 1 or
+                    heightmap["height"] != tile["height"] + 1):
+                raise ValueError(f"heightmap shape {heightmap['width']}x{heightmap['height']} "
+                                 f"does not match tile {tile['width']}x{tile['height']}")
+            # The TGrid control's local-to-world matrix maps grid units to
+            # world units (0.6 per cell). The map page uses global grid
+            # coordinates: (world + 249.3)/0.6, (world + 124.5)/0.6.
+            # Home has translation (-249.3,-124.5) -> origin 0;
+            # an islet has translation 0 -> origin ~(415.5,207.5).
+            origin = [0.0, 0.0]
+            try:
+                l2w = snap.read(p + fs_ctrl.get("_local2World", 304), 64)
+                vals = struct.unpack("<16f", l2w)
+                tx, tz = vals[12], vals[14]
+                origin = [(tx + 249.3) / 0.6, (tz + 124.5) / 0.6]
+                # Global map coordinates are 832x416. A full-size map must
+                # have origin 0; an out-of-range origin means a malformed
+                # transform or an unexpected scene, so fall back safely.
+                if origin[0] < 0 or origin[1] < 0 or origin[0] + tile["width"] > 832 or origin[1] + tile["height"] > 416:
+                    print(f"terrain_origin_reset {origin[0]:.2f},{origin[1]:.2f} tile={tile['width']}x{tile['height']}", flush=True)
+                    origin = [0.0, 0.0]
+            except Exception:
+                pass
             extras = {"tile": tile, "heightmap": heightmap}
             for key, field_key in (("overlay", "overlay"),):
                 try:
@@ -362,6 +388,7 @@ def extract_terrain(snap, r):
             with open(os.path.join(TERRAIN_DIR, "probe.json"), "w", encoding="utf8") as f:
                 json.dump({"time": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "pid": snap.pid,
                            "source": "world_ops auto-extract", "tgridctrl": hex(p),
+                           "origin_grid": origin,
                            "saved": meta}, f, ensure_ascii=False, indent=2)
             return True
         except Exception as e:

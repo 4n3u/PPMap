@@ -1,5 +1,5 @@
 """Build one sanitized snapshot release (PSS capture retained, no bridge)."""
-import hashlib, json, os, shutil, sys, zipfile
+import hashlib, json, os, re, shutil, sys, zipfile
 from pathlib import Path
 from PIL import Image
 
@@ -10,6 +10,17 @@ if OUT.exists(): shutil.rmtree(OUT)
 if ZIP.exists(): ZIP.unlink()
 (OUT / 'state').mkdir(parents=True)
 (OUT / 'icons').mkdir(parents=True)
+
+def package_doc(text):
+    """Remove download-link sections from docs that live inside the ZIP.
+
+    The Release page already provides the download links; a user who has the
+    ZIP open does not need a second copy pointing back at the download page.
+    The repository README keeps its links for visitors on GitHub.
+    """
+    text = re.sub(r'(?ms)^##\s*下载[^\n]*\n.*?(?=^##\s|\Z)', '', text)
+    return re.sub(r'\n{3,}', '\n\n', text)
+
 
 # --- runtime code (snapshot path; no bridge/live_snapshot) ---
 CODE = [
@@ -115,9 +126,9 @@ if (ROOT / 'docs' / 'screenshots').exists():
 shutil.copy2(ROOT / 'LICENSE', OUT / 'LICENSE')
 shutil.copy2(ROOT / 'THIRD_PARTY_NOTICES.md', OUT / 'THIRD_PARTY_NOTICES.md')
 readme = ROOT / 'README_snapshot.md' if (ROOT / 'README_snapshot.md').exists() else ROOT / 'README.md'
-shutil.copy2(readme, OUT / 'README.md')
+OUT.joinpath('README.md').write_text(package_doc(readme.read_text(encoding='utf8')), encoding='utf8')
 if (ROOT / 'RELEASE_NOTES.md').exists():
-    shutil.copy2(ROOT / 'RELEASE_NOTES.md', OUT / 'RELEASE_NOTES.md')
+    OUT.joinpath('RELEASE_NOTES.md').write_text(package_doc((ROOT / 'RELEASE_NOTES.md').read_text(encoding='utf8')), encoding='utf8')
 launcher_exe = ROOT / 'launcher' / 'bin' / 'Release' / 'net48' / 'ResourceMapLauncher.exe'
 if launcher_exe.exists():
     shutil.copy2(launcher_exe, OUT / '星布谷地资源地图.exe')

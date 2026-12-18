@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
@@ -82,12 +83,14 @@ namespace ResourceMapLauncher
         private string _lastShownCaptureError = "";
         private bool _captureErrorBusy;
         private ToolboxWindow? _toolbox;
+        private bool _updateChecking;
+        private string _lastPromptedUpdate = "";
 
         public MainWindow()
         {
             InitializeComponent();
             _root = FindRoot();
-            AppendLog("启动器启动 root=" + _root + " version=v1.0.2");
+            AppendLog("启动器启动 root=" + _root + " version=v1.0.3");
             _http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(1.5) };
             _hotkeyHttp = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(180) };
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -458,7 +461,147 @@ namespace ResourceMapLauncher
             }
             var startTask = StartServiceAsync();
             ShowAnnouncement();
-            await startTask;        }
+            await startTask;
+            await Task.Delay(1200);
+            _ = CheckForUpdatesAsync(silent: true);
+        }
+
+        private async Task CheckForUpdatesAsync(bool silent)
+        {
+            if (_updateChecking) return;
+            _updateChecking = true;
+            try
+            {
+                var info = await UpdateChecker.CheckAsync();
+                if (info == null)
+                {
+                    if (!silent)
+                    {
+                        MessageBox.Show(this,
+                            "当前已是最新版本：" + UpdateChecker.CurrentVersion,
+                            "检查更新", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                    return;
+                }
+                if (silent && string.Equals(info.Version, _lastPromptedUpdate, StringComparison.OrdinalIgnoreCase))
+                    return;
+                _lastPromptedUpdate = info.Version;
+                string? installZip = null;
+                var win = new UpdateWindow(info) { Owner = this };
+                win.InstallRequested += zip => { installZip = zip; win.Close(); };
+                win.ShowDialog();
+                if (!string.IsNullOrWhiteSpace(installZip))
+                    await InstallUpdateAsync(installZip!, info.Version);
+            }
+            catch (Exception ex)
+            {
+                AppendLog("检查更新失败：" + ex.Message);
+                if (!silent)
+                {
+                    MessageBox.Show(this,
+                        "检查更新失败：" + ex.Message + "\n\n请稍后重试，或直接打开 GitHub Releases 页面。",
+                        "检查更新", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            finally
+            {
+                _updateChecking = false;
+            }
+        }
+
+        private async Task InstallUpdateAsync(string zipPath, string version)
+        {
+            try
+            {
+                if (!File.Exists(zipPath))
+                    throw new FileNotFoundException("更新包不存在", zipPath);
+
+                var tempRoot = Path.Combine(Path.GetTempPath(), "PetitPlanetUpdate", SafePathPart(version));
+                var extract = Path.Combine(tempRoot, "extract");
+                if (Directory.Exists(extract)) Directory.Delete(extract, true);
+                Directory.CreateDirectory(extract);
+                ZipFile.ExtractToDirectory(zipPath, extract);
+                var newExe = Path.Combine(extract, "星布谷地资源地图.exe");
+                if (!File.Exists(newExe))
+                    throw new InvalidOperationException("更新包内没有找到启动器，无法自动安装");
+
+                if (_serviceState != ServiceState.Stopped || _serverProcess != null)
+                    await StopServiceAsync(force: true);
+
+                var exe = Process.GetCurrentProcess().MainModule!.FileName;
+                var oldPid = Process.GetCurrentProcess().Id;
+                var script = Path.Combine(tempRoot, "apply-update.ps1");
+                File.WriteAllText(script,
+                    "param([int]$WaitPid,[string]$Source,[string]$Dest,[string]$Exe,[string]$Zip)\r\n" +
+                    "$ErrorActionPreference='Stop'\r\n" +
+                    "$base=Split-Path -Parent $Source\r\n" +
+                    "$log=Join-Path $base 'install.log'\r\n" +
+                    "function Write-Log($m){ try{ Add-Content -LiteralPath $log -Value ((Get-Date -Format s)+' '+$m) }catch{} }\r\n" +
+                    "Write-Log 'start'\r\n" +
+                    "try {\r\n" +
+                    "  for($i=0;$i -lt 300;$i++){ if(-not (Get-Process -Id $WaitPid -ErrorAction SilentlyContinue)){ break }; Start-Sleep -Milliseconds 200 }\r\n" +
+                    "  Start-Sleep -Milliseconds 600\r\n" +
+                    "  $ok=$false\r\n" +
+                    "  for($attempt=0;$attempt -lt 40 -and -not $ok;$attempt++){\r\n" +
+                    "    try {\r\n" +
+                    "      Get-ChildItem -LiteralPath $Source -Force | Where-Object { $_.Name -ne 'state' } | ForEach-Object {\r\n" +
+                    "        $target=Join-Path $Dest $_.Name\r\n" +
+                    "        if(Test-Path -LiteralPath $target){ Remove-Item -LiteralPath $target -Recurse -Force -ErrorAction Stop }\r\n" +
+                    "        Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force -ErrorAction Stop\r\n" +
+                    "      }\r\n" +
+                    "      $ok=$true\r\n" +
+                    "    } catch {\r\n" +
+                    "      Write-Log ('retry '+$_.Exception.Message)\r\n" +
+                    "      Start-Sleep -Milliseconds 500\r\n" +
+                    "    }\r\n" +
+                    "  }\r\n" +
+                    "  Write-Log ('copy='+$ok)\r\n" +
+                    "  if($ok){\r\n" +
+                    "    try { if(Test-Path -LiteralPath $Zip){ Remove-Item -LiteralPath $Zip -Force -ErrorAction SilentlyContinue } } catch {}\r\n" +
+                    "    try { Remove-Item -LiteralPath $Source -Recurse -Force -ErrorAction SilentlyContinue } catch {}\r\n" +
+                    "    Write-Log 'zip cleaned'\r\n" +
+                    "  }\r\n" +
+                    "} catch { Write-Log ('error '+$_.Exception.Message) }\r\n" +
+                    "try { Start-Process -FilePath $Exe -WorkingDirectory $Dest } catch { Write-Log ('launch '+$_.Exception.Message) }\r\n",
+                    Encoding.ASCII);
+
+                var args = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " + QuoteArg(script) +
+                           " -WaitPid " + oldPid +
+                           " -Source " + QuoteArg(extract) +
+                           " -Dest " + QuoteArg(_root) +
+                           " -Exe " + QuoteArg(exe) +
+                           " -Zip " + QuoteArg(zipPath);
+                var psi = new ProcessStartInfo("powershell.exe", args)
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                Process.Start(psi);
+                AppendLog("开始安装更新 " + version + "，程序将自动重启");
+                _allowClose = true;
+                Close();
+            }
+            catch (Exception ex)
+            {
+                AppendLog("安装更新失败：" + ex);
+                MessageBox.Show(this,
+                    "自动安装准备失败：" + ex.Message + "\n\n下载文件仍保留，可手动解压覆盖；state 缓存不会被删除。",
+                    "更新安装失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private static string SafePathPart(string value)
+        {
+            var v = (value ?? "").Trim().TrimStart('v', 'V');
+            foreach (var c in Path.GetInvalidFileNameChars()) v = v.Replace(c, '_');
+            return string.IsNullOrWhiteSpace(v) ? "latest" : v;
+        }
+
+        private static string QuoteArg(string value)
+        {
+            return "\"" + (value ?? "").Replace("\"", "\\\"") + "\"";
+        }
 
         private void ShowAnnouncement()
         {
@@ -536,7 +679,8 @@ namespace ResourceMapLauncher
                 try { _toolbox.Activate(); } catch { }
                 return;
             }
-            var win = new ToolboxWindow(_root, ShowAnnouncement, OpenHotkeySettings, OpenLogFile) { Owner = this };
+            var win = new ToolboxWindow(_root, ShowAnnouncement, OpenHotkeySettings, OpenLogFile,
+                () => _ = CheckForUpdatesAsync(false), () => _ = ExportDiagnosticsAsync()) { Owner = this };
             _toolbox = win;
             win.Closed += (_, __) => { _toolbox = null; };
             win.Show();
@@ -547,6 +691,31 @@ namespace ResourceMapLauncher
         private void DonateButton_Click(object sender, RoutedEventArgs e) => OpenUrl(AfdianUrl);
 
         private void OpenLogButton_Click(object sender, RoutedEventArgs e) => OpenLogFile();
+
+        private async Task ExportDiagnosticsAsync()
+        {
+            try
+            {
+                string statusJson = "";
+                try
+                {
+                    using var resp = await _http.GetAsync(BaseUrl + "/api/snapshot/status");
+                    if (resp.IsSuccessStatusCode) statusJson = await resp.Content.ReadAsStringAsync();
+                }
+                catch { }
+                var path = await Task.Run(() => DiagnosticsExport.Export(_root, statusJson));
+                AppendLog("完整日志已导出：" + path);
+                Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + path + "\"")
+                {
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                AppendLog("导出完整日志失败：" + ex);
+                MessageBox.Show(this, "导出完整日志失败：\n" + ex.Message, "完整日志", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
 
         private void OpenLogFile()
         {

@@ -1,4 +1,4 @@
-# 星布谷地资源地图 · 快照版 v1.0.2
+# 星布谷地资源地图 · 快照版 v1.0.3
 
 <div align="center">
 
@@ -21,7 +21,19 @@
 
 ## 版本更新
 
-### v1.0.2（当前版本）
+### v1.0.3（当前版本）
+
+- 新增启动器云更新检查：启动时及工具箱手动检查 GitHub Releases；发现新版本时展示最多 10 行更新摘要；保留 GitHub、蓝奏云两个手动下载入口，并提供自动下载安装；
+- 新增星海旅行小岛（Islet）地图抓取：支持 64×64 等小地图 TGrid，按 TGrid 的本地到世界原点把地形放到正确的地图位置；
+- 每个小岛的 TGrid 内容、位置和资源独立识别；切换小岛/主星球后重新抓取即可重建当前地图；
+- 修复星海旅行“旅行漂流星/星屿露珠（大）”被归为设施而无法在收集物中显示的问题；紫色旅行漂流星现在按收集物显示并带品质信息；
+- 补全“胡途指路牌”“岛屿宝箱”“珍稀岛屿宝箱”的名称与图标；指路牌使用专用路牌图标，宝箱继续使用原生宝箱图标；
+- 为胡途指路牌和岛屿宝箱建立低多边形 3D 模型：胡萝卜形指示牌、三片绿叶和金色发条钥匙；木质宝箱、兔形顶徽、锁扣、侧把手和铰链；珍稀宝箱使用同类模型；模型整体放大 20%，并按地图朝向旋转 180°；
+- 原生图标请求失败时自动重试，避免昆虫等实体在首次请求失败后长期退化成默认图标；
+- 修复星海小岛夹缝/悬崖地形被四角最高值填成实心、玩家显示在顶上的问题：小地图改用四角高度中位数，并把格心原点按 origin+0.5 取整（如 383.5→384、415.5→416），避免半格偏移让树/栅栏悬浮；主地图 832×416 行为保持不变；
+- 停止抓取时仍不引入 TTL；图鉴、菜谱长期缓存保留。
+
+### v1.0.2
 
 - 持续抓取在游戏进程启动后的前 30 秒自动等待，避免在游戏加载/初始网络同步阶段执行 PSS 快照；游戏先启动再开服务时不受影响；
 - 修复鱼缸/生态缸/海鲜桶/昆虫桶/鱼篓内展示的生物被当成野外生物并进入“图鉴未解锁”提示的问题；容器内生物不再显示为野生实体，容器本身显示正确名称；
@@ -59,6 +71,7 @@
 - **生物详情与星级**：鼠标悬停或点击生物，可查看名称、品质、是否图鉴未收集、是否幻彩，以及 1–3 星个体星级；幻彩生物使用 3 星大小并带彩色光效。
 - 外部 PSS 只读快照抓取，不注入 DLL、不写游戏内存；抓取前校验游戏进程的完整映像路径与创建时间，再自动识别 UID、发现当前星球并重建地形；
 - 支持前往其他玩家星球后重新抓取重建；
+- 支持星海旅行小岛（Islet）小地图抓取：按小岛 TGrid 的原点单独重建地形与资源；
 - 停止服务会清空地图、实体、地形、UID、发现/指针等会话缓存；图鉴与菜谱长期进度保留，可在对应窗口手动清除；结构诊断文件保留。
 
 ## 性能设计
@@ -71,7 +84,7 @@
 ## 下载
 
 - [GitHub Releases（推荐，含源码与校验值）](https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/latest)
-- 蓝奏云备用下载：[https://wwapd.lanzn.com/iTolV4k745de](https://wwapd.lanzn.com/iTolV4k745de)（密码：`aepk`）
+- 蓝奏云备用下载：https://wwapd.lanzn.com/iwZeo4k7cz4d 密码：hgbq
 
 蓝奏云文件与 GitHub Release ZIP 相同；SHA256 请以 GitHub Release 说明和 Release 附件中的 `SHA256.txt` 为准。如不一致，请使用 GitHub Release。
 
@@ -188,7 +201,7 @@
 - 发布包不包含作者的地形、实时实体、玩家身份或旧会话缓存；每个账号第一次抓取会重建自己的星球地图；
 - 不包含 `state/config.json`、`state/discovery.json`、`state/pointers.json`、`state/terrain_identity.json`、`state/codex_objects.json`、`state/live-timeline.jsonl`；
 - 图鉴收集进度 `state/star_map.json` 发布时为空白，不携带原账号进度；
-- 本程序不联网、不发送遥测；
+- 地图抓取服务只监听 127.0.0.1、不上传本地抓取数据、不发送遥测；启动器会访问 GitHub Releases 检查新版本；
 - 运行后你自己抓取的数据只保存在本机 `state/` 中。如果你在多人地图抓取，抓到的快照会包含当前地图里的其他玩家信息；分享截图或快照前请自行检查；
 - 可设置 `PP_PRIVACY=1` 启动快照服务，使抓取结果默认脱敏（玩家名/UID 隐藏、GUID 重新编号）；本发布包没有预设这个变量。
 
@@ -225,8 +238,9 @@
 
 ## 版本策略
 
-- 当前版本为 `v1.0.2`，后续版本通过 GitHub Releases 发布；
-- 软件不自动更新，需要重新下载对应 ZIP；
+- 当前版本为 `v1.0.3`，后续版本通过 GitHub Releases 发布；
+- 启动器会检查 GitHub Releases（API→Atom→update.json 备用源）；发现新版本时提示下载；v1.0.3 起更新窗口提供自动下载、进度/速率、打开下载目录和自动安装重启；
+- 需要重新下载对应 ZIP 后手动覆盖程序文件（保留 `state` 缓存）；
 - 版本号变更时会同步更新 `README.md`、`RELEASE_NOTES.md` 和 Release 附件。
 
 ## 反馈与贡献
@@ -269,3 +283,39 @@ Remove-Item state\config.json, state\discovery.json, state\pointers.json, state\
 ```
 
 删除后下一次抓取会重新自动扫描 PID/UID 并重建世界和地形。
+
+
+## 完整日志导出（支持用）
+
+工具箱·设置 → 下载完整日志。会生成一个 TXT 并自动打开所在目录。
+
+默认保存到：
+
+```
+%LOCALAPPDATA%\PetitPlanetResourceMap\logs\PetitPlanet-完整日志-YYYYMMDD-HHMMSS.txt
+```
+
+内容包含：
+
+- 操作系统、CPU 核心、内存总量/已用/占比、页面文件、程序/游戏进程内存、磁盘可用空间；
+- 启动器版本、游戏进程检测结果、服务监控/抓取状态；
+- 本次服务的抓取请求次数、来源（手动/快捷键）和自动抓取执行次数；
+- 地图 terrain 字段、名称表规模；
+- 已抓取实体总数、分类统计、config Top 80、玩家与附近玩家记录；
+- capture-analysis、schema-audit、terrain、live-latest 原始 JSON；
+- launcher.log、live-timeline.jsonl 等运行日志；
+- state 文件清单。
+
+报告可能含玩家昵称/UID/机器名，请只提供给制作组。
+
+## Cloudflare 备用更新源
+
+更新检查顺序：GitHub API → Releases Atom → `update.json`：
+
+1. `PP_UPDATE_MANIFEST_URL` 自定义覆盖；
+2. `https://840746612.xyz/petitplanet/update.json`；
+3. jsDelivr；
+4. Fastly；
+5. GitHub raw。
+
+`cloudflare/` 目录提供了部署说明和 `petitplanet/update.json`。需要用户把该 `update.json` 和对应 ZIP 上传到 Cloudflare R2/Pages，并让 `download_url` 指向 Cloudflare 地址。当前测试时该路径返回 404，说明尚未部署。

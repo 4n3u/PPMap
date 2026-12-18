@@ -33,6 +33,9 @@ _auto_interval = 10.0
 _auto_stop = None
 _auto_thread = None
 _auto_failures = 0
+_capture_requests = 0
+_capture_requests_by_trigger = {}
+_auto_captures = 0
 
 
 def clear_all_caches():
@@ -181,7 +184,10 @@ def status():
             "last_error": _last_error or None,
             "last_error_kind": _last_error_kind or None,
             "uid_configured": bool(get_player_uid()),
-            "auto_on": bool(_auto_on), "auto_interval": float(_auto_interval)}
+            "auto_on": bool(_auto_on), "auto_interval": float(_auto_interval),
+            "capture_requests": int(_capture_requests),
+            "capture_requests_by_trigger": dict(_capture_requests_by_trigger),
+            "auto_captures": int(_auto_captures)}
 
 
 def auto_status():
@@ -216,7 +222,7 @@ _auto_grace_logged_pid = None
 
 
 def _auto_loop(stop):
-    global _auto_failures
+    global _auto_failures, _auto_captures
     while not stop.is_set() and _auto_on:
         if _stopping:
             break
@@ -236,6 +242,7 @@ def _auto_loop(stop):
                 if stop.wait(1.0):
                     break
                 continue
+            _auto_captures += 1
             result = capture_now(refresh_terrain=False)
             if result.get("ok"):
                 _auto_failures = 0
@@ -493,8 +500,15 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/snapshot/capture":
                 from urllib.parse import urlparse, parse_qs
+                global _capture_requests
                 qs = parse_qs(urlparse(self.path).query)
                 refresh = qs.get("terrain", ["0"])[0] == "1"
+                trigger = (self.headers.get("X-PetitPlanet-Trigger") or "manual").strip().lower()
+                if trigger not in ("manual", "hotkey", "auto"):
+                    trigger = "manual"
+                with _lock:
+                    _capture_requests += 1
+                    _capture_requests_by_trigger[trigger] = _capture_requests_by_trigger.get(trigger, 0) + 1
                 r = capture_now(refresh_terrain=refresh)
                 self._json(200 if r.get("ok") else 500, r)
                 return

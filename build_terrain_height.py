@@ -7,8 +7,9 @@ Terrain layering:
   from TGrid field <symbol:0xe6f77fe360cd5481>. Land levels are 0..8; one level is
   ~0.6 world metres (player Y / level confirms it). This is the absolute height map:
   the interior of a cliff ring is lifted, not just the rim.
-- For each cell the top height is the max of its four vertex levels, so a raised region
-  becomes a flat-topped block with vertical step walls (the game's step-style terrain).
+- For each cell the top height is the median of its four vertex levels, so a raised
+  region stays flat-topped while a single high cliff corner no longer fills the whole
+  cell (narrow gaps between cliffs were previously shown as solid ground).
 - Land is coloured in alternating light/green layers by height level (level 0 = layer 1,
   level 1 = layer 2, ...). No purple cliff outlines are drawn.
 - Output: state/terrain_bg.png and state/terrain.json (grid_types_b64, grid_heights_b64,
@@ -52,12 +53,29 @@ def dominant(types):
 
 
 def main():
-    tile = np.fromfile(os.path.join(LIVE, "tile-array.bin"), dtype=np.uint8).reshape(416, 832, 9)
-    hm = np.fromfile(os.path.join(LIVE, "heightmap-levels.bin"), dtype=np.uint8).reshape(417, 833, 2)
+    probe = {}
+    try:
+        with open(os.path.join(LIVE, "probe.json"), encoding="utf8") as f:
+            probe = json.load(f)
+    except (OSError, ValueError):
+        probe = {}
+    saved = probe.get("saved") or {}
+    tile_w = int((saved.get("tile") or {}).get("width") or 832)
+    tile_h = int((saved.get("tile") or {}).get("height") or 416)
+    # Home maps are 832x416; Starsea islets are smaller (e.g. 64x64). Each
+    # TGrid has its own local-to-world origin; the page uses global grid
+    # coordinates, so the rendered crop must be shifted by origin_grid.
+    origin = probe.get("origin_grid") or [0.0, 0.0]
+    origin_x, origin_y = float(origin[0]), float(origin[1])
+    if origin_x < 0 or origin_y < 0 or origin_x + tile_w > 832 or origin_y + tile_h > 416:
+        print(f"terrain_origin_reset {origin_x:.2f},{origin_y:.2f} tile={tile_w}x{tile_h}", flush=True)
+        origin_x, origin_y = 0.0, 0.0
+    tile = np.fromfile(os.path.join(LIVE, "tile-array.bin"), dtype=np.uint8).reshape(tile_h, tile_w, 9)
+    hm = np.fromfile(os.path.join(LIVE, "heightmap-levels.bin"), dtype=np.uint8).reshape(tile_h + 1, tile_w + 1, 2)
     vertex_height = hm[:, :, 0]
     ov_path = os.path.join(LIVE, "overlay-array.bin")
-    overlay = (np.fromfile(ov_path, dtype=np.uint16).reshape(416, 832)
-               if os.path.exists(ov_path) else np.zeros((416, 832), dtype=np.uint16))
+    overlay = (np.fromfile(ov_path, dtype=np.uint16).reshape(tile_h, tile_w)
+               if os.path.exists(ov_path) else np.zeros((tile_h, tile_w), dtype=np.uint16))
 
     # The map can be any player's map: derive the rendered region from the
     # non-sea cells of the current TGrid instead of fixed home-map coordinates.
@@ -67,9 +85,9 @@ def main():
         raise RuntimeError("no non-sea tiles in TGrid")
     island_bounds = [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]
     XMIN = max(0, island_bounds[0] - MARGIN)
-    XMAX = min(831, island_bounds[2] + MARGIN)
+    XMAX = min(tile_w - 1, island_bounds[2] + MARGIN)
     YMIN = max(0, island_bounds[1] - MARGIN)
-    YMAX = min(415, island_bounds[3] + MARGIN)
+    YMAX = min(tile_h - 1, island_bounds[3] + MARGIN)
     W = XMAX - XMIN + 1
     H = YMAX - YMIN + 1
     img = Image.new("RGB", (W * SCALE, H * SCALE), TYPE_COLORS["Sea"])
@@ -82,9 +100,20 @@ def main():
         for ix in range(XMIN, XMAX + 1):
             ts = tile[iy, ix, 4:8].astype(int)
             dom = dominant(ts)
-            # Height layer is per vertex; the cell top takes the highest of its four vertices.
-            h = int(max(vertex_height[iy, ix], vertex_height[iy, ix + 1],
-                        vertex_height[iy + 1, ix], vertex_height[iy + 1, ix + 1]))
+            # Height layer is per vertex. Use the median of the four corner
+            # levels, not the maximum: a single high cliff corner used to
+            # raise the entire cell and hide narrow walkable gaps. The median
+            # keeps 3-4 high corners as high ground and 0-1 as low ground.
+            hv = (int(vertex_height[iy, ix]), int(vertex_height[iy, ix + 1]),
+                  int(vertex_height[iy + 1, ix]), int(vertex_height[iy + 1, ix + 1]))
+            if tile_w == 832 and tile_h == 416:
+                # Preserve the long-standing full-size map rendering.
+                h = max(hv)
+            else:
+                # Small Starsea maps: a single high cliff corner used to
+                # raise the whole cell and hide narrow walkable gaps.
+                sv = sorted(hv)
+                h = (sv[1] + sv[2]) // 2
             types_arr[iy - YMIN, ix - XMIN] = dom
             heights_arr[iy - YMIN, ix - XMIN] = h
             # TGrid overlay 16-bit cells: high byte 0x80 is the base grass layer;
@@ -115,12 +144,28 @@ def main():
         # first map build must be able to create terrain.json from scratch.
         meta = {}
     meta["image"] = data_url
-    meta["image_extent"] = [XMIN - 0.5, 390 - (YMAX + 0.5), XMAX + 0.5, 390 - (YMIN - 0.5)]
-    meta["image_rect"] = [XMIN - 0.5, 390 - (YMAX + 0.5), W, H]
-    meta["terrain_source"] = ("live TGridCtrl: FlatLayoutTileFeature 832x416x9 for terrain types; "
-                             "height-level layer 833x417x2 (field <symbol:0xe6f77fe360cd5481>) for absolute vertex heights")
-    meta["grid_region"] = [XMIN, YMIN, W, H]
-    meta["island_bounds"] = island_bounds
+    # Small-map TGrid cells are centred at origin+0.5+i. The heightmap
+    # stores vertices, and TGrid float error can make an intended half-cell
+    # origin read 383.4999987; rounding the raw origin produced 383 and
+    # shifted terrain half a tile under trees/fences. Use the cell centre
+    # explicitly (383.5 -> 384, 415.5 -> 416). Full-size home maps retain
+    # their previous origin behaviour.
+    if tile_w == 832 and tile_h == 416:
+        cell_x0, cell_y0 = origin_x, origin_y
+    else:
+        cell_x0, cell_y0 = float(int(round(origin_x + 0.5))), float(int(round(origin_y + 0.5)))
+    GXMIN, GYMIN = cell_x0 + XMIN, cell_y0 + YMIN
+    GXMAX, GYMAX = cell_x0 + XMAX, cell_y0 + YMAX
+    meta["image_extent"] = [GXMIN - 0.5, 390 - (GYMAX + 0.5), GXMAX + 0.5, 390 - (GYMIN - 0.5)]
+    meta["image_rect"] = [GXMIN - 0.5, 390 - (GYMAX + 0.5), W, H]
+    meta["terrain_source"] = (f"live TGridCtrl: FlatLayoutTileFeature {tile_w}x{tile_h}x9 for terrain types; "
+                             f"height-level layer {tile_w + 1}x{tile_h + 1}x2 (field <symbol:0xe6f77fe360cd5481>) "
+                             "for absolute vertex heights")
+    meta["grid_region"] = [int(round(GXMIN)), int(round(GYMIN)), W, H]
+    meta["grid_origin"] = [origin_x, origin_y]
+    meta["tile_size"] = [tile_w, tile_h]
+    meta["island_bounds"] = [int(round(cell_x0)) + island_bounds[0], int(round(cell_y0)) + island_bounds[1],
+                             int(round(cell_x0)) + island_bounds[2], int(round(cell_y0)) + island_bounds[3]]
     meta["grid_types_b64"] = base64.b64encode(types_arr.tobytes()).decode("ascii")
     meta["grid_heights_b64"] = base64.b64encode(heights_arr.tobytes()).decode("ascii")
     meta["grid_overlay_b64"] = base64.b64encode(overlay_arr.tobytes()).decode("ascii")

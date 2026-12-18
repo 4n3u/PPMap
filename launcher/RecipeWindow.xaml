@@ -200,7 +200,7 @@
             <TextBlock Text="菜谱" FontSize="19" FontWeight="Bold" Foreground="#3F2E1C" Margin="0,2,0,2"/>
             <StackPanel Orientation="Horizontal">
               <Border Background="#E9F1DC" BorderBrush="#C9DAB0" BorderThickness="1" CornerRadius="9" Padding="8,2">
-                <TextBlock Text="v1.0.2" FontSize="10" FontWeight="Bold" Foreground="#4D6D37"/>
+                <TextBlock Text="v1.0.3" FontSize="10" FontWeight="Bold" Foreground="#4D6D37"/>
               </Border>
               <TextBlock x:Name="HeaderCount" Text="共 77 道" FontSize="10" Foreground="#8B7454" Margin="8,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
