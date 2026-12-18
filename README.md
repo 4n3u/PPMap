@@ -67,7 +67,7 @@
 ## 下载
 
 - [GitHub Releases（推荐，含源码与校验值）](https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/latest)
-- 蓝奏云备用下载：以发布页说明为准（v1.0.1 的旧链接不适用于本版）。
+- 蓝奏云备用下载：https://wwapd.lanzn.com/iLPuS4k6z0vc（密码：5c8v）
 
 蓝奏云文件与 GitHub Release ZIP 相同；SHA256 请以 GitHub Release 说明和 Release 附件中的 `SHA256.txt` 为准。如不一致，请使用 GitHub Release。
 
