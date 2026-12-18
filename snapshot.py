@@ -1,4 +1,5 @@
 import ctypes as c,struct,os,json
+from game_process import identity_from_handle, identity_matches
 from ctypes import wintypes as w
 k=c.WinDLL('kernel32',use_last_error=True);n=c.WinDLL('ntdll')
 k.OpenProcess.argtypes=[w.DWORD,w.BOOL,w.DWORD];k.OpenProcess.restype=w.HANDLE
@@ -21,15 +22,24 @@ def require_pss_enabled():
  if policy.get('pss_capture_enabled') is not True:
   raise SnapshotDisabledError('PSS capture is disabled because it causes game hitches. No process was opened or suspended. Use a verified non-suspending reader; do not automatically fall back to PSS.')
 class Snapshot:
- def __init__(self,pid=None,manual_once=False):
+ def __init__(self,pid=None,manual_once=False,identity=None):
   # A manual capture may supply the current PID after a game restart; there is
   # no baked-in PID default (the server discovers it from the running game).
   self.pid=int(os.environ.get('PETITPLANET_PID', pid if pid is not None else 0));self.target=None;self.snap=w.HANDLE();self.handle=w.HANDLE();self._manual_once=manual_once
+  self.expected_identity=identity
+  self.identity=None
  def __enter__(self):
   if not self._manual_once:require_pss_enabled()
   self._manual_once=False
   self.target=k.OpenProcess(0x1480,False,self.pid)
   if not self.target:raise c.WinError(c.get_last_error())
+  # Re-read identity from the actually opened process handle. If Windows
+  # recycled the PID between discovery and OpenProcess, abort before taking a
+  # snapshot instead of attaching to an unrelated process.
+  self.identity=identity_from_handle(self.target)
+  if self.expected_identity and not identity_matches(self.identity,self.expected_identity):
+   k.CloseHandle(self.target);self.target=None
+   raise RuntimeError('PetitPlanet process identity changed before capture; refusing to attach')
   error=k.PssCaptureSnapshot(self.target,1,0,c.byref(self.snap))
   if error:self.__exit__(None,None,None);raise OSError(error,'PssCaptureSnapshot')
   error=k.PssQuerySnapshot(self.snap,1,c.byref(self.handle),c.sizeof(self.handle))

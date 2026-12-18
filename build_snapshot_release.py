@@ -13,9 +13,10 @@ if ZIP.exists(): ZIP.unlink()
 
 # --- runtime code (snapshot path; no bridge/live_snapshot) ---
 CODE = [
-    'snapshot_server.py', 'snapshot_view.html', 'snapshot_collect.py', 'snapshot.py',
+    'snapshot_server.py', 'snapshot_view.html', 'snapshot_collect.py', 'snapshot.py', 'game_process.py',
     'live_collector.py', 'runtime_reader.py', 'decode_metadata.py', 'entity_extract.py',
     'codex_collector.py', 'world_ops.py', 'build_terrain_height.py',
+    'field_audit.py',
 ]
 for name in CODE:
     shutil.copy2(ROOT / name, OUT / name)
@@ -61,6 +62,8 @@ shutil.copy2(src_icons / 'manifest.json', OUT / 'icons' / 'manifest.json')
 # rebuild it locally. Only generic game data and an empty codex are shipped.
 if (ROOT / 'state' / 'quality_by_name.json').exists():
     shutil.copy2(ROOT / 'state' / 'quality_by_name.json', OUT / 'state' / 'quality_by_name.json')
+if (ROOT / 'state' / 'quality_by_config.json').exists():
+    shutil.copy2(ROOT / 'state' / 'quality_by_config.json', OUT / 'state' / 'quality_by_config.json')
 # Keep only the generic name tables for the first build; no grid, bounds,
 # image, terrain_id or per-planet data.
 try:
@@ -103,6 +106,8 @@ for pattern in ('numpy-*.dist-info', 'pillow-*.dist-info'):
         shutil.copytree(src, sp_dst / src.name, ignore=shutil.ignore_patterns('__pycache__'))
 
 # --- docs / launcher ---
+if (ROOT / 'docs' / 'screenshots').exists():
+    shutil.copytree(ROOT / 'docs' / 'screenshots', OUT / 'docs' / 'screenshots')
 shutil.copy2(ROOT / 'LICENSE', OUT / 'LICENSE')
 shutil.copy2(ROOT / 'THIRD_PARTY_NOTICES.md', OUT / 'THIRD_PARTY_NOTICES.md')
 shutil.copy2(ROOT / 'README_snapshot.md', OUT / 'README.md')

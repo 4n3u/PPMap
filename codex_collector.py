@@ -4,10 +4,11 @@ Proto.CodexData objects carry `id_` (config id) and a `detail_` pointer to
 Proto.CodexCreatureData where `maxStars_` is the player's highest collected
 star count. maxStars > 0 means the creature is unlocked/collected.
 
-The object list is cached per game PID. Each capture re-reads every cached
-object, so newly collected creatures become visible immediately without
-rescanning the whole heap. A full scan is only needed on the first capture
-after a game restart (or if the cache is stale).
+The object list is cached per validated game process identity: PID + full image
+path + creation time (not PID alone, which Windows can reuse). Each capture
+re-reads every cached object, so newly collected creatures become visible
+immediately without rescanning the whole heap. A full scan is only needed on
+the first capture after a game restart (or if the cache is stale).
 """
 import json
 import os
@@ -22,6 +23,8 @@ STAR_PATH = os.path.join(STATE, "star_map.json")
 CACHE_PATH = os.path.join(STATE, "codex_objects.json")
 CODEX_CLASS = 38755
 CODEX_CREATURE_CLASS = 36663  # Proto.CodexCreatureData
+CACHE_VERSION = 3
+MAX_STARS = 3
 
 # Proto.CodexData fields
 OFF_DETAIL = 0x20       # Proto.CodexCreatureData* (oneof detail)
@@ -98,17 +101,35 @@ def _read_entry(snap, addr, klass, creature_klass):
 def _read_all(snap, klass, addresses, creature_klass):
     out = {}
     bad = 0
+    creatures = 0
+    duplicates = 0
+    conflicts = 0
+    invalid_stars = 0
     for addr in addresses:
         try:
             cid, stars = _read_entry(snap, addr, klass, creature_klass)
-            if stars is not None:
-                out[str(cid)] = stars
+            if stars is None:
+                continue
+            creatures += 1
+            # maxStars_ is a small 0..3 value. Values outside that range are
+            # not a real codex value and must not unlock every species.
+            if not (0 <= stars <= MAX_STARS):
+                invalid_stars += 1
+                continue
+            key = str(cid)
+            old = out.get(key)
+            if old is not None:
+                duplicates += 1
+                if old != stars:
+                    conflicts += 1
+            if old is None or stars > old:
+                out[key] = stars
         except Exception:
             bad += 1
-    return out, bad
+    return out, bad, creatures, duplicates, conflicts, invalid_stars
 
 
-def collect(snap, pid=None, scan=False):
+def collect(snap, pid=None, scan=False, identity=None):
     """Refresh state/star_map.json from the live (PSS) snapshot.
 
     Returns the fresh {config_id: maxStars} map. `scan=True` forces a full
@@ -129,24 +150,40 @@ def collect(snap, pid=None, scan=False):
             cache = {}
 
     addresses = None
-    if (not scan and cache.get("pid") == pid and
-            cache.get("class") == CODEX_CLASS and cache.get("objects")):
+    ident = identity or getattr(snap, "identity", None) or {}
+    ident_ok = (cache.get("pid") == pid and
+                cache.get("image_path") == ident.get("image_path") and
+                cache.get("create_time") == ident.get("create_time"))
+    if (not scan and cache.get("version") == CACHE_VERSION and ident_ok and
+            cache.get("class") == CODEX_CLASS and
+            cache.get("creature_class") == CODEX_CREATURE_CLASS and cache.get("objects")):
         addresses = [int(a, 16) for a in cache["objects"]]
-        out, bad = _read_all(snap, klass, addresses, creature_klass)
+        out, bad, creatures, duplicates, conflicts, invalid_stars = _read_all(
+            snap, klass, addresses, creature_klass)
+        print(f"codex_cache objects={len(addresses)} creatures={creatures} "
+              f"configs={len(out)} duplicate_entries={duplicates} conflicts={conflicts} "
+              f"bad={bad} invalid_stars={invalid_stars}", flush=True)
         # A moved/garbage-collected object invalidates the cached list.
         if bad and bad > max(2, len(addresses) // 50):
             addresses = None
+            out = {}
 
     if addresses is None:
         t0 = time.time()
         addresses = _scan_objects(snap, klass)
-        out, bad = _read_all(snap, klass, addresses, creature_klass)
+        out, bad, creatures, duplicates, conflicts, invalid_stars = _read_all(
+            snap, klass, addresses, creature_klass)
         print("codex_scan", len(addresses), "objects", round(time.time() - t0, 2),
-              "s", flush=True)
+              "s", "creatures", creatures, "configs", len(out),
+              "duplicate_entries", duplicates, "conflicts", conflicts,
+              "bad", bad, "invalid_stars", invalid_stars, flush=True)
         _atomic_json(CACHE_PATH, {
-            "version": 1,
+            "version": CACHE_VERSION,
             "pid": pid,
+            "image_path": ident.get("image_path"),
+            "create_time": ident.get("create_time"),
             "class": CODEX_CLASS,
+            "creature_class": CODEX_CREATURE_CLASS,
             "objects": [hex(a) for a in addresses],
         })
 

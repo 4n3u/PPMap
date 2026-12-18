@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>星布谷地 · 资源地图</title>
+  <title>星布谷地 · 资源地图 v1.0.1</title>
   <style>
     :root { --bg:#f3ecd9; --panel:#fffaf0; --text:#4b3a28; --muted:#8b775c; --line:#e7d7b9; --soft:#f4ebd7; --red:#c13d2e; --green:#5f8f4e; --blue:#3d6f97; --gold:#d8a64c; --shadow:0 12px 32px rgba(96,72,38,.10); }
     * { box-sizing:border-box; }
@@ -18,6 +18,7 @@
     .head > * { pointer-events:auto; }
     .brand { display:flex; align-items:center; gap:12px; }
     .brand-ico { display:block; width:56px; height:50px; flex:0 0 auto; filter:drop-shadow(0 4px 7px rgba(100,75,38,.20)); }
+    h1 .title-version { font-size:12px; line-height:1.2; font-weight:600; color:#6b5338; background:#efe2c6; border:1px solid #dcc7a0; border-radius:999px; padding:3px 9px; letter-spacing:.2px; align-self:center; }
     h1 { font-size:30px; line-height:1.15; letter-spacing:.3px; font-weight:700; margin:0 0 5px; color:#4a3521; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
     .sub { color:var(--muted); font-size:13px; margin:0; }
     .badge { display:inline-block; font-size:12px; font-weight:700; padding:2px 10px; border-radius:999px; color:#5a7f42; background:#eef5df; border:1px solid #cfdfae; }
@@ -75,13 +76,14 @@
     .content { display:block; height:100vh; }
     .map-card { position:fixed; inset:0; z-index:0; background:none; border:0; border-radius:0; padding:0; box-shadow:none; }
     .map-stage { position:absolute; inset:0; width:100%; height:100%; min-height:0; border-radius:0; overflow:hidden; background:#1a586c; touch-action:none; user-select:none; box-shadow:none; }
-    #terrain, #models2d, #models3d, #entities { position:absolute; inset:0; width:100%; height:100%; display:block; }
+    #terrain, #terrain3d, #models2d, #models3d, #entities { position:absolute; inset:0; width:100%; height:100%; display:block; }
     /* Terrain corners are rounded geometrically; no whole-layer blur. */
-    #terrain { filter: none; }
-    #models2d { pointer-events:none; z-index:1; }
-    #models3d { pointer-events:none; z-index:2; }
-    #entities { z-index:3; pointer-events:none; }
-    #map { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:4; }
+    #terrain { filter: none; z-index:0; }
+    #terrain3d { pointer-events:none; z-index:1; }
+    #models2d { pointer-events:none; z-index:2; }
+    #models3d { pointer-events:none; z-index:3; }
+    #entities { z-index:4; pointer-events:none; }
+    #map { position:absolute; inset:0; width:100%; height:100%; display:block; z-index:5; }
     .map-tools { display:flex; flex-direction:row; gap:6px; align-items:center; flex:0 0 auto; }
     .map-tools button { width:34px; height:34px; padding:0; border-radius:50%; border:2px solid #d8b57e; background:rgba(255,249,234,.96); color:#5a4024; cursor:pointer; font-family:"Trebuchet MS",system-ui,sans-serif; font-size:17px; line-height:1; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(94,68,35,.15); transition:transform .12s ease,background .12s ease,border-color .12s ease; }
     .map-tools button:hover { background:#fff6e2; border-color:#b9803c; transform:translateY(-1px); }
@@ -134,6 +136,19 @@
     .empty { color:var(--muted); font-size:13px; }
     .note { color:#8a7658; font-size:12px; line-height:1.65; background:rgba(255,250,238,.72); }
     .note b { color:#5a462e; }
+
+    /* Dedicated creature filter; the legend no longer owns fish/insects/beach. */
+    .bio-card { padding-bottom:12px; }
+    .bio-row { display:flex; align-items:flex-start; gap:8px; margin:6px 0; }
+    .bio-label { flex:0 0 32px; padding-top:4px; color:var(--muted); font-size:11.5px; }
+    .bio-chips { display:flex; flex-wrap:wrap; gap:5px; flex:1; min-width:0; }
+    .bio-chip { border:1px solid #e6d4af; background:#fff7e4; color:#6b5338; border-radius:999px; padding:3px 8px; font:600 11.5px/1.3 "Microsoft YaHei UI","Trebuchet MS",sans-serif; cursor:pointer; white-space:nowrap; }
+    .bio-chip:hover { background:#f5e8c9; border-color:#d8c08e; }
+    .bio-chip.active { background:#6f9550; border-color:#577b3d; color:#fffdf5; }
+    .bio-chip.off { opacity:.42; }
+    .bio-chip:disabled { cursor:default; opacity:.32; }
+    .bio-chip .bio-n { font-weight:400; opacity:.75; margin-left:3px; }
+    .bio-hint { min-height:15px; margin-top:5px; color:var(--muted); font-size:11px; line-height:1.45; }
     .tip { position:fixed; z-index:9999; pointer-events:none; }
     .tip.hidden { display:none !important; }
     #pin { z-index:9998; }
@@ -364,7 +379,7 @@
       <div class="brand">
         <svg class="brand-ico" viewBox="0 0 64 58" aria-hidden="true"><use href="#ui-brand"/></svg>
         <div>
-          <h1>星布谷地 · 资源地图</h1>
+          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.1</span></h1>
           <p class="sub" id="subtitle">北京时间 — | — 个有效实体</p>
         </div>
       </div>
@@ -381,19 +396,6 @@
           <option value="main" selected>全岛视角</option>
           <option value="follow">跟随玩家</option>
         </select>
-        <select id="typeFilter" title="生物类型筛选">
-          <option value="all" selected>全部生物类型</option>
-          <option value="insect">昆虫</option>
-          <option value="coast">海岸生物</option>
-          <option value="fish">鱼</option>
-        </select>
-        <select id="qualityFilter" title="生物品质筛选">
-          <option value="all" selected>全部品质</option>
-          <option value="white">白</option>
-          <option value="purple">紫</option>
-          <option value="gold">金</option>
-          <option value="rainbow">彩</option>
-        </select>
         <label class="check"><input id="labelToggle" type="checkbox" checked>矿体/玩家标注</label>
         <label class="view-switch" title="透视 / 正交投影切换"><span>透视</span><input id="orthoToggle" type="checkbox"><span class="switch" aria-hidden="true"></span><span>正交</span></label>
       </div>
@@ -402,6 +404,7 @@
       <section class="map-card">
         <div class="map-stage" id="stage">
           <canvas id="terrain" aria-hidden="true"></canvas>
+          <canvas id="terrain3d" aria-hidden="true"></canvas>
           <canvas id="models2d" aria-hidden="true"></canvas>
           <canvas id="models3d" aria-hidden="true"></canvas>
           <canvas id="entities" aria-hidden="true"></canvas>
@@ -409,6 +412,14 @@
         </div>
       </section>
       <aside>
+        <section class="card bio-card">
+          <h2><svg class="h-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-creature"/></svg>生物 <small>点选筛选</small><button type="button" id="bioReset" class="legend-reset" title="重置生物筛选">重置</button></h2>
+          <div class="bio-row"><span class="bio-label">类型</span><div id="bioTypes" class="bio-chips"></div></div>
+          <div class="bio-row"><span class="bio-label">星级</span><div id="bioStars" class="bio-chips"></div></div>
+          <div class="bio-row"><span class="bio-label">品质</span><div id="bioQualities" class="bio-chips"></div></div>
+          <div class="bio-row"><span class="bio-label">图鉴</span><div id="bioUncollected" class="bio-chips"></div></div>
+          <div id="bioHint" class="bio-hint"></div>
+        </section>
         <section class="card">
           <h2><svg class="h-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ui-legend"/></svg>图例 <small>点击筛选显示</small><button type="button" id="legendReset" class="legend-reset" title="将所有取消选中的类型重新选中">重置</button></h2>
           <div id="legend" class="legend"></div>
@@ -463,21 +474,21 @@
         <div>
           <div class="announce-kicker">使用前请阅读</div>
           <h2 id="announceTitle">星布谷地 · 资源地图</h2>
-          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.0</span><span>本地快照版</span></div>
+          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.1</span><span>本地快照版</span></div>
         </div>
       </div>
       <div class="announce-body">
         <div class="announce-github">源码地址：<a id="announceGithub" href="https://github.com/WeskNissenFOX/petitplanet-resource-map" target="_blank" rel="noopener">https://github.com/WeskNissenFOX/petitplanet-resource-map</a></div>
         <div class="announce-item stop">
           <div class="ai-icon">!</div>
-          <div><div class="ai-title">关闭网页不会停止后台服务</div><p>请点击页面顶部的“停止服务”，或在软件主界面点击“停止服务”/退出软件。后台进程退出后，才算完全停止运行。停止服务会清空全部抓取缓存，下次需要重新抓取。</p></div>
+          <div><div class="ai-title">关闭网页不会停止后台服务</div><p>请点击页面顶部的“停止服务”，或在软件主界面点击“停止服务”/退出软件。后台进程退出后，才算完全停止运行。停止服务会清空地图、实体、地形、UID、发现/指针、图鉴和抓取记录等抓取缓存，下次需要重新抓取；结构诊断报告（schema-audit.json、schema-types.json、capture-analysis.json）会保留，它们不是完整地图快照。</p></div>
         </div>
         <div class="announce-item capture">
           <div class="ai-icon">↻</div>
           <div><div class="ai-title">持续抓取会造成游戏卡顿</div><p>“持续抓取”会周期性触发外部 PSS 快照，可能造成 0.3–1 秒的卡顿；建议优先使用“单次抓取”，只在需要观察变化时开启持续抓取。</p></div>
         </div>
         <div class="announce-notes">
-          <div class="announce-note"><b>首次使用</b>：点击“单次抓取”，自动识别 PID / UID，并重建当前账号的星球地形；发布包不携带任何人的地形或实体缓存。</div>
+          <div class="announce-note"><b>首次使用</b>：点击“单次抓取”，自动校验游戏进程身份并识别 UID，重建当前账号的星球地形；发布包不携带任何人的地形或实体缓存。</div>
           <div class="announce-note"><b>运行条件</b>：Windows 10/11 64 位；游戏已启动并进入岛屿世界；游戏更新后内存偏移可能失效。</div>
           <div class="announce-note"><b>本地运行</b>：服务仅监听 127.0.0.1，不主动联网、不上传数据；点击 GitHub 链接会由浏览器访问外部网站。抓取缓存只保存在本机。</div>
           <div class="announce-note"><b>外部读取</b>：通过 Windows PSS 外部快照读取，不注入 DLL、不写游戏内存；<strong style="color:#8b3e2c">读取游戏进程可能违反游戏服务条款，存在账号或封号风险，请自行评估并承担。</strong></div>
@@ -497,7 +508,7 @@
 
   <script src="/map-assets/vendor/three.min.js"></script>
   <script>
-const APP_VERSION="v1.0.0";
+const APP_VERSION="v1.0.1";
 const GITHUB_URL="https://github.com/WeskNissenFOX/petitplanet-resource-map";
 const KIND_ICON = { tree:"ic-tree", bush:"ic-bush", grass:"ic-grass", flower:"ic-flower", crop:"ic-crop", mushroom:"ic-mushroom", seaplant:"ic-seaplant", coral:"ic-seaplant", duckweed:"ic-duckweed", reef:"ic-reef", reefhole:"ic-reef-hole", shell:"ic-shell", mineral:"ic-ore", item:"ic-item", collectible:"ic-collectible", facility:"ic-gameplay", snowball:"ic-snowball", snowman:"ic-snowman", soilpile:"ic-soilpile", fish:"ic-fish", insect:"ic-insect", beach:"ic-beach", creature:"ic-creature", building:"ic-building", furniture:"ic-furniture", chest:"ic-chest", gameplay:"ic-gameplay", boat:"ic-boat", npc:"ic-npc", otherplayer:"ic-player", scene:"ic-scene", mesh:"ic-mesh", other:"ic-other", unknown:"ic-other", player:"ic-player" };
 const KIND_LABEL = { tree:"树木", bush:"灌木", grass:"草丛", flower:"花卉", crop:"农作物", mushroom:"菌类", seaplant:"海生植物", coral:"海底珊瑚", duckweed:"浮水植物", reef:"大礁石", reefhole:"礁石洞", shell:"贝壳", mineral:"矿物", item:"物品", collectible:"收集物", facility:"设施", fish:"鱼影", insect:"昆虫", beach:"海滩生物", creature:"其他生物", building:"建筑", furniture:"家具", chest:"箱子", gameplay:"玩法设施", boat:"船只", npc:"NPC/角色", otherplayer:"其他玩家", scene:"场景", mesh:"模型", other:"其他", unknown:"未知", player:"玩家" };
@@ -520,10 +531,17 @@ function facilityEnabled(){ return state.enabled.has("furniture") || state.enabl
 const DECORATION_KINDS = new Set(["coral","duckweed"]);
 // Names verified from the live map/station tooltips (config id -> Chinese).
 // User-confirmed wording fixes (site catalog: 格连商店小屋).
-const NAME_OVERRIDES = { "80039":"格连商店", "80065":"格连商店", "80046":"友邻中心广场", "80047":"友邻中心", "20070":"星球树", "80005":"码头", "1450":"络米购物机", "2601":"魔发星河画框", "30274":"雪人", "30275":"雪人", "30276":"雪人", "30277":"雪人", "10202":"土包", "25037":"漂流星", "25038":"漂流星", "10261":"烹饪台", "1101":"制作台", "30001":"石英矿", "30050":"贝壳", "30051":"珊瑚枝", "30106":"银杏木", "30107":"杉木", "30111":"热木", "30114":"仙人掌纤维", "30131":"流金石", "30136":"陨星矿石", "52070":"白冰凌花", "120180":"火龙果", "39000":"石英矿", "151001":"奇迹花车主播摊位", "151002":"奇迹花车主播摊位" };
+const NAME_OVERRIDES = { "43080":"海螯虾", "43091":"普通黄道蟹", "50130":"香菇", "50131":"金针菇", "50132":"平菇", "80039":"格连商店", "80065":"格连商店", "80046":"友邻中心广场", "80047":"友邻中心", "20070":"星球树", "80005":"码头", "1450":"络米购物机", "2601":"魔发星河画框", "30274":"雪人", "30275":"雪人", "30276":"雪人", "30277":"雪人", "10202":"土包", "25037":"漂流星", "25038":"漂流星", "10261":"烹饪台", "1101":"制作台", "30001":"石英矿", "30050":"贝壳", "30051":"珊瑚枝", "30106":"银杏木", "30107":"杉木", "30111":"热木", "30114":"仙人掌纤维", "30131":"流金石", "30136":"陨星矿石", "52070":"白冰凌花", "120180":"火龙果", "39000":"石英矿", "151001":"奇迹花车主播摊位", "151002":"奇迹花车主播摊位" };
+
+// Some scene entities expose config_id=0; keep the item name by asset stem.
+const ASSET_NAME_OVERRIDES = { "50130_Scene_107mogu_banyuanxingjun":"香菇", "50131_Scene_107mogu_banqiuxingjun":"金针菇", "50132_Scene_107mogu_bianyuanxingjun":"平菇" };
 // 星球树 uses the building map/selection icon instead of the generic
 // gameplay/tree marker.
 const ICON_KIND_OVERRIDES = { "20070":"building", "30273":"snowball", "30274":"snowman", "30275":"snowman", "30276":"snowman", "30277":"snowman", "10202":"soilpile" };
+
+// Some scene configs (config_id=0) have no icon manifest entry by config/stem.
+// Keep the official extracted item icon by asset stem for the three mushrooms.
+const ICON_FILE_OVERRIDES = { "50130_Scene_107mogu_banyuanxingjun":"30207_Item_209Zhongzi_banyuanxingjunjunzhong_b.png", "50131_Scene_107mogu_banqiuxingjun":"50131_Item_208MushroomRes_jinzhengu_b.png", "50132_Scene_107mogu_bianyuanxingjun":"30209_Item_209Zhongzi_bianpingxingjunjunzhong_b.png" };
 // NPC 咕咕 (Wonder_150032Gugu) is ambient and is hidden from the map/legend.
 const HIDDEN_ENTITY_CONFIGS = new Set(["150032"]);
 const HIDDEN_ENTITY_ASSETS = ["Wonder_150032Gugu"];
@@ -621,7 +639,7 @@ const FLOWER_RULES = [["奶黄","#f4dc7a"],["奶桃","#f6b8c8"],["奶白","#f0ea
 // (island_bounds), so visiting another player's map re-fits the camera.
 const DEFAULT_ISLAND = { x0:329, x1:514, y0:132, y1:259, cx:421.5, cy:195.5 };
 const DEG = Math.PI / 180;
-const state = { data:null, meta:null, names:{}, namesByConfig:{}, officialNamesByConfig:{}, officialNamesByStem:{}, playerDirectory:{}, iconManifest:{by_config:{},by_stem:{}}, starMap:{}, qualityByName:{}, typeFilter:"all", qualityFilter:"all", enabled:new Set(), knownKinds:new Set(), initialized:false, selected:null, extent:"main", labels:true, lastFrame:-1, lastOk:0, byGuid:new Map(), contained:new Set(), containerContents:new Map(), terrainReady:false, maxHeight:0, terrainId:null, reefGroups:[], reefGroupByGuid:new Map(), hits:[], hoverGuid:null, pointer:{x:0,y:0,inside:false}, noticesCollapsed:false };
+const state = { data:null, meta:null, names:{}, namesByConfig:{}, officialNamesByConfig:{}, officialNamesByStem:{}, playerDirectory:{}, iconManifest:{by_config:{},by_stem:{}}, starMap:{}, qualityByName:{}, qualityByConfig:{}, bioTypes:new Set(["insect","fish","coast"]), bioStar:"all", bioQuality:"all", bioUncollectedOnly:false, enabled:new Set(), knownKinds:new Set(), initialized:false, selected:null, extent:"main", labels:true, lastFrame:-1, lastOk:0, byGuid:new Map(), contained:new Set(), containerContents:new Map(), terrainReady:false, maxHeight:0, terrainId:null, reefGroups:[], reefGroupByGuid:new Map(), hits:[], hoverGuid:null, pointer:{x:0,y:0,inside:false}, noticesCollapsed:false };
 state.monitoring=false;
 const cam = { tx:DEFAULT_ISLAND.cx, tz:DEFAULT_ISLAND.cy, yaw:32*DEG, pitch:58*DEG, zoom:4.2, panX:0, panY:0, dist:340, ortho:false };
 
@@ -637,6 +655,20 @@ let grassCells = new Set();
 // texture can fight the plaza at its edges/underside.
 let plazaFoot = null;
 const inPlazaFoot = (x,y)=>!!plazaFoot && x>=plazaFoot.x0 && x<=plazaFoot.x1 && y>=plazaFoot.y0 && y<=plazaFoot.y1;
+// The plaza is a 20x27 flat slab. Its anchor can sit on a lower cell while
+// the footprint covers higher terraces, which made it look sunk from some
+// camera angles. Lift it above the highest terrain cell under the footprint.
+function plazaTopHeight(gx,gy){
+  let top=heightAtLevel(Math.round(gx),Math.round(gy))*unitH;
+  if(!plazaFoot) return top;
+  for(let y=Math.floor(plazaFoot.y0); y<=Math.ceil(plazaFoot.y1); y++){
+    for(let x=Math.floor(plazaFoot.x0); x<=Math.ceil(plazaFoot.x1); x++){
+      const th=typeAt(x,y)===2 ? 0 : heightAtLevel(x,y)*unitH;
+      if(th>top) top=th;
+    }
+  }
+  return top;
+}
 const SOIL_TOP = "#6f4c34";
 // TGrid overlay: high-byte 0x80 is the game's default stone-paved ground;
 // low-byte-only cells are the grass/planting-bed overlay (crop cells are soil).
@@ -676,10 +708,19 @@ const iconAlphaCache = new Map();
 const siteSpriteManifest = {};
 const siteSpriteImages = new Map();
 const siteModelMap = { byConfig:{}, byToken:[] };
+let siteModelKeyCache = new WeakMap();
 // Derived hit-mask sheets (recolored + cream-outlined; not drawn) for trees, bushes,
 // flowers, buildings, furniture and ramps/bridges. site-map.json maps the
 // game's config ids / asset tokens to sprite keys.
 function siteModelKey(e){
+  if(!e) return "";
+  const cached=siteModelKeyCache.get(e);
+  if(cached!==undefined) return cached;
+  const key=siteModelKeyUncached(e);
+  siteModelKeyCache.set(e,key);
+  return key;
+}
+function siteModelKeyUncached(e){
   const kind=kindOf(e);
   // The custom blocky capped character replaces the old hand/arm 2D figure.
   // NPCs use an identical mesh but a separate key so only real players
@@ -722,7 +763,7 @@ function siteModelKey(e){
   if(kind==="flower") return pick(["flora/flower-adonis.model.json","flora/flower-agapanthus.model.json","flora/flower-amaryllis.model.json"]);
   if(kind==="grass") return "flora/plant-agave";
   if(kind==="crop") return pick(["crop/caomei01","crop/boluo01","crop/baixiangguo01","crop/dasuan01"]);
-  if(kind==="mushroom") return "flora/shrub";
+  if(kind==="mushroom") return "";
   if(kind==="seaplant") return "flora/plant-agave";
   if(kind==="building") return pick(["building/building-bamboo-cabin.model.json","building/building-forest-cabin.model.json","building/building-peach-cabin.model.json"]);
   if(kind==="gameplay") return "custom/furn-cabinet";
@@ -838,13 +879,19 @@ function siteSpriteInfo(e,kind){
   }
   return null;
 }
+function isPlazaEntity(e){
+  if(!e) return false;
+  if(String(e.config_id)==="80046") return true;
+  if(/hexiayingdi/i.test(e.asset_path||"")) return true;
+  try { return siteModelKey(e)==="custom/youlin-plaza"; } catch(_) { return false; }
+}
 function initSiteSprites(){
   Promise.all([
     fetch("/map-assets/hitmasks/manifest.json").then(r=>r.json()),
     fetch("/map-assets/site-map.json").then(r=>r.json()),
   ]).then(([m, sm])=>{
     Object.assign(siteSpriteManifest,m||{});
-    if(sm){ Object.assign(siteModelMap.byConfig, sm.byConfig||{}); siteModelMap.byToken=sm.byToken||[]; }
+    if(sm){ Object.assign(siteModelMap.byConfig, sm.byConfig||{}); siteModelMap.byToken=sm.byToken||[]; siteModelKeyCache=new WeakMap(); }
     // Preload every direction so yaw changes never wait on an image load and
     // briefly fall back to the old block model. Loading the sibling-angle
     // fallback in siteSpriteInfo covers any failure while preloading.
@@ -857,6 +904,7 @@ function initSiteSprites(){
 // True 3D entity layer. WebGL renders the same model parts at the map's real
 // camera; the 2D entity canvas keeps icons, player/NPC markers and hit masks.
 let models3D = null;
+let terrainGL = null;
 const models3dGeometries = new Map();
 
 // Depth-only terrain for the WebGL layer. The visible terrain stays on the 2D
@@ -1018,7 +1066,7 @@ function initModels3D(){
     tex.needsUpdate=true;
     stoneMaterial.map=tex; stoneMaterial.color.set(0xffffff); stoneMaterial.needsUpdate=true;
   });
-  models3D={renderer,scene,camera,material,terrainMaterial,stoneMaterial,grassMaterial,terrainMesh:null,stoneMesh:null,grassMesh:null,terrainKey:"",stoneKey:"",meshes:new Map(),data:null,ready:false,c3d,sizeKey:""};
+  models3D={renderer,scene,camera,material,terrainMaterial,stoneMaterial,grassMaterial,terrainMesh:null,stoneMesh:null,grassMesh:null,terrainKey:"",stoneKey:"",instancesKey:-1,meshes:new Map(),data:null,ready:false,c3d,sizeKey:""};
   fetch("/map-assets/models-3d.json").then(r=>r.json()).then(data=>{
     models3D.data=data; models3D.ready=true; scheduleIconRedraw();
   }).catch(()=>{});
@@ -1184,6 +1232,28 @@ function syncPlayerOutlines(mats){
     }
   }
 }
+const _m3Tmp = { m:null, q:null, up:null, pos:null, scale:null, color:null, outline:null };
+
+function _modelInstancesKey(instances){
+  // Cheap FNV hash of the instance payload. Camera changes do not alter this
+  // key, so dragging only re-renders the existing GPU instances instead of
+  // rebuilding matrices/colors for every entity every frame.
+  let h=2166136261;
+  const mix=(n)=>{ h=Math.imul(h ^ (n|0), 16777619); };
+  const mixStr=(str)=>{ for(let i=0;i<str.length;i++) mix(str.charCodeAt(i)); mix(0); };
+  mix(instances.length);
+  for(const it of instances){
+    mixStr(it.key||"");
+    mix(Math.round((it.gx||0)*1000));
+    mix(Math.round((it.gy||0)*1000));
+    mix(Math.round((it.baseH||0)*1000));
+    mix(Math.round((it.yaw||0)*1000));
+    const t=it.tint||[1,1,1];
+    mix(Math.round(t[0]*1000)); mix(Math.round(t[1]*1000)); mix(Math.round(t[2]*1000));
+  }
+  return h;
+}
+
 function renderModels3D(instances){
   if(!models3D || !models3D.ready || !VW || !VH || !window.THREE) return;
   const {renderer,scene,camera,material}=models3D;
@@ -1204,13 +1274,17 @@ function renderModels3D(instances){
     renderer.setPixelRatio(DPR); renderer.setSize(VW,VH,false);
     models3D.sizeKey=sizeKey;
   }
-  const groups=new Map();
-  for(const it of instances){
+  const instanceKey=_modelInstancesKey(instances);
+  if(models3D.instancesKey!==instanceKey){
+   models3D.instancesKey=instanceKey;
+   const groups=new Map();
+   for(const it of instances){
     let arr=groups.get(it.key); if(!arr){arr=[];groups.set(it.key,arr);}
     arr.push(it);
-  }
-  let playerOutlineMats=[];
-  for(const [key,arr] of groups){
+   }
+   let playerOutlineMats=[];
+   if(!_m3Tmp.m){ _m3Tmp.m=new THREE.Matrix4(); _m3Tmp.q=new THREE.Quaternion(); _m3Tmp.up=new THREE.Vector3(0,1,0); _m3Tmp.pos=new THREE.Vector3(); _m3Tmp.scale=new THREE.Vector3(); _m3Tmp.color=new THREE.Color(); _m3Tmp.outline=new THREE.Matrix4(); }
+   for(const [key,arr] of groups){
     let geo=models3dGeometries.get(key);
     if(!geo){
       geo=buildModelGeometryM3D(key);
@@ -1234,29 +1308,31 @@ function renderModels3D(instances){
     mesh.count=arr.length;
     const h=models3D.data[key].h;
     const yawOff=models3D.data[key].yawOffset||0;
-    const m=new THREE.Matrix4(), q=new THREE.Quaternion(), up=new THREE.Vector3(0,1,0);
+    const m=_m3Tmp.m, q=_m3Tmp.q, up=_m3Tmp.up, pos=_m3Tmp.pos, scale=_m3Tmp.scale, color=_m3Tmp.color;
+    const sx=models3D.data[key].scaleXZ||1;
+    const yoff=models3D.data[key].yOffset||0;
     for(let i=0;i<arr.length;i++){
       const ent=arr[i];
-      const sx=models3D.data[key].scaleXZ||1;
-      const yoff=models3D.data[key].yOffset||0;
       q.setFromAxisAngle(up, (ent.yaw||0)+yawOff);
-      m.compose(new THREE.Vector3(ent.gx, ent.baseH+yoff, -ent.gy), q, new THREE.Vector3(h*sx,h,h*sx));
+      pos.set(ent.gx, ent.baseH+yoff, -ent.gy);
+      scale.set(h*sx,h,h*sx);
+      m.compose(pos, q, scale);
       mesh.setMatrixAt(i,m);
       if(key==="custom/player-cap"){
-        const om=m.clone();
-        om.scale(new THREE.Vector3(1.012,1.012,1.012));
-        playerOutlineMats.push(om);
+        _m3Tmp.outline.copy(m).scale(pos.set(1.012,1.012,1.012));
+        playerOutlineMats.push(_m3Tmp.outline.clone());
       }
       const t=ent.tint||[1,1,1];
-      mesh.setColorAt(i,new THREE.Color(t[0],t[1],t[2]));
+      mesh.setColorAt(i,color.setRGB(t[0],t[1],t[2]));
     }
     mesh.instanceMatrix.needsUpdate=true;
     if(mesh.instanceColor) mesh.instanceColor.needsUpdate=true;
     mesh.visible=true;
-  }
-  syncPlayerOutlines(playerOutlineMats);
-  for(const [key,info] of models3D.meshes){
+   }
+   syncPlayerOutlines(playerOutlineMats);
+   for(const [key,info] of models3D.meshes){
     if(!groups.has(key)) info.mesh.count=0;
+   }
   }
   if(models3D.terrainMesh) models3D.terrainMesh.visible=true;
   const m=projection3DM();
@@ -1275,7 +1351,14 @@ function make(tag, attrs={}, text) { const n=document.createElementNS(svgNS,tag)
 function baseName(p){ if(!p) return ""; const s=String(p).split("/"); return s[s.length-1]; }
 function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
 function decodeB64(s){ const bin=atob(s), out=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) out[i]=bin.charCodeAt(i); return out; }
-function shade(hex, f){ const n=parseInt(hex.slice(1),16); const r=clamp(Math.round(((n>>16)&255)*f),0,255), g=clamp(Math.round(((n>>8)&255)*f),0,255), b=clamp(Math.round((n&255)*f),0,255); return `rgb(${r},${g},${b})`; }
+const _shadeCache=new Map();
+function shade(hex, f){
+  const key=hex+"|"+f;
+  const hit=_shadeCache.get(key); if(hit) return hit;
+  const n=parseInt(hex.slice(1),16);
+  const r=clamp(Math.round(((n>>16)&255)*f),0,255), g=clamp(Math.round(((n>>8)&255)*f),0,255), b=clamp(Math.round((n&255)*f),0,255);
+  const out=`rgb(${r},${g},${b})`; _shadeCache.set(key,out); return out;
+}
 
 function kindOfUncached(e){
   const a=e.asset_path||"", c=e.category||"";
@@ -1434,7 +1517,7 @@ function iconHrefFor(e){
   const m=state.iconManifest||{}, byCfg=m.by_config||{}, byStem=m.by_stem||{};
   const cfg=String((e&&e.config_id)??"");
   if(ICONS_USE_VECTOR.has(cfg)) return "";
-  let fn=(cfg && cfg!=="0" && byCfg[cfg]) || (e && byStem[assetStem(e.asset_path||"")]) || "";
+  let fn=(cfg && cfg!=="0" && byCfg[cfg]) || (e && byStem[assetStem(e.asset_path||"")]) || (e && ICON_FILE_OVERRIDES[assetStem(e.asset_path||"")]) || "";
   return fn ? "/icons/"+fn : "";
 }
 function iconMarkup(e, kind, color, cls="tip-art-img"){
@@ -1466,6 +1549,7 @@ function nameOf(e){
   if(kind==="reef") return "礁石洞";
   if(isSnowmanEntity(e)) return "雪人";
   if(NAME_OVERRIDES[cfg]) return NAME_OVERRIDES[cfg];
+  if(ASSET_NAME_OVERRIDES[assetStem(a)]) return ASSET_NAME_OVERRIDES[assetStem(a)];
   if((a||"").toLowerCase().includes("gelianshangdian")) return "格连商店";
   // Official config/stem names from the native icon inventory ("配置中文名")
   // win over the old heuristic name dictionaries (e.g. 44061 蚕蛾, not 蔗;
@@ -1684,17 +1768,26 @@ function heightAtLevel(ix, iy){
 // plane and views it from `pitch` above the horizon. Near geometry is larger,
 // far geometry is smaller (perspective divide); cam.zoom is pixels per grid
 // unit at the target plane.
-function projXZ(x, y, h){
-  const c=Math.cos(cam.yaw), s=Math.sin(cam.yaw), sp=Math.sin(cam.pitch), cp=Math.cos(cam.pitch);
-  const dx=x-cam.tx, dz=-(y-cam.tz);
-  const xr=dx*c-dz*s, zr=dx*s+dz*c;
-  if(cam.ortho){
-    return [VW/2+cam.panX+xr*cam.zoom, VH/2+cam.panY+(zr*sp-h*cp)*cam.zoom, zr, 1];
+const _camMathCache={yaw:NaN,pitch:NaN,zoom:NaN,dist:NaN,tx:NaN,tz:NaN,panX:NaN,panY:NaN,VW:NaN,VH:NaN,ortho:null,c:1,s:0,sp:0,cp:1};
+function cameraMath(){
+  const m=_camMathCache;
+  if(m.yaw!==cam.yaw||m.pitch!==cam.pitch||m.zoom!==cam.zoom||m.tx!==cam.tx||m.tz!==cam.tz||m.panX!==cam.panX||m.panY!==cam.panY||m.VW!==VW||m.VH!==VH||m.ortho!==!!cam.ortho||m.dist!==Math.max(1,cam.dist||340)){
+    m.yaw=cam.yaw; m.pitch=cam.pitch; m.zoom=cam.zoom; m.tx=cam.tx; m.tz=cam.tz; m.panX=cam.panX; m.panY=cam.panY; m.VW=VW; m.VH=VH; m.ortho=!!cam.ortho; m.dist=Math.max(1,cam.dist||340);
+    m.c=Math.cos(cam.yaw); m.s=Math.sin(cam.yaw); m.sp=Math.sin(cam.pitch); m.cp=Math.cos(cam.pitch);
   }
-  const dist=Math.max(1, cam.dist||340);
+  return m;
+}
+function projXZ(x, y, h){
+  const m=cameraMath();
+  const c=m.c, s=m.s, sp=m.sp, cp=m.cp, dx=x-m.tx, dz=-(y-m.tz);
+  const xr=dx*c-dz*s, zr=dx*s+dz*c;
+  if(m.ortho){
+    return [m.VW/2+m.panX+xr*m.zoom, m.VH/2+m.panY+(zr*sp-h*cp)*m.zoom, zr, 1];
+  }
+  const dist=m.dist;
   const depth=Math.max(dist-(zr*sp+h*cp), 1);
-  const k=cam.zoom*dist/depth;
-  return [VW/2+cam.panX+xr*k, VH/2+cam.panY+(zr*sp-h*cp)*k, zr, dist/depth];
+  const k=m.zoom*dist/depth;
+  return [m.VW/2+m.panX+xr*k, m.VH/2+m.panY+(zr*sp-h*cp)*k, zr, dist/depth];
 }
 // Inverse of projXZ at a given height plane for a screen point. Used to capture
 // the terrain point currently under the view centre before a rotate/tilt, then
@@ -1909,6 +2002,10 @@ function drawTerrain(force=false){
   const grad=ctx.createLinearGradient(0,0,0,VH);
   grad.addColorStop(0,"#1a586c"); grad.addColorStop(1,"#247f96");
   ctx.fillStyle=grad; ctx.fillRect(0,0,VW,VH);
+  // GPU terrain (terrain3d) draws all land/cliff surfaces. The 2D canvas is
+  // only the ocean background, so panning/rotating does not re-rasterize 26k
+  // cells. If WebGL is unavailable, fall through to the original 2D renderer.
+  if(terrainGL && terrainGL.ready) return;
   if(!terrainCells.length) return;
   const c=Math.cos(cam.yaw), s=Math.sin(cam.yaw), sp=Math.sin(cam.pitch), cp=Math.cos(cam.pitch), zoom=cam.zoom;
   const ox=VW/2+cam.panX, oy=VH/2+cam.panY;
@@ -1981,6 +2078,121 @@ function drawTerrain(force=false){
     const grow=0.55;
     const ex=p=>{ const dx=p[0]-mx, dy=p[1]-my, L=Math.hypot(dx,dy)||1; return [p[0]+dx*grow/L, p[1]+dy*grow/L]; };
     poly([ex(p0),ex(p1),ex(p2),ex(p3)], topColor);
+  }
+}
+
+
+/* ---------- GPU terrain layer ---------- */
+// The terrain is static until a new capture/terrain/soil version arrives.
+// Build the colored top/cliff triangles once and render only a camera matrix
+// per frame. This replaces the old per-frame 26k-cell Canvas2D painter loop.
+const _terrainGLCss = new Map();
+function _tgColor(css){
+  let c=_terrainGLCss.get(css);
+  if(!c){ c=new THREE.Color(css); _terrainGLCss.set(css,c); }
+  return c;
+}
+function _tgQuad(pos,col,a,b,c,d,color){
+  const k=_tgColor(color);
+  // two triangles, same winding-agnostic geometry (material is DoubleSide)
+  for(const p of [a,b,c,a,c,d]){ pos.push(p[0],p[1],p[2]); col.push(k.r,k.g,k.b); }
+}
+function _tgWall(pos,col,topA,topB,botA,botB,soilColor,grassColor,fracTop){
+  // Split the wall into a grass lip (upper fraction) and soil body (lower).
+  // Do not overdraw two coplanar quads: WebGL would z-fight them.
+  const midA=[topA[0]+(botA[0]-topA[0])*fracTop,topA[1]+(botA[1]-topA[1])*fracTop,topA[2]+(botA[2]-topA[2])*fracTop];
+  const midB=[topB[0]+(botB[0]-topB[0])*fracTop,topB[1]+(botB[1]-topB[1])*fracTop,topB[2]+(botB[2]-topB[2])*fracTop];
+  _tgQuad(pos,col,midA,midB,botB,botA,soilColor);
+  _tgQuad(pos,col,topA,topB,midB,midA,grassColor);
+}
+function buildTerrainGL(){
+  if(!terrainGL) return;
+  const pos=[], col=[], linePos=[];
+  const f=WALL_GRASS_FRAC;
+  for(const cell of terrainCells){
+    const x=cell.x, y=cell.y, h=cell.h;
+    const isSoil=soilCells.has(x+","+y);
+    const topColor=isSoil ? SOIL_TOP : cell.color;
+    _tgQuad(pos,col,[x-.5,h,-(y-.5)],[x+.5,h,-(y-.5)],[x+.5,h,-(y+.5)],[x-.5,h,-(y+.5)],topColor);
+    // Side faces. Same colors/grass lip/waterfall layout as drawTerrain().
+    const sides=[
+      {drop:cell.drops[0], bottom:cell.nXm, rain:cell.rain[0], soil:cell.wallSoilX, top:cell.wallTopX, normal:[-1,0,0],
+       topA:[x-.5,h,-(y-.5)], topB:[x-.5,h,-(y+.5)], botA:[x-.5,cell.nXm,-(y-.5)], botB:[x-.5,cell.nXm,-(y+.5)]},
+      {drop:cell.drops[1], bottom:cell.nXp, rain:cell.rain[1], soil:cell.wallSoilX, top:cell.wallTopX, normal:[1,0,0],
+       topA:[x+.5,h,-(y-.5)], topB:[x+.5,h,-(y+.5)], botA:[x+.5,cell.nXp,-(y-.5)], botB:[x+.5,cell.nXp,-(y+.5)]},
+      {drop:cell.drops[2], bottom:cell.nYm, rain:cell.rain[2], soil:cell.wallSoilZ, top:cell.wallTopZ, normal:[0,0,1],
+       topA:[x-.5,h,-(y-.5)], topB:[x+.5,h,-(y-.5)], botA:[x-.5,cell.nYm,-(y-.5)], botB:[x+.5,cell.nYm,-(y-.5)]},
+      {drop:cell.drops[3], bottom:cell.nYp, rain:cell.rain[3], soil:cell.wallSoilZ, top:cell.wallTopZ, normal:[0,0,-1],
+       topA:[x-.5,h,-(y+.5)], topB:[x+.5,h,-(y+.5)], botA:[x-.5,cell.nYp,-(y+.5)], botB:[x+.5,cell.nYp,-(y+.5)]}
+    ];
+    for(const sd of sides){
+      if(!sd.drop || !(h>1e-6)) continue;
+      if(sd.rain){
+        _tgQuad(pos,col,sd.topA,sd.topB,sd.botB,sd.botA,WATERFALL_COLOR);
+        const no=sd.normal; const off=0.035;
+        for(const q of [0.5,0.72]){
+          const ta=[sd.topA[0]*(1-q)+sd.topB[0]*q+no[0]*off,sd.topA[1]*(1-q)+sd.topB[1]*q+no[1]*off,sd.topA[2]*(1-q)+sd.topB[2]*q+no[2]*off];
+          const ba=[sd.botA[0]*(1-q)+sd.botB[0]*q+no[0]*off,sd.botA[1]*(1-q)+sd.botB[1]*q+no[1]*off,sd.botA[2]*(1-q)+sd.botB[2]*q+no[2]*off];
+          linePos.push(ta[0],ta[1],ta[2],ba[0],ba[1],ba[2]);
+        }
+      } else {
+        _tgWall(pos,col,sd.topA,sd.topB,sd.botA,sd.botB,sd.soil,sd.top,f);
+      }
+    }
+  }
+  const old=terrainGL.mesh;
+  if(old){ terrainGL.scene.remove(old); old.geometry.dispose(); }
+  const oldLines=terrainGL.lines;
+  if(oldLines){ terrainGL.scene.remove(oldLines); oldLines.geometry.dispose(); }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
+  const mesh=new THREE.Mesh(geo,terrainGL.material);
+  mesh.frustumCulled=false; mesh.renderOrder=-10;
+  terrainGL.scene.add(mesh); terrainGL.mesh=mesh;
+  if(linePos.length){
+    const lg=new THREE.BufferGeometry();
+    lg.setAttribute("position",new THREE.Float32BufferAttribute(linePos,3));
+    const lines=new THREE.LineSegments(lg,terrainGL.lineMaterial);
+    lines.frustumCulled=false; lines.renderOrder=-9;
+    terrainGL.scene.add(lines); terrainGL.lines=lines;
+  } else terrainGL.lines=null;
+}
+function renderTerrainGL(){
+  if(!terrainGL || !terrainGL.ready || !terrainCells.length) return false;
+  const key=String(state.terrainId||"")+"|"+terrainCells.length+"|"+soilKey+"|"+unitH+"|"+(state.maxHeight||0)+"|"+(plazaFoot?Math.round(plazaFoot.x0)+","+Math.round(plazaFoot.y0):"");
+  if(terrainGL.key!==key){ terrainGL.key=key; buildTerrainGL(); }
+  const sizeKey=VW+"|"+VH+"|"+DPR;
+  if(terrainGL.sizeKey!==sizeKey){
+    terrainGL.renderer.setPixelRatio(DPR);
+    terrainGL.renderer.setSize(VW,VH,false);
+    terrainGL.sizeKey=sizeKey;
+  }
+  const m=projection3DM();
+  const cam3=terrainGL.camera;
+  cam3.projectionMatrix.copy(m);
+  cam3.projectionMatrixInverse.copy(m).invert();
+  terrainGL.renderer.render(terrainGL.scene,cam3);
+  return true;
+}
+function initTerrainGL(){
+  if(!window.THREE) return;
+  const c=document.getElementById("terrain3d");
+  if(!c) return;
+  try{
+    const renderer=new THREE.WebGLRenderer({canvas:c,alpha:true,antialias:true,powerPreference:"high-performance"});
+    renderer.setClearColor(0x000000,0);
+    renderer.outputColorSpace=THREE.SRGBColorSpace;
+    const scene=new THREE.Scene();
+    const camera=new THREE.Camera();
+    camera.matrixAutoUpdate=false; camera.matrixWorldAutoUpdate=false;
+    camera.matrixWorld.identity(); camera.matrixWorldInverse.identity();
+    const material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,depthTest:true,depthWrite:true,toneMapped:false});
+    const lineMaterial=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.6,depthTest:true,depthWrite:false});
+    terrainGL={renderer,scene,camera,material,lineMaterial,mesh:null,lines:null,key:"",sizeKey:"",ready:true};
+  }catch(e){
+    c.style.display="none";
+    terrainGL=null;
   }
 }
 
@@ -2080,8 +2292,8 @@ function mineralPalette(e){
 
 function addModelBox(faces, cx, cy, z0, w, d, h, color, originX, originY){
   const x0=cx-w/2, x1=cx+w/2, y0=cy-d/2, y1=cy+d/2, z1=z0+h;
-  const c=Math.cos(cam.yaw), s=Math.sin(cam.yaw), sp=Math.sin(cam.pitch), cp=Math.cos(cam.pitch);
-  const dist=Math.max(1, cam.dist||340);
+  const cm=cameraMath();
+  const c=cm.c, s=cm.s, sp=cm.sp, cp=cm.cp, dist=cm.dist;
   const dx=cx-cam.tx, dz=-(cy-cam.tz);
   const cxr=dx*c-dz*s, czr=dx*s+dz*c;
   const camx=-cxr, camz=dist*cp-czr;
@@ -2108,8 +2320,8 @@ function addModelBox(faces, cx, cy, z0, w, d, h, color, originX, originY){
 // Faceted low-poly rock chunk for reefs: several irregular rings of vertices
 // with outward faces and per-face shading, so reefs are not stacks of boxes.
 function addRockChunk(faces, cx, cy, baseH, r, h, color, originX, originY, seed=0){
-  const c=Math.cos(cam.yaw), s=Math.sin(cam.yaw), sp=Math.sin(cam.pitch), cp=Math.cos(cam.pitch);
-  const dist=Math.max(1, cam.dist||340);
+  const cm=cameraMath();
+  const c=cm.c, s=cm.s, sp=cm.sp, cp=cm.cp, dist=cm.dist;
   const dx=cx-cam.tx, dz=-(cy-cam.tz);
   const cxr=dx*c-dz*s, czr=dx*s+dz*c;
   const camx=-cxr, camz=dist*cp-czr;
@@ -2430,7 +2642,7 @@ const BIO_KINDS=new Set(["fish","insect","beach","shell","creature"]);
 function bioTypeOf(e){
   const k=kindOf(e);
   if(k==="insect") return "insect";
-  if(k==="beach" || k==="shell") return "coast";
+  if(k==="beach" || k==="shell" || k==="creature") return "coast";
   if(k==="fish") return "fish";
   return "";
 }
@@ -2459,6 +2671,12 @@ function bioQuality(e){
   if(Number(e.color_id ?? e.colorId ?? 0) > 0) return "rainbow";
   if(e.quality==="rainbow" || e.quality==="彩" || e.is_iridescent) return "rainbow";
   if(e.quality==="gold" || e.quality==="purple" || e.quality==="white") return e.quality;
+  // Config ID quality is authoritative: the displayed Chinese name can be
+  // traditional/simplified or slightly different from the site name table
+  // (e.g. 普通黃道蟹 vs 普通黄道蟹, 海鳌虾 vs 海螯虾), which previously sent
+  // purple creatures back to the default white quality.
+  const qcfg=String(e.config_id ?? "");
+  if(qcfg && qcfg!=="0" && state.qualityByConfig && state.qualityByConfig[qcfg]) return state.qualityByConfig[qcfg];
   // 万象收藏/星光小站: 普通=白, 稀有=紫, 传说=金. Match by the same Chinese
   // species name the map already displays.
   const site=state.qualityByName && state.qualityByName[nameOf(e)];
@@ -2507,6 +2725,28 @@ function starCount(e){
     return 1;
   }
   return 0; // unknown, never invent stars
+}
+function bioIsRainbow(e){ return bioQuality(e)==="rainbow"; }
+function bioPass(e){
+  // "Only uncollected" is a deliberate exclusive view inside the creature
+  // layer: type/star/quality filters are ignored while it is active, so the
+  // result is exactly all creatures whose codex entry is still locked.
+  if(state.bioUncollectedOnly) return bioUncollected(e);
+  const type=bioTypeOf(e);
+  if(!type || !state.bioTypes.has(type)) return false;
+  const rainbow=bioIsRainbow(e);
+  if(state.bioStar==="rainbow"){
+    if(!rainbow) return false;
+  } else if(state.bioStar!=="all"){
+    if(rainbow || starCount(e)!==Number(state.bioStar)) return false;
+  }
+  if(state.bioQuality!=="all"){
+    // Rainbow is its own star category, not white/purple/gold. Fish shadows
+    // carry no quality, matching the previous UI's fish exemption.
+    if(rainbow) return false;
+    if(kindOf(e)!=="fish" && bioQuality(e)!==state.bioQuality) return false;
+  }
+  return true;
 }
 function drawStarPip(g,cx,cy,r,fill="#fff8e0",stroke="#5b4a2a"){
   g.beginPath();
@@ -2840,8 +3080,11 @@ function updateHover(cx,cy){
 function renderMap(){
   if(!VW||!VH) return;
   const svg=mapSvg, d=state.data||{}, p=d.player||{};
-  const pe=(d.entities||[]).find(e=>String(e.config_id)==="80046"&&e.grid_xy&&e.grid_xy[0]!=null);
-  plazaFoot=pe?{x0:pe.grid_xy[0]-10.5,x1:pe.grid_xy[0]+10.5,y0:pe.grid_xy[1]-13.5,y1:pe.grid_xy[1]+13.5}:null;
+  if(state.plazaData!==d){
+    state.plazaData=d;
+    const pe=(d.entities||[]).find(e=>isPlazaEntity(e)&&e.grid_xy&&e.grid_xy[0]!=null);
+    plazaFoot=pe?{x0:pe.grid_xy[0]-10.5,x1:pe.grid_xy[0]+10.5,y0:pe.grid_xy[1]-13.5,y1:pe.grid_xy[1]+13.5}:null;
+  }
   svg.replaceChildren();
   // Layer order: terrain -> 2D fallback models -> WebGL 3D models -> icons.
   // 2D fallback models used to be above WebGL, causing the flat beige boxes
@@ -2909,15 +3152,13 @@ function renderMap(){
     const kind=kindOf(e);
     if(IGNORED_KINDS.has(kind)) continue;
     if(BIO_KINDS.has(kind)){
-      if(state.typeFilter!=="all" && bioTypeOf(e)!==state.typeFilter) continue;
-      // Fish are intentionally exempt from the quality filter.
-      if(kind!=="fish" && state.qualityFilter!=="all" && bioQuality(e)!==state.qualityFilter) continue;
+      if(!bioPass(e)) continue;
     }
     if(kind==="reef") continue;                 // one rock model per group
     if(kind==="reefhole") continue;              // represented on the reef rock
     if(DECORATION_KINDS.has(kind)) continue;
     if(state.contained && state.contained.has(e.guid)) continue; // inside a tank/furniture
-    if(!state.enabled.has(kind)) continue;
+    if(!BIO_KINDS.has(kind) && !state.enabled.has(kind)) continue;
     let gx=e.grid_xy[0], gy=e.grid_xy[1];
     // Small display-only placement nudges (east = -X); used by the flower
     // stall so it sits slightly further east without mutating live data.
@@ -2927,7 +3168,7 @@ function renderMap(){
     // The 20x27 plaza model is a large flat slab; lift it slightly so its top
     // can never be level with the terrain/road under it (the 80046 anchor is
     // otherwise exactly on the terrain top).
-    if(String(e.config_id)==="80046") baseH+=0.25;
+    if(isPlazaEntity(e)) baseH=plazaTopHeight(gx,gy)+0.25;
     // The station deck is anchored at sea level; sink its piles slightly so
     // it visibly stands in the water instead of hovering above it.
     if(String(e.config_id)==="80005") baseH-=1.5;
@@ -3035,6 +3276,7 @@ function renderMap(){
 
   for(const t of labels) svg.append(t);
   updateCompass();
+  renderTerrainGL();
   renderModels3D(model3dInstances);
 
   // Keep the tooltip honest after scene updates: verify the browser's actual
@@ -3067,7 +3309,7 @@ function renderLegend(){
   // Hidden scene buckets disappear; furniture+gameplay merge into 设施.
   const groups={};
   for(const kind of Object.keys(counts)){
-    if(kind==="reefhole" || IGNORED_KINDS.has(kind)) continue;
+    if(kind==="reefhole" || IGNORED_KINDS.has(kind) || BIO_KINDS.has(kind)) continue;
     const g=legendGroupOf(kind);
     groups[g]=(groups[g]||0)+(counts[kind]||0);
   }
@@ -3118,6 +3360,78 @@ function resetLegendFilters(){
   render();
 }
 $("legendReset").addEventListener("click", resetLegendFilters);
+const BIO_TYPE_DEFS=[["insect","昆虫"],["fish","鱼影"],["coast","海滩生物"]];
+const BIO_STAR_DEFS=[["all","全部"],["1","1星"],["2","2星"],["3","3星"],["rainbow","炫彩"]];
+const BIO_QUALITY_DEFS=[["all","全部"],["white","白"],["purple","紫"],["gold","金"]];
+function bioCounts(){
+  const c={insect:0,fish:0,coast:0,uncollected:0};
+  for(const e of (state.data&&state.data.entities)||[]){
+    if(isHiddenEntity(e)) continue;
+    const k=kindOf(e); if(!BIO_KINDS.has(k)) continue;
+    const t=bioTypeOf(e);
+    if(c[t]!==undefined) c[t]++;
+    if(bioUncollected(e)) c.uncollected++;
+  }
+  return c;
+}
+function renderBioControls(){
+  const typeHost=$("bioTypes"), starHost=$("bioStars"), qHost=$("bioQualities"), uncHost=$("bioUncollected"), hintEl=$("bioHint");
+  if(!typeHost||!starHost||!qHost||!uncHost) return;
+  const counts=bioCounts(), locked=!!state.bioUncollectedOnly;
+  const addChip=(host,label,active,disabled,onclick,count)=>{
+    const b=document.createElement("button"); b.type="button"; b.className="bio-chip "+(active?"active":"off");
+    b.disabled=!!disabled; b.textContent=label;
+    if(count!=null){ const n=document.createElement("span"); n.className="bio-n"; n.textContent=String(count); b.append(n); }
+    b.addEventListener("click",onclick);
+    host.append(b);
+  };
+  typeHost.replaceChildren();
+  for(const [key,label] of BIO_TYPE_DEFS){
+    addChip(typeHost,label,state.bioTypes.has(key),locked,()=>{
+      if(state.bioUncollectedOnly) return;
+      if(state.bioTypes.has(key)) state.bioTypes.delete(key); else state.bioTypes.add(key);
+      renderBioControls(); renderMap();
+    },counts[key]||0);
+  }
+  starHost.replaceChildren();
+  for(const [key,label] of BIO_STAR_DEFS){
+    addChip(starHost,label,state.bioStar===key,locked,()=>{
+      if(state.bioUncollectedOnly) return;
+      state.bioStar=key;
+      if(key==="rainbow") state.bioQuality="all";
+      renderBioControls(); renderMap();
+    });
+  }
+  qHost.replaceChildren();
+  const qLocked=locked || state.bioStar==="rainbow";
+  for(const [key,label] of BIO_QUALITY_DEFS){
+    addChip(qHost,label,state.bioQuality===key,qLocked,()=>{
+      if(state.bioUncollectedOnly || state.bioStar==="rainbow") return;
+      state.bioQuality=key;
+      renderBioControls(); renderMap();
+    });
+  }
+  uncHost.replaceChildren();
+  addChip(uncHost,"只看未解锁",locked,false,()=>{
+    state.bioUncollectedOnly=!state.bioUncollectedOnly;
+    renderBioControls(); renderMap();
+  },counts.uncollected||0);
+  let hint="";
+  if(state.bioUncollectedOnly){
+    hint="只看未解锁：只显示图鉴未解锁的生物；类型/星级/品质筛选暂时忽略，其他图例类别不受影响。";
+  } else {
+    if(!state.bioTypes.size) hint="未选择生物类型。";
+    if(state.bioStar==="rainbow") hint+=(hint?" ":"")+"炫彩生物不参与白/紫/金品质筛选。";
+    if(state.bioQuality!=="all") hint+=(hint?" ":"")+"品质筛选不作用于鱼影。";
+  }
+  if(hintEl) hintEl.textContent=hint;
+}
+function resetBioFilters(){
+  state.bioTypes=new Set(["insect","fish","coast"]);
+  state.bioStar="all"; state.bioQuality="all"; state.bioUncollectedOnly=false;
+  renderBioControls(); if(state.data) renderMap();
+}
+$("bioReset").addEventListener("click", resetBioFilters);
 function row(label, value){ const div=document.createElement("div"); div.className="detail-row"; const a=document.createElement("span"); a.textContent=label; const b=document.createElement("span"); b.textContent=esc(value); div.append(a,b); return div; }
 function toolNameOf(id){
   if(id==null || id==="") return "—";
@@ -3420,11 +3734,14 @@ function render(){
     const now=performance.now();
     if(now-lastFollowCam>150){ cam.tx=p.grid_xy[0]; cam.tz=p.grid_xy[1]; lastFollowCam=now; }
   }
-  renderPlayer(); renderLegend(); drawTerrain();
+  renderPlayer(); renderLegend(); renderBioControls(); drawTerrain();
   const mapKey=currentMapKey(d);
   if(mapKey!==state.mapKey){
     state.mapKey=mapKey;
     renderMap();
+  } else if(terrainGL && terrainGL.ready){
+    // terrain data can change (e.g. plaza footprint) without changing mapKey
+    renderTerrainGL();
   }
   renderDetail();
   renderNotices();
@@ -3537,10 +3854,7 @@ $("zoomOut").addEventListener("click", ()=>{ cam.zoom=clamp(cam.zoom/1.25,1.2,42
 $("resetView").addEventListener("click", resetView);
 $("extentSelect").addEventListener("change", applyExtent);
 $("labelToggle").addEventListener("change", e=>{ state.labels=e.target.checked; if(state.data){ renderMap(); } });
-$("typeFilter").addEventListener("change", e=>{ state.typeFilter=e.target.value; if(state.data) renderMap(); });
-$("qualityFilter").addEventListener("change", e=>{ state.qualityFilter=e.target.value; if(state.data) renderMap(); });
 $("noticeToggle").addEventListener("click", ()=>{ state.noticesCollapsed=!state.noticesCollapsed; renderNotices(); });
-$("monitorBtn").addEventListener("click", toggleMonitor);
 $("orthoToggle").addEventListener("change", e=>{
   // Keep the terrain point under the screen centre fixed across projection modes.
   const pivot=viewCenterPivot();
@@ -3629,6 +3943,10 @@ function initQuality(){
     .then(r=>r.ok?r.json():null)
     .then(m=>{ if(m){ state.qualityByName=m; if(state.data){ renderMap(); renderNotices(); } } })
     .catch(()=>{});
+  fetch("/api/quality-config?ts="+Date.now(), {cache:"no-store"})
+    .then(r=>r.ok?r.json():null)
+    .then(m=>{ if(m){ state.qualityByConfig=m; if(state.data){ renderMap(); renderNotices(); } } })
+    .catch(()=>{});
 }
 function updateMonitorUI(){
   const btn=$("monitorBtn"); if(!btn) return;
@@ -3645,30 +3963,6 @@ async function refreshMonitorStatus(){
     state.monitoring=false;
   }
   updateMonitorUI();
-}
-async function toggleMonitor(){
-  const btn=$("monitorBtn"); if(!btn) return;
-  btn.disabled=true;
-  try{
-    if(state.monitoring){
-      await fetch("/api/monitor/stop",{method:"POST"});
-      state.monitoring=false;
-      updateMonitorUI();
-    }else{
-      let r=await fetch("/api/monitor/start",{method:"POST"});
-      let j=await r.json().catch(()=>({ok:false,error:"bad_response"}));
-      if(!j.ok && j.error==="player_uid_required"){
-        const uid=prompt("首次快照监测需要游戏内玩家 UID（只保存在本机，不会上传）：");
-        if(uid && uid.trim()){
-          await fetch("/api/config/player_uid",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({player_uid:uid.trim()})});
-          r=await fetch("/api/monitor/start",{method:"POST"});
-          j=await r.json().catch(()=>({ok:false,error:"bad_response"}));
-        }
-      }
-      state.monitoring=!!j.ok;
-      updateMonitorUI();
-    }
-  }catch(e){ /* status chip removed */ }finally{ btn.disabled=false; }
 }
 function initTerrain(){
   fetch("/api/terrain?ts="+Date.now(), {cache:"no-store"})
@@ -3716,6 +4010,8 @@ initStars();
 initQuality();
 initSiteSprites();
 initModels3D();
+initTerrainGL();
+renderBioControls();
 // Watchdog for stale tooltips: some window-focus / overlay / synthetic-pointer
 // transitions skip the normal leave events. While a bubble is visible, verify
 // that the pointer is still on the map and still over a current hit box.
@@ -3750,7 +4046,7 @@ refreshMonitorStatus().then(()=>{ loadLatest(true); });
     try{
       // The server compares the current map identity with the cached terrain
       // identity; terrain is rebuilt only when the map actually changed.
-      const r=await fetch('/api/snapshot/capture',{method:'POST'});
+      const r=await fetch('/api/snapshot/capture',{method:'POST',headers:{'X-PetitPlanet-Action':'1'}});
       const j=await r.json().catch(()=>({ok:false,error:'bad_response'}));
       if(!j.ok) throw new Error(j.error||('HTTP '+r.status));
       state.monitoring=true;
@@ -3787,10 +4083,10 @@ refreshMonitorStatus().then(()=>{ loadLatest(true); });
   const stopBtn=document.getElementById('stopServerBtn');
   if(stopBtn){
     stopBtn.addEventListener('click', async function(){
-      if(!confirm('停止本地资源地图服务？停止后需重新运行启动脚本才能再次打开地图。')) return;
+      if(!confirm('停止本地资源地图服务？停止后需要重新运行“星布谷地资源地图.exe”才能再次打开地图。')) return;
       stopBtn.disabled=true; stopBtn.textContent='停止中…';
       try{
-        await fetch('/api/shutdown',{method:'POST',headers:{'X-PetitPlanet-Stop':'1'}});
+        await fetch('/api/shutdown',{method:'POST',headers:{'X-PetitPlanet-Action':'1','X-PetitPlanet-Stop':'1'}});
       }catch(e){}
       btn.disabled=true;
       const autoB=document.getElementById('autoCaptureBtn'); if(autoB) autoB.disabled=true;
@@ -3832,6 +4128,9 @@ refreshMonitorStatus().then(()=>{ loadLatest(true); });
   if(!overlay) return;
   const ver=document.getElementById('announceVersion');
   if(ver) ver.textContent=APP_VERSION;
+  const titleVer=document.getElementById('appTitleVersion');
+  if(titleVer) titleVer.textContent=APP_VERSION;
+  document.title="星布谷地 · 资源地图 "+APP_VERSION;
   const gh=document.getElementById('announceGithub');
   if(gh){ gh.href=GITHUB_URL; gh.textContent=GITHUB_URL; }
   document.body.classList.add('announce-open');

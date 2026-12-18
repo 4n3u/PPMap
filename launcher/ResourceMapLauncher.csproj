@@ -10,8 +10,10 @@
     <AssemblyName>ResourceMapLauncher</AssemblyName>
     <RootNamespace>ResourceMapLauncher</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.1</Version>
+    <AssemblyVersion>1.0.1.0</AssemblyVersion>
+    <FileVersion>1.0.1.0</FileVersion>
+    <InformationalVersion>1.0.1</InformationalVersion>
     <Product>星布谷地资源地图</Product>
     <Company>PetitPlanet Resource Map contributors</Company>
     <Description>星布谷地资源地图本地启动器</Description>

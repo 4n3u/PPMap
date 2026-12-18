@@ -1,12 +1,18 @@
 import os,struct,json,csv,sys
 from snapshot import Snapshot
-from decode_metadata import typeinfo
+from decode_metadata import typeinfo, set_metadata_hint
 OUT=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),'outputs','PetitPlanet-audit','reverse')
 PTRMASK=(1<<55)-1
 TYPE_NAMES={1:'void',2:'bool',3:'char',4:'sbyte',5:'byte',6:'int16',7:'uint16',8:'int32',9:'uint32',10:'int64',11:'uint64',12:'float',13:'double',14:'string',0x18:'intptr',0x19:'uintptr',0x1c:'object'}
 class Reader:
  def __init__(self,s):
-  self.s=s;self.base=next(m['base'] for m in s.modules() if m['path'].lower().endswith('gameassembly.dll'))
+  self.s=s
+  modules=s.modules()
+  gameassembly=next(m for m in modules if m['path'].lower().endswith('gameassembly.dll'))
+  self.base=gameassembly['base']
+  # Let the metadata decoder locate global-metadata.dat beside the running game,
+  # so a release is not tied to the build machine's install path.
+  set_metadata_hint(gameassembly['path'])
   self.metadata=s.u64(self.base+0x54dad78);self.table=s.u64(self.base+0x54dada0)
   self.classes=struct.unpack('<'+str(0xf156)+'Q',s.read(self.table,0xf156*8));self.cache={}
  def string(self,tag):

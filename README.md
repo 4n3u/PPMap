@@ -1,4 +1,4 @@
-# 星布谷地资源地图 · 快照版
+# 星布谷地资源地图 · 快照版 v1.0.1
 
 <div align="center">
 
@@ -19,27 +19,47 @@
 
 > **开发中声明**：本软件仍在持续完善中，可能存在任何形式的 Bug、卡顿或数据识别错误；欢迎反馈或提交问题，敬请谅解。
 
+## 版本更新
+
+### v1.0.1（当前版本）
+
+本版集中处理了反馈较多的问题，并优化了地图性能与筛选方式：
+
+- 去掉写死的游戏路径，自动定位 `global-metadata.dat`；
+- 首次抓取增加结构自检，异常实体不再导致整页空白；
+- 修复中心广场下沉、菌类显示、图鉴解锁和部分生物品质错误；
+- 地形改为 WebGL 缓存渲染，3D 实例按变化更新，旋转/平移/缩放不再重画整张地图；
+- 新增独立“生物”筛选卡片，支持类型、星级、品质和只看未解锁；
+- 修复 WebGL 地形的南北悬崖穿模和瀑布闪烁；
+- 新增“打开日志”，完善游戏进程身份校验和本地服务安全防护。
+
+完整变更见 [RELEASE_NOTES.md](RELEASE_NOTES.md)。
+
+### v1.0.0
+
+首次发布的快照版。由于存在写死游戏路径、部分地形广场沉降、菌类显示等问题，建议使用 v1.0.1。
+
 ## 核心功能
 
 - **图鉴解锁通告**：每次单次/持续抓取刷新后，右下角会重新生成“图鉴未解锁 / 幻彩生物”通告列表；点击条目可定位到对应生物，支持“全部折叠”；图鉴未解锁的昆虫与海滩生物在地图上带红色描边。
 - **生物详情与星级**：鼠标悬停或点击生物，可查看名称、品质、是否图鉴未收集、是否幻彩，以及 1–3 星个体星级；幻彩生物使用 3 星大小并带彩色光效。
-- 外部 PSS 只读快照抓取，不注入 DLL、不写游戏内存；
-- 自动识别当前 PID / UID，自动发现当前星球并重建地形；
+- 外部 PSS 只读快照抓取，不注入 DLL、不写游戏内存；抓取前校验游戏进程的完整映像路径与创建时间，再自动识别 UID、发现当前星球并重建地形；
 - 支持前往其他玩家星球后重新抓取重建；
-- 停止服务会清空全部抓取缓存。
+- 停止服务会清空地图、实体、地形、UID、发现/指针、图鉴和抓取记录等抓取缓存；结构诊断文件会保留。
+
+## 性能设计
+
+- 地形在抓取后构建为独立的 WebGL 缓存层；旋转、平移、缩放只更新相机，不再每帧重画数万个地形格。
+- 3D 模型实例只在实体数据变化时更新矩阵/颜色；单纯改变视角不重复上传。
+- 地名/模型映射等每帧查询做了缓存；浏览器不支持 WebGL 时会自动回退到原 Canvas 2D 地形渲染。
+- 地图界面仍使用同一套 2D 图标、问号/图鉴品质样式、标签、提示和命中检测。
 
 ## 下载
 
-- [GitHub Releases（推荐，含源码与 SHA256）](https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/latest)
+- [GitHub Releases（推荐，含源码与校验值）](https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/latest)
 - 蓝奏云备用下载：[https://wwapd.lanzn.com/it0pq4k3kkpi](https://wwapd.lanzn.com/it0pq4k3kkpi)（提取码：`dbuq`）
 
-蓝奏云文件与 GitHub Release ZIP 相同，SHA256 应为：
-
-```text
-BE9A5F71B888C772F7D6CDD1651C6E08F15EEB5E9098DF0B9599D70D72C970E0
-```
-
-如哈希不一致，请以 GitHub Release 为准。
+蓝奏云文件与 GitHub Release ZIP 相同；SHA256 请以 GitHub Release 说明和 Release 附件中的 `SHA256.txt` 为准。如不一致，请使用 GitHub Release。
 
 ## 界面预览
 
@@ -54,6 +74,12 @@ BE9A5F71B888C772F7D6CDD1651C6E08F15EEB5E9098DF0B9599D70D72C970E0
 - Windows 10/11 64 位（PSS 和进程读取是 Windows 能力）
 - **发布包已内置 Python 3.14 运行时、numpy 和 Pillow**，新机器不需要安装 Python 或 pip 依赖
 - 游戏已经在世界中运行，且当前账号已进入岛屿
+
+路径与管理权限说明：
+
+- 不需要修改 `decode_metadata.py` 里的游戏路径。软件会从运行中的游戏模块和进程自动定位 `global-metadata.dat`；
+- 如果自动定位失败，可设置环境变量 `PP_GAME_DIR` 指向 `PetitPlanet.exe` 所在目录，或设置 `PP_GLOBAL_METADATA` 指向 `global-metadata.dat`；
+- 如果游戏以管理员身份运行，本软件也需要以管理员身份运行，否则读取游戏进程会被系统拒绝。
 
 ## 启动
 
@@ -75,12 +101,21 @@ BE9A5F71B888C772F7D6CDD1651C6E08F15EEB5E9098DF0B9599D70D72C970E0
 
 首次抓取会自动完成：
 
-- 自动查找 `PetitPlanet.exe` 的 PID（不需要手动填 PID）；
+- 自动校验并查找 `PetitPlanet.exe` 进程（PID + 完整映像路径 + 创建时间，不需要手动填 PID）；
 - 自动扫描当前世界的 `PlayerSyncData`，根据本地相机位置识别当前玩家并取得 UID；
 - 自动发现当前世界，不需要预先准备 `state/config.json` 或 `state/discovery.json`；
 - 如果当前世界是多玩家地图，仍会优先选择离本地相机最近的玩家。“自动识别失败”时可设置环境变量 `PP_PLAYER_UID=你的UID` 后重新启动。
 
 第一次抓取或切换地图后需要重建地形，可能比之后慢几秒；后续抓取复用当前地形缓存。
+
+## 生物筛选
+
+- 页面顶部的“全部生物类型 / 全部品质”下拉框已移除，改为右侧独立的 **生物** 卡片，交互方式与图例一致。
+- 类型：昆虫、鱼影、海滩生物，可多选；默认全选。
+- 星级：全部、1 星、2 星、3 星、炫彩，单选。
+- 品质：全部、白、紫、金，单选；鱼影不参与品质筛选，炫彩不使用白/紫/金品质筛选（此时品质选项禁用）。
+- 只看未解锁：只显示图鉴未解锁的生物；开启时暂时忽略类型/星级/品质筛选，其他图例类别不受影响。
+- 图例中不再重复出现昆虫、鱼影、海滩生物及其子类；图例“重置”和生物“重置”分别只重置各自筛选。
 
 ## 图鉴提示与生物星级
 
@@ -90,10 +125,33 @@ BE9A5F71B888C772F7D6CDD1651C6E08F15EEB5E9098DF0B9599D70D72C970E0
 - 个体星级按当前实体模型大小判断：`size_scale=1` 为 1 星，`50` 为 2 星，`99` 为 3 星；鱼影等没有该字段时显示“未知”，不使用图鉴最高星级代替个体星级。
 - 图鉴是否未收集和最高星级来自图鉴进度，只用于“图鉴未解锁 / 已解锁”判断，不用于个体星级。
 
+## 日志与诊断
+
+- 主界面底部提供“打开日志”，直接打开 `state/launcher.log`；
+- 日志只记录阶段摘要、错误、路径/类型自检和抓取/地形/图鉴状态，不记录逐帧实体移动等噪声；
+- 日志文件超过约 2 MB 时会自动只保留最近 3000 行；
+- 浏览器关闭或刷新时产生的 ConnectionResetError 不再作为异常堆栈写入日志；
+- 结构报告见 `state/schema-audit.json`、`state/schema-types.json` 和 `state/capture-analysis.json`；
+- 抓取失败时会记录失败阶段，例如 `stage=capture` 或 `stage=audit`，便于定位是 PSS 读取还是结构自检的问题。
+
+- 生物品质优先按 `config_id` 的官方品质表判断，再回退中文名称匹配；用于避免同名/简繁/别名导致品质显示错误。
+
+## 首次抓取自检
+
+首次抓取，或检测到游戏的 `global-metadata.dat` 发生变化时，软件会先执行一次完整结构自检：
+
+- 核对关键 IL2CPP 类型索引是否仍指向预期类；
+- 对全部元数据类型做全量解码和摘要统计；
+- 对本次抓取的所有实体做字段统计，记录缺失字段、未知字段和异常值；
+- 丢弃坐标无效的实体，并把非有限数转为 `null`，避免浏览器 `JSON.parse` 失败导致整张地图空白；
+- 将报告写入 `state/schema-audit.json`、`state/schema-types.json` 和 `state/capture-analysis.json`。
+
+如果关键类型不匹配，会直接报错停止抓取，而不是用错位字段继续渲染。
+
 ## 停止服务
 
 - 页面右上角有 **停止服务** 按钮：点击并确认后，本地 Python 后台服务会真正退出，不必手动结束进程；
-- **每次停止服务都会清空全部抓取缓存**（地形网格、地形图片、实体、UID、发现/指针、图鉴与抓取记录），只保留通用名称表和品质表；下次打开需要重新“单次抓取”；
+- **每次停止服务都会清空抓取缓存**（地形网格、地形图片、实体、UID、发现/指针、图鉴与抓取记录），只保留通用名称表、品质表和结构诊断报告（`schema-audit.json`、`schema-types.json`、`capture-analysis.json`）；下次打开需要重新“单次抓取”；
 - 停止后页面会显示“服务已停止”，可以关闭浏览器；
 - 只关闭浏览器标签页**不会**停止本地服务；此时可以在软件主界面点击“停止服务”或退出软件；
 - 停止后重新双击 `星布谷地资源地图.exe` 即可再次启动。
@@ -103,6 +161,13 @@ BE9A5F71B888C772F7D6CDD1651C6E08F15EEB5E9098DF0B9599D70D72C970E0
 源码仓库只包含代码、启动器源码和文档，不包含 `runtime/`、`icons/`、`map-assets/`；完整运行资产在 GitHub Release 的 ZIP 中。
 
 从源码构建发布包时，需要先把 Release ZIP 中的 `runtime/`、`icons/`、`map-assets/` 放到项目根目录，再执行 `dotnet build launcher/ResourceMapLauncher.csproj -c Release` 和 `python build_snapshot_release.py`。
+
+## 本地服务安全
+
+- 服务只监听 `127.0.0.1`；每次请求校验 `Host`，只接受本机地址，拒绝 DNS Rebinding 形式的域名 Host。
+- 所有写操作（抓取、停止、配置）要求同源 `Origin` 和自定义请求头 `X-PetitPlanet-Action`，浏览器跨站页面无法直接触发抓取或停止。
+- 响应带 `X-Frame-Options: DENY`、`Content-Security-Policy: frame-ancestors 'none'` 等头部，禁止被其他页面嵌入点击劫持。
+- 地图页面不执行游戏数据中的 HTML；名称、玩家昵称和悬浮提示按文本或转义 HTML 输出。
 
 ## 隐私与数据
 
@@ -130,7 +195,7 @@ BE9A5F71B888C772F7D6CDD1651C6E08F15EEB5E9098DF0B9599D70D72C970E0
 发布包不包含任何人的地形、实体、UID 或抓取缓存；第一次必须点击“单次抓取”，工具会自动识别 PID / UID 并发现当前星球。
 
 ### 为什么停止服务后还要重新抓取？
-停止服务会清空本机全部抓取缓存（地形、实体、UID、图鉴进度、抓取记录等），下次打开需要重新抓取。
+停止服务会清空本机抓取缓存（地形、实体、UID、图鉴进度、抓取记录等），结构诊断报告（`schema-audit.json`、`schema-types.json`、`capture-analysis.json`）会保留；下次打开需要重新抓取。
 
 ### 支持其他玩家的星球吗？
 支持。进入对方星球后重新点击“单次抓取”，工具会识别当前世界并重建该星球的地图。
@@ -146,13 +211,14 @@ BE9A5F71B888C772F7D6CDD1651C6E08F15EEB5E9098DF0B9599D70D72C970E0
 
 ## 版本策略
 
-- 当前版本为 `v1.0.0`，后续版本通过 GitHub Releases 发布；
+- 当前版本为 `v1.0.1`，后续版本通过 GitHub Releases 发布；
 - 软件不自动更新，需要重新下载对应 ZIP；
 - 版本号变更时会同步更新 `README.md`、`RELEASE_NOTES.md` 和 Release 附件。
 
 ## 反馈与贡献
 
 - 问题反馈请使用 [GitHub Issues](https://github.com/WeskNissenFOX/petitplanet-resource-map/issues)；
+- 交流 QQ 群：`643227695`（仅交流；问题反馈优先 GitHub Issues，加入时请按群验证提示回答）；
 - 提交问题时不要附带个人 UID、昵称、其他玩家信息、完整抓取数据或未脱敏截图；
 - 欢迎提交 Bug、兼容性问题和文档修正。
 
@@ -169,10 +235,12 @@ BE9A5F71B888C772F7D6CDD1651C6E08F15EEB5E9098DF0B9599D70D72C970E0
 | `snapshot_view.html` | 地图页面 |
 | `snapshot_collect.py` | 单次外部 PSS 快照采集入口 |
 | `snapshot.py` | PSS 快照/进程读取封装 |
+| `game_process.py` | 游戏进程完整路径/创建时间校验与身份比较 |
 | `live_collector.py` | 实体/玩家/地形读取逻辑（快照模式下注入 PSS reader） |
 | `world_ops.py` | 首次发现世界、自动识别 UID、切换地图重新发现 |
 | `runtime_reader.py` / `decode_metadata.py` / `entity_extract.py` | IL2CPP 类型与字段读取 |
 | `codex_collector.py` | 图鉴星级读取 |
+| `field_audit.py` | 首次抓取结构自检、实体字段校验与 JSON 安全清理 |
 | `build_terrain_height.py` | TGrid 地形重建 |
 | `map-assets/` | 3D 模型、命中蒙版、Three.js |
 | `icons/` | 低清图标资源与清单 |

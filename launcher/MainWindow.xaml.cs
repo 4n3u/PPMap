@@ -2,8 +2,10 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -64,6 +66,7 @@ namespace ResourceMapLauncher
         {
             InitializeComponent();
             _root = FindRoot();
+            AppendLog("启动器启动 root=" + _root + " version=v1.0.1");
             _http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(1.5) };
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += Timer_Tick;
@@ -175,6 +178,29 @@ namespace ResourceMapLauncher
         private void SourceButton_Click(object sender, RoutedEventArgs e) => OpenUrl(GithubUrl);
 
         private void DonateButton_Click(object sender, RoutedEventArgs e) => OpenUrl(AfdianUrl);
+
+        private void OpenLogButton_Click(object sender, RoutedEventArgs e)
+        {
+            var path = Path.Combine(_root, "state", "launcher.log");
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                if (!File.Exists(path))
+                    File.WriteAllText(path, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 日志文件已创建。{Environment.NewLine}");
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "notepad.exe",
+                    Arguments = "\"" + path + "\"",
+                    UseShellExecute = false
+                });
+            }
+            catch (Exception ex)
+            {
+                AppendLog("打开日志失败：" + ex.Message);
+                MessageBox.Show(this, "无法打开日志：" + ex.Message + "\n\n日志位置：" + path,
+                    "资源地图", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
 
         private void OpenUrl(string url)
         {
@@ -332,13 +358,17 @@ namespace ResourceMapLauncher
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     RedirectStandardOutput = true,
-                    RedirectStandardError = true
+                    RedirectStandardError = true,
+                    StandardOutputEncoding = new UTF8Encoding(false),
+                    StandardErrorEncoding = new UTF8Encoding(false)
                 };
                 psi.EnvironmentVariables["PYTHONUTF8"] = "1";
+                psi.EnvironmentVariables["PYTHONIOENCODING"] = "utf-8";
 
                 var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
-                process.OutputDataReceived += (_, args) => { if (args.Data != null) AppendLog(args.Data); };
-                process.ErrorDataReceived += (_, args) => { if (args.Data != null) AppendLog(args.Data); };
+                AppendLog("启动本地服务：" + python + " -X utf8 snapshot_server.py 8791");
+                process.OutputDataReceived += (_, args) => { if (args.Data != null) AppendLog("PY " + args.Data); };
+                process.ErrorDataReceived += (_, args) => { if (args.Data != null) AppendLog("PY-ERR " + args.Data); };
                 process.Start();
                 process.BeginOutputReadLine();
                 process.BeginErrorReadLine();
@@ -363,6 +393,7 @@ namespace ResourceMapLauncher
             _busy = false;
             if (healthy)
             {
+                AppendLog("本地服务已就绪");
                 SetState(ServiceState.Running);
             }
             else
@@ -388,7 +419,8 @@ namespace ResourceMapLauncher
             {
                 using (var req = new HttpRequestMessage(HttpMethod.Post, BaseUrl + "/api/shutdown"))
                 {
-                    req.Headers.Add("X-PetitPlanet-Stop", "1");
+                    req.Headers.Add("X-PetitPlanet-Action", "1");
+                req.Headers.Add("X-PetitPlanet-Stop", "1");
                     using (var resp = await _http.SendAsync(req)) { }
                 }
             }
@@ -543,7 +575,14 @@ namespace ResourceMapLauncher
                 {
                     var dir = Path.Combine(_root, "state");
                     Directory.CreateDirectory(dir);
-                    File.AppendAllText(Path.Combine(dir, "launcher.log"),
+                    var path = Path.Combine(dir, "launcher.log");
+                    // Keep the log small enough to read: only the latest part is kept.
+                    if (File.Exists(path) && new FileInfo(path).Length > 2_000_000)
+                    {
+                        var lines = File.ReadAllLines(path);
+                        File.WriteAllLines(path, lines.Skip(Math.Max(0, lines.Length - 3000)));
+                    }
+                    File.AppendAllText(path,
                         $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {line}{Environment.NewLine}");
                 }
             }

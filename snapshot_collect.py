@@ -3,6 +3,8 @@
 No DLL injection and no bridge: PssCaptureSnapshot copies the game process,
 then the existing IL2CPP reader parses the copy.
 """
+import contextlib
+import io
 import json
 import os
 import subprocess
@@ -14,6 +16,7 @@ sys.path.insert(0, HERE)
 
 from snapshot import Snapshot
 import live_collector
+import field_audit
 
 
 class BridgeAdapter:
@@ -40,34 +43,14 @@ class BridgeAdapter:
         return out
 
 
+def current_game_identity():
+    """Full validated identity (pid + image path + creation time), not just PID."""
+    from game_process import find_game_process
+    return find_game_process()
+
+
 def current_game_pid():
-    out = subprocess.run(
-        ["tasklist", "/FI", "IMAGENAME eq PetitPlanet.exe", "/FO", "CSV", "/NH"],
-        capture_output=True, text=True, errors="replace").stdout
-    for line in out.splitlines():
-        parts = [p.strip('"') for p in line.split('","')]
-        if len(parts) > 1 and parts[0].lower() == "petitplanet.exe":
-            try:
-                return int(parts[1])
-            except ValueError:
-                pass
-    # Some launch contexts can see the game window but not its process via
-    # tasklist. The window title still gives us the correct PID.
-    try:
-        import ctypes
-        from ctypes import wintypes
-        user32 = ctypes.windll.user32
-        user32.FindWindowW.restype = wintypes.HWND
-        user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
-        hwnd = user32.FindWindowW(None, "星布谷地")
-        if hwnd:
-            pid = wintypes.DWORD()
-            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-            if pid.value:
-                return int(pid.value)
-    except Exception:
-        pass
-    return None
+    return current_game_identity()["pid"]
 
 
 def configured_uid():
@@ -107,30 +90,44 @@ def _read_json(path):
 
 
 def capture(pid=None, refresh_terrain=False):
+    from game_process import find_game_process, process_identity
     if pid is None:
-        pid = current_game_pid()
-    if pid is None:
-        raise RuntimeError("PetitPlanet.exe is not running")
+        game_identity = find_game_process()
+        pid = game_identity["pid"]
+    else:
+        game_identity = process_identity(pid)
+        if not game_identity:
+            raise RuntimeError("PetitPlanet.exe is not running")
+    try:
+        print("game_process", "pid=%s" % pid, "image=%s" % game_identity.get("image_path"),
+              "created=%s" % game_identity.get("create_time"), flush=True)
+    except Exception:
+        pass
     from snapshot import Snapshot as _Snapshot
-    with _Snapshot(pid=pid, manual_once=True) as snap:
+    with _Snapshot(pid=pid, manual_once=True, identity=game_identity) as snap:
         snap.bridge = BridgeAdapter(snap)
         snap.close = lambda: None  # Collector.run closes its source; context frees PSS
         old_connect = live_collector.connect
         try:
             live_collector.connect = lambda: snap
-            col = live_collector.Collector(
-                rate=20.0, write_hz=1000.0, duration=0.35,
-                uid=configured_uid() or None, skip_aux=True)
-            # Discovery/camera/fishing scans happen inside __init__ and can take
-            # longer than the capture loop duration; restart the clock now.
-            col.start = time.perf_counter()
-            col.run()
+            # Collector prints per-frame movement/state lines in live mode.
+            # A snapshot capture only needs the summaries written by this
+            # module; keep the launcher log concise.
+            _quiet = io.StringIO()
+            with contextlib.redirect_stdout(_quiet):
+                col = live_collector.Collector(
+                    rate=20.0, write_hz=1000.0, duration=0.35,
+                    uid=configured_uid() or None, skip_aux=True)
+                # Discovery/camera/fishing scans happen inside __init__ and can
+                # take longer than the capture loop duration; restart the clock now.
+                col.start = time.perf_counter()
+                col.run()
             # Refresh the player's Codex unlock state in the same PSS snapshot.
             # First capture after a game restart caches CodexData object
             # addresses; every later capture re-reads their current maxStars.
             try:
                 import codex_collector
-                codex_collector.collect(snap, pid=pid)
+                codex_collector.collect(snap, pid=pid, identity=game_identity)
             except Exception as ce:
                 print("codex_refresh_failed", type(ce).__name__, ce, flush=True)
             # Terrain rebuild is the slow part of a capture (full TGrid extract
@@ -138,9 +135,9 @@ def capture(pid=None, refresh_terrain=False):
             # terrain by default; set PP_REFRESH_TERRAIN=1 when the map changes.
             terrain_path = os.path.join(HERE, "state", "terrain.json")
             terrain_identity_path = os.path.join(HERE, "state", "terrain_identity.json")
-            identity = _terrain_identity(col)
+            terrain_ident = _terrain_identity(col)
             old_identity = _read_json(terrain_identity_path)
-            changed = bool(identity) and identity != old_identity
+            changed = bool(terrain_ident) and terrain_ident != old_identity
             # Manual/API force, missing files, or a different map instance.
             if (refresh_terrain or os.environ.get("PP_REFRESH_TERRAIN") == "1"
                     or not os.path.exists(terrain_path) or changed):
@@ -150,9 +147,9 @@ def capture(pid=None, refresh_terrain=False):
                         import build_terrain_height
                         build_terrain_height.main()
                         with open(terrain_identity_path, "w", encoding="utf8") as f:
-                            json.dump(identity, f, ensure_ascii=False, separators=(",", ":"))
+                            json.dump(terrain_ident, f, ensure_ascii=False, separators=(",", ":"))
                         print("terrain_refreshed", "map_changed" if changed else "forced",
-                              identity.get("core", ""), flush=True)
+                              terrain_ident.get("core", ""), flush=True)
                 except Exception as te:
                     print("terrain_refresh_failed", type(te).__name__, te, flush=True)
             st = col.latest_state
@@ -165,13 +162,18 @@ def capture(pid=None, refresh_terrain=False):
             if isinstance(st.get("entities"), list):
                 st["entities"] = [
                     e for e in st["entities"]
-                    if e.get("category") not in ignored_kinds
+                    if isinstance(e, dict) and e.get("category") not in ignored_kinds
                 ]
+            # Sanitize non-finite floats and drop malformed entities before
+            # writing. One NaN in JSON makes browser JSON.parse fail and the
+            # whole map becomes blank.
+            st, _early_audit = field_audit.clean_state(st)
             # The run loop may exit on duration before its write tick; persist
             # the captured state explicitly so the page can load it.
             with open(os.path.join(HERE, "state", "live-latest.json"),
                       "w", encoding="utf8") as f:
-                json.dump(st, f, ensure_ascii=False, separators=(",", ":"))
+                json.dump(st, f, ensure_ascii=False, separators=(",", ":"),
+                          allow_nan=False)
             # Rotate the live sampling history: it is diagnostic only, but
             # grows without bound (tens of MB) and makes each capture/file
             # scan heavier. Keep about the latest 1MB / 2000 lines.

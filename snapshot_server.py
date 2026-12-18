@@ -7,12 +7,15 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import field_audit
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HERE, "state")
 LIVE = os.path.join(STATE, "live-latest.json")
 TERRAIN = os.path.join(STATE, "terrain.json")
 STARS = os.path.join(STATE, "star_map.json")
 QUALITY = os.path.join(STATE, "quality_by_name.json")
+QUALITY_CONFIG = os.path.join(STATE, "quality_by_config.json")
 PAGE = os.path.join(HERE, "snapshot_view.html")
 CONFIG = os.path.join(STATE, "config.json")
 
@@ -24,9 +27,10 @@ _last_error = ""
 
 
 def clear_all_caches():
-    """Called on every Stop Service. Keep the shipped name/quality tables,
-    remove every account/map capture cache, and restore terrain.json to its
-    names-only baseline."""
+    """Called on every Stop Service. Keep the shipped name/quality tables and
+    structural diagnostics (schema-audit.json, schema-types.json,
+    capture-analysis.json), remove account/map capture caches, and restore
+    terrain.json to its names-only baseline."""
     global _last_ok, _last_error
     terrain_base = {}
     try:
@@ -96,44 +100,115 @@ def capture_now(refresh_terrain=False):
             return {"ok": False, "error": "capture_in_progress"}
         _busy = True
     try:
+        stage = 'capture'
         import snapshot_collect
+        print(f"[capture] begin refresh_terrain={bool(refresh_terrain)}", flush=True)
         # snapshot_collect.capture discovers/reads only; no game input/inject.
         st = snapshot_collect.capture(refresh_terrain=refresh_terrain)
+        # Runs after the PSS snapshot is released. Each capture validates every
+        # entity; the first capture (or a changed global-metadata.dat) also
+        # performs a full metadata/type audit and writes state/schema-audit.json.
+        stage = 'audit'
+        st, _analysis = field_audit.audit_capture(st)
+        print(f"[capture] ok entities={(st.get('capture_analysis') or {}).get('entity_count')} "
+              f"dropped={(st.get('capture_analysis') or {}).get('dropped')} "
+              f"schema_ok={(st.get('capture_analysis') or {}).get('schema_ok')}", flush=True)
+        try:
+            live_tmp = LIVE + ".tmp"
+            with open(live_tmp, "w", encoding="utf8") as f:
+                json.dump(st, f, ensure_ascii=False, separators=(",", ":"),
+                          allow_nan=False)
+            os.replace(live_tmp, LIVE)
+        except Exception:
+            pass
         _last_ok = time.time()
         _last_error = ""
         # Return the complete captured state: the page applies it directly and
         # no longer polls /api/live for new frames.
         return {"ok": True, "state": st}
     except Exception as e:
+        print(f"[capture] failed stage={stage} error={type(e).__name__}: {e}", flush=True)
         _last_error = f"{type(e).__name__}: {e}"
+        if "WinError 5" in _last_error or "Access is denied" in _last_error or "拒绝访问" in _last_error:
+            _last_error += "（若游戏以管理员身份运行，请同样以管理员身份启动本软件）"
         return {"ok": False, "error": _last_error}
     finally:
         _busy = False
 
 
+class QuietHTTPServer(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        # Browsers routinely close/refresh a tab while images/JSON are still
+        # loading. That is a normal ConnectionResetError, not an app fault.
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ConnectionError, BrokenPipeError)):
+            return
+        super().handle_error(request, client_address)
+
+
 class Handler(BaseHTTPRequestHandler):
     def _send(self, code, body, mime):
-        self.send_response(code)
-        self.send_header("Content-Type", mime)
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            self.send_response(code)
+            self.send_header("Content-Type", mime)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+            self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+            self.end_headers()
+            self.wfile.write(body)
+        except (ConnectionError, BrokenPipeError):
+            self.close_connection = True
+            raise
 
     def _json(self, code, obj):
-        self._send(code, json.dumps(obj, ensure_ascii=False).encode("utf8"),
+        self._send(code, field_audit.dumps_json(obj).encode("utf8"),
                   "application/json; charset=utf-8")
 
     def _file(self, fp, mime):
         try:
             with open(fp, "rb") as f:
-                self._send(200, f.read(), mime)
+                body = f.read()
         except OSError:
             self._json(404, {"ok": False, "error": "not_found"})
+            return
+        try:
+            self._send(200, body, mime)
+        except (ConnectionError, BrokenPipeError):
+            return
+
+    def _allowed_hosts(self):
+        port = int(self.server.server_address[1])
+        return {f"127.0.0.1:{port}", f"localhost:{port}", "127.0.0.1", "localhost"}
+
+    def _host_ok(self):
+        host = (self.headers.get("Host") or "").strip().lower()
+        return host in self._allowed_hosts()
+
+    def _origin_ok(self):
+        origin = (self.headers.get("Origin") or "").strip().lower()
+        if not origin:
+            return True
+        port = int(self.server.server_address[1])
+        return origin in {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
+
+    def _local_write_ok(self):
+        # A custom header forces a CORS preflight for cross-origin browser JS;
+        # this server never answers preflight, so a random website cannot POST
+        # a capture / shutdown / config change to the localhost service. Host
+        # and Origin checks also stop DNS-rebinding reads.
+        return (self._host_ok() and self._origin_ok() and
+                self.headers.get("X-PetitPlanet-Action") == "1")
 
     def do_GET(self):
         path = self.path.split("?", 1)[0]
         try:
+            if not self._host_ok():
+                self._json(403, {"ok": False, "error": "forbidden_host"})
+                return
             if path in ("/", "/index.html", "/snapshot_view.html"):
                 self._file(PAGE, "text/html; charset=utf-8")
                 return
@@ -148,6 +223,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/quality":
                 self._file(QUALITY, "application/json; charset=utf-8")
+                return
+            if path == "/api/quality-config":
+                self._file(QUALITY_CONFIG, "application/json; charset=utf-8")
                 return
             if path in ("/api/health", "/api/monitor/status", "/api/snapshot/status"):
                 self._json(200, status())
@@ -186,12 +264,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._file(fp, mime)
                 return
             self._json(404, {"ok": False, "error": "not_found"})
+        except (ConnectionError, BrokenPipeError):
+            self.close_connection = True
         except Exception as exc:
-            self._json(500, {"ok": False, "error": str(exc)})
+            try:
+                self._json(500, {"ok": False, "error": str(exc)})
+            except (ConnectionError, BrokenPipeError):
+                self.close_connection = True
 
     def do_POST(self):
         path = self.path.split("?", 1)[0]
         try:
+            if not self._local_write_ok():
+                self._json(403, {"ok": False, "error": "forbidden"})
+                return
             if path == "/api/snapshot/capture":
                 from urllib.parse import urlparse, parse_qs
                 qs = parse_qs(urlparse(self.path).query)
@@ -230,8 +316,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, status())
                 return
             self._json(404, {"ok": False, "error": "not_found"})
+        except (ConnectionError, BrokenPipeError):
+            self.close_connection = True
         except Exception as exc:
-            self._json(500, {"ok": False, "error": str(exc)})
+            try:
+                self._json(500, {"ok": False, "error": str(exc)})
+            except (ConnectionError, BrokenPipeError):
+                self.close_connection = True
 
     def log_message(self, fmt, *args):
         pass
@@ -240,4 +331,4 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8791
     print(f"PetitPlanet snapshot map: http://127.0.0.1:{port}/", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    QuietHTTPServer(("127.0.0.1", port), Handler).serve_forever()
