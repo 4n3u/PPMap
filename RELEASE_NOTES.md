@@ -5,7 +5,7 @@
 ## 下载
 
 - GitHub Release（推荐）：本页附件 `PetitPlanet-Resource-Map-v1.0.1-windows-x64.zip`
-- 蓝奏云备用：[https://wwapd.lanzn.com/it0pq4k3kkpi](https://wwapd.lanzn.com/it0pq4k3kkpi)（提取码：`dbuq`）
+- 蓝奏云备用：[https://wwapd.lanzn.com/i17RF4k5o0cb](https://wwapd.lanzn.com/i17RF4k5o0cb)（密码：`ebiz`）
 
 蓝奏云文件与 GitHub Release ZIP 相同；SHA256 不一致时，以 GitHub Release 为准。
 
