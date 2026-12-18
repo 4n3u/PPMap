@@ -5,6 +5,7 @@ then the existing IL2CPP reader parses the copy.
 """
 import contextlib
 import io
+import hashlib
 import json
 import os
 import subprocess
@@ -74,9 +75,11 @@ def _terrain_identity(col):
     player enters a different map instance. No terrain arrays are read."""
     if col is None:
         return {}
+    # `sync` is deliberately not part of the terrain identity: discovery can
+    # select a different PlayerSyncData candidate while the same world is
+    # active, which used to trigger a full terrain rebuild on every capture.
     return {
         "core": hex(int(getattr(col, "core", 0) or 0)),
-        "sync": hex(int(getattr(col, "sync", 0) or 0)),
         "player_guid": str(getattr(col, "player_guid", "") or ""),
     }
 
@@ -149,6 +152,36 @@ def _merge_static_entities(st, loaded, same_map, map_key):
     return st
 
 
+def _terrain_hash():
+    """Hash the raw terrain arrays that build_terrain_height consumes.
+
+    Terrain can be edited in-place while the same world/core stays alive, so
+    addresses alone are not a valid "terrain unchanged" test. This smaller
+    hash lets us rebuild only for genuine content changes.
+    """
+    h = hashlib.sha256()
+    base = os.path.join(HERE, "state", "terrain-live")
+    for name in ("tile-array.bin", "heightmap-levels.bin", "overlay-array.bin"):
+        path = os.path.join(base, name)
+        if os.path.exists(path):
+            h.update(name.encode("ascii"))
+            with open(path, "rb") as f:
+                while True:
+                    chunk = f.read(1024 * 1024)
+                    if not chunk:
+                        break
+                    h.update(chunk)
+    return h.hexdigest()
+
+
+def _cleanup_terrain_live():
+    try:
+        import shutil
+        shutil.rmtree(os.path.join(HERE, "state", "terrain-live"), ignore_errors=True)
+    except Exception:
+        pass
+
+
 def capture(pid=None, refresh_terrain=False):
     from game_process import find_game_process, process_identity
     if pid is None:
@@ -171,6 +204,31 @@ def capture(pid=None, refresh_terrain=False):
         loaded_static = {}
         try:
             live_collector.connect = lambda: snap
+            terrain_path = os.path.join(HERE, "state", "terrain.json")
+            terrain_identity_path = os.path.join(HERE, "state", "terrain_identity.json")
+            terrain_hash_path = os.path.join(HERE, "state", "terrain_hash.json")
+            old_identity = _read_json(terrain_identity_path)
+            try:
+                old_hash = str((_read_json(terrain_hash_path) or {}).get("hash", ""))
+            except Exception:
+                old_hash = ""
+            # Read the terrain arrays every capture and hash their content.
+            # A map can be edited in place while core/player GUID stay the
+            # same, so a pointer identity alone must never suppress a valid
+            # terrain rebuild. The expensive image rebuild is still skipped
+            # when the content hash is unchanged.
+            terrain_ok = False
+            terrain_hash = ""
+            try:
+                import world_ops
+                from runtime_reader import Reader as _ProbeReader
+                _probe = _ProbeReader(snap)
+                terrain_ok = bool(world_ops.extract_terrain(snap, _probe))
+                if terrain_ok:
+                    terrain_hash = _terrain_hash()
+            except Exception as te:
+                print("terrain_probe_failed", type(te).__name__, te, flush=True)
+                terrain_ok = False
             # Collector prints per-frame movement/state lines in live mode.
             # A snapshot capture only needs the summaries written by this
             # module; keep the launcher log concise.
@@ -181,19 +239,23 @@ def capture(pid=None, refresh_terrain=False):
                     uid=configured_uid() or None, skip_aux=True)
                 # Same-map static data: reefs are replayed and mineral
                 # coordinates reused; only mineral hp/count/presence is live.
-                # A forced terrain refresh, missing terrain, or changed map
-                # identity must do a full read instead of reusing static data.
+                # Force/missing terrain, a map change, or a genuine terrain
+                # content change must do a full read instead of reusing it.
                 loaded_static = _read_json(_static_cache_path())
-                early_terrain = os.path.join(HERE, "state", "terrain.json")
-                early_old_identity = _read_json(
-                    os.path.join(HERE, "state", "terrain_identity.json"))
+                terrain_ident = _terrain_identity(col)
+                map_changed = bool(terrain_ident) and terrain_ident != old_identity
+                content_changed = bool(terrain_ok and terrain_hash and terrain_hash != old_hash)
+                force_terrain = bool(
+                    refresh_terrain or os.environ.get("PP_REFRESH_TERRAIN") == "1")
+                missing_terrain = not os.path.exists(terrain_path)
                 allow_static = (
-                    not refresh_terrain
-                    and os.environ.get("PP_REFRESH_TERRAIN") != "1"
-                    and os.path.exists(early_terrain)
-                    and early_old_identity == _terrain_identity(col)
+                    not force_terrain
+                    and not missing_terrain
+                    and terrain_ok
+                    and not content_changed
+                    and not map_changed
                 )
-                if allow_static and loaded_static and loaded_static.get("map_key") == _terrain_identity(col):
+                if allow_static and loaded_static and loaded_static.get("map_key") == terrain_ident:
                     col.static_cache = loaded_static
                 # Discovery/camera/fishing scans happen inside __init__ and can
                 # take longer than the capture loop duration; restart the clock now.
@@ -207,28 +269,50 @@ def capture(pid=None, refresh_terrain=False):
                 codex_collector.collect(snap, pid=pid, identity=game_identity)
             except Exception as ce:
                 print("codex_refresh_failed", type(ce).__name__, ce, flush=True)
-            # Terrain rebuild is the slow part of a capture (full TGrid extract
-            # + 40k-cell image rebuild). Terrain is static, so reuse the cached
-            # terrain by default; set PP_REFRESH_TERRAIN=1 when the map changes.
-            terrain_path = os.path.join(HERE, "state", "terrain.json")
-            terrain_identity_path = os.path.join(HERE, "state", "terrain_identity.json")
-            terrain_ident = _terrain_identity(col)
-            old_identity = _read_json(terrain_identity_path)
-            changed = bool(terrain_ident) and terrain_ident != old_identity
-            # Manual/API force, missing files, or a different map instance.
-            if (refresh_terrain or os.environ.get("PP_REFRESH_TERRAIN") == "1"
-                    or not os.path.exists(terrain_path) or changed):
+            # Rebuild only for a real terrain content change, a map change, a
+            # missing terrain file, or an explicit refresh request.
+            build_terrain = bool(
+                force_terrain or missing_terrain or content_changed or map_changed
+                or (not terrain_ok and not old_hash)
+            )
+            if terrain_ok and build_terrain:
                 try:
-                    import world_ops
-                    if world_ops.extract_terrain(snap, col.r):
-                        import build_terrain_height
-                        build_terrain_height.main()
-                        with open(terrain_identity_path, "w", encoding="utf8") as f:
-                            json.dump(terrain_ident, f, ensure_ascii=False, separators=(",", ":"))
-                        print("terrain_refreshed", "map_changed" if changed else "forced",
-                              terrain_ident.get("core", ""), flush=True)
+                    # The raw arrays are on disk now. Release the full PSS
+                    # clone before the CPU/memory-heavy image rebuild so the
+                    # two peaks do not overlap on 16 GB machines; the outer
+                    # context exits idempotently.
+                    snap.__exit__(None, None, None)
+                except Exception:
+                    pass
+                try:
+                    import build_terrain_height
+                    build_terrain_height.main()
                 except Exception as te:
                     print("terrain_refresh_failed", type(te).__name__, te, flush=True)
+                    terrain_ok = False
+                if terrain_ok:
+                    with open(terrain_identity_path, "w", encoding="utf8") as f:
+                        json.dump(terrain_ident, f, ensure_ascii=False, separators=(",", ":"))
+                    with open(terrain_hash_path, "w", encoding="utf8") as f:
+                        json.dump({"hash": terrain_hash}, f, ensure_ascii=False,
+                                  separators=(",", ":"))
+                    _cleanup_terrain_live()
+                    reason = ("content_changed" if content_changed else
+                              "map_changed" if map_changed else "forced")
+                    print("terrain_refreshed", reason, terrain_ident.get("core", ""),
+                          flush=True)
+            elif terrain_ok:
+                # No image rebuild: still persist the current map identity
+                # and content hash, and discard the scratch arrays.
+                with open(terrain_identity_path, "w", encoding="utf8") as f:
+                    json.dump(terrain_ident, f, ensure_ascii=False, separators=(",", ":"))
+                with open(terrain_hash_path, "w", encoding="utf8") as f:
+                    json.dump({"hash": terrain_hash}, f, ensure_ascii=False,
+                              separators=(",", ":"))
+                _cleanup_terrain_live()
+                print("terrain_unchanged", terrain_ident.get("core", ""), flush=True)
+            else:
+                _cleanup_terrain_live()
             st = col.latest_state
             if not st:
                 raise RuntimeError("snapshot produced no state")
@@ -248,7 +332,8 @@ def capture(pid=None, refresh_terrain=False):
             st, _early_audit = field_audit.clean_state(st)
             same_static = bool(
                 loaded_static and loaded_static.get("map_key") == terrain_ident
-                and not changed and not refresh_terrain
+                and terrain_ok and not map_changed and not content_changed
+                and not refresh_terrain
                 and os.environ.get("PP_REFRESH_TERRAIN") != "1"
             )
             st = _merge_static_entities(st, loaded_static, same_static, terrain_ident)

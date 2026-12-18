@@ -306,6 +306,7 @@ def extract_terrain(snap, r):
     """Find the current TGridCtrl and rewrite the raw terrain arrays used by
     build_terrain_height.py (tile-array.bin + heightmap-levels.bin, plus the
     legacy overlay/height arrays). Returns True on success."""
+    os.makedirs(TERRAIN_DIR, exist_ok=True)
     target = r.klass(TGRID_CLASS_INDEX)
     matches = scan_class(snap, target)
     errors = []

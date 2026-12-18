@@ -55,7 +55,7 @@ def clear_all_caches():
 
     for name in ("live-latest.json", "live-timeline.jsonl",
                  "discovery.json", "pointers.json", "entity-pointers.json",
-                 "codex_objects.json", "terrain_identity.json", "static_entities.json",
+                 "codex_objects.json", "terrain_identity.json", "terrain_hash.json", "static_entities.json",
                  "config.json", "terrain_bg.png"):
         try:
             os.remove(os.path.join(STATE, name))
@@ -191,6 +191,30 @@ def auto_status():
             "last_error_kind": _last_error_kind or None}
 
 
+def _game_started_recently(seconds=30.0):
+    """True while a freshly started game is still loading.
+
+    If the launcher was started before the game, the auto loop can see the
+    game process before its world/network is ready. Taking a PSS snapshot in
+    that window can coincide with the client's initial state sync. Wait for a
+    short grace period after the process creation time; when the game was
+    already running before the service started this is false immediately.
+    """
+    try:
+        from game_process import find_game_process
+        ident = find_game_process()
+        created = int(ident.get("create_time") or 0)
+        if not created:
+            return False
+        now = int(time.time() * 10_000_000) + 11644473600 * 10_000_000
+        return (now - created) < seconds * 10_000_000
+    except Exception:
+        return False
+
+
+_auto_grace_logged_pid = None
+
+
 def _auto_loop(stop):
     global _auto_failures
     while not stop.is_set() and _auto_on:
@@ -198,6 +222,20 @@ def _auto_loop(stop):
             break
         delay = max(1.0, float(_auto_interval or 10.0))
         try:
+            # Do not snapshot a game that is still loading right after launch.
+            if _game_started_recently(30.0):
+                global _auto_grace_logged_pid
+                try:
+                    from game_process import find_game_process
+                    _gpid = find_game_process().get("pid")
+                except Exception:
+                    _gpid = None
+                if _gpid != _auto_grace_logged_pid:
+                    _auto_grace_logged_pid = _gpid
+                    print("[auto] game startup grace; waiting before first capture", flush=True)
+                if stop.wait(1.0):
+                    break
+                continue
             result = capture_now(refresh_terrain=False)
             if result.get("ok"):
                 _auto_failures = 0
@@ -208,6 +246,14 @@ def _auto_loop(stop):
                 # worsening memory pressure.
                 delay = min(300.0, delay * (2 ** _auto_failures))
                 print(f"[auto] backoff failures={_auto_failures} delay={delay:g}s", flush=True)
+                if result.get("error_kind") == "commit_limit":
+                    # PSS clone needs a full game-process commit copy. Once
+                    # Windows rejects it for 1450/1455, retrying every 10s
+                    # only makes pressure worse; pause the auto session and
+                    # let the user free memory/pagefile and re-enable it.
+                    print("[auto] commit limit; pausing auto capture", flush=True)
+                    set_auto(False)
+                    break
         except Exception as exc:
             _auto_failures = min(4, _auto_failures + 1)
             delay = min(300.0, delay * (2 ** _auto_failures))

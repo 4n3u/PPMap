@@ -69,6 +69,7 @@ namespace ResourceMapLauncher
         private ServiceState _serviceState = ServiceState.Stopped;
         private bool _busy;
         private bool _exiting;
+        private bool _restartingAsAdmin;
         private bool _allowClose;
         private bool? _lastGameFound;
         private const int WM_HOTKEY = 0x0312;
@@ -348,19 +349,44 @@ namespace ResourceMapLauncher
             }
         }
 
-        private void RestartAsAdministrator()
+        private async void RestartAsAdministrator()
         {
+            if (_restartingAsAdmin) return;
+            _restartingAsAdmin = true;
             try
             {
-                Process.Start(new ProcessStartInfo
+                // Do not start the elevated instance while this process still
+                // owns the single-instance mutex. Stop the local service, then
+                // start a hidden helper that waits for this PID to exit and
+                // only then launches the elevated copy. This removes the
+                // "already running" race during admin restart.
+                if (_serviceState != ServiceState.Stopped || _serverProcess != null)
+                    await StopServiceAsync(force: true);
+                var exe = Process.GetCurrentProcess().MainModule!.FileName;
+                var oldPid = Process.GetCurrentProcess().Id;
+                var script = $"Wait-Process -Id {oldPid} -Timeout 20 -ErrorAction SilentlyContinue; " +
+                             $"Start-Process -FilePath '{exe.Replace("'", "''")}' -Verb RunAs";
+                var psi = new ProcessStartInfo("powershell.exe",
+                    "-NoProfile -WindowStyle Hidden -Command \"" + script.Replace("\"", "\"") + "\"")
                 {
-                    FileName = Process.GetCurrentProcess().MainModule!.FileName,
                     UseShellExecute = true,
-                    Verb = "runas"
-                });
+                    CreateNoWindow = true,
+                    WindowStyle = ProcessWindowStyle.Hidden
+                };
+                Process.Start(psi);
+                _allowClose = true;
+                Close();
             }
-            catch { }
-            Application.Current.Shutdown();
+            catch (Exception ex)
+            {
+                _restartingAsAdmin = false;
+                try
+                {
+                    MessageBox.Show(this, "无法以管理员身份重新启动：" + ex.Message,
+                        "重启失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                catch { }
+            }
         }
 
         private async Task<SnapshotStatusDto?> GetSnapshotStatusAsync()

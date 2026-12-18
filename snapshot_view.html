@@ -1565,6 +1565,7 @@ function localPlayerLabel(){
 }
 const ICONS_USE_VECTOR = new Set(Object.keys(ICON_KIND_OVERRIDES));
 function iconHrefFor(e){
+  if(isItemContainer(e)) return "";
   const m=state.iconManifest||{}, byCfg=m.by_config||{}, byStem=m.by_stem||{};
   const cfg=String((e&&e.config_id)??"");
   if(ICONS_USE_VECTOR.has(cfg)) return "";
@@ -1594,6 +1595,11 @@ function iconImageFor(e){
 }
 function nameOf(e){
   const a=e.asset_path||"", cfg=String(e.config_id ?? ""), kind=kindOf(e);
+  if(isItemContainer(e)){
+    if(/haixiantong/i.test(a)) return "海鲜桶";
+    if(/kunchongtong/i.test(a)) return "昆虫桶";
+    if(/yulong/i.test(a)) return "鱼篓";
+  }
   if(kind==="crop"){ const cn=cropNameFromAsset(a); if(cn) return cn; }
   if(kind==="otherplayer") return playerLabel(e);
   if(kind==="boat") return "船只";
@@ -1664,14 +1670,22 @@ function iconSvg(kind, color, cls){
 // container. Match them to the nearest container furniture and keep them off
 // the map; the container itself stays and lists its contents in the detail
 // panel. parent_guid cannot be used for this: the tank creatures' is 0.
-const CONTAINER_FURNITURE_RE=/(?:shengtai.*gang|yugang)/i;
+const CONTAINER_FURNITURE_RE=/(?:shengtai.*gang|shengtaiqiu|yugang|haixiantong|kunchongtong|yulong)/i;
 const ECOLOGY_BUILDING_RE=/(?:shengtaiwu)/i;
 const CONTAINED_KINDS=new Set(["fish","insect","beach","shell","creature"]);
+function isContainerEntity(e){
+  const a=e && e.asset_path || "";
+  return !!a && CONTAINER_FURNITURE_RE.test(a);
+}
+function isItemContainer(e){
+  const a=e && e.asset_path || "";
+  return /(?:haixiantong|kunchongtong|yulong)/i.test(a);
+}
 function computeContained(entities){
   const list=entities||[], containers=[];
   for(const e of list){
     if(!e.grid_xy) continue;
-    if(kindOf(e)==="furniture" && CONTAINER_FURNITURE_RE.test(e.asset_path||"")) containers.push({e, radius:1.0});
+    if((kindOf(e)==="furniture" || kindOf(e)==="item") && CONTAINER_FURNITURE_RE.test(e.asset_path||"")) containers.push({e, radius:1.0});
     // 生态屋里的鱼/昆虫是屋内展示品，不是野外资源；按建筑半径归入建筑本身。
     else if(kindOf(e)==="building" && ECOLOGY_BUILDING_RE.test(e.asset_path||"")) containers.push({e, radius:2.5});
   }
@@ -2771,6 +2785,7 @@ function bioGlowColor(q){
 // Player codex: star_map values are player maxStars; 0/missing = not unlocked.
 function bioUncollected(e){
   if(!e) return false;
+  if(state.contained && state.contained.has(e.guid)) return false;
   if(e.virtual && e.virtual_uncollected!=null) return !!e.virtual_uncollected;
   // Only collectible insects and beach creatures have codex entries here.
   // Fish shadows, shells and coral are not highlighted/counted.
@@ -3443,6 +3458,7 @@ function bioCounts(){
   const c={insect:0,fish:0,coast:0,uncollected:0};
   for(const e of (state.data&&state.data.entities)||[]){
     if(isHiddenEntity(e)) continue;
+    if(state.contained && state.contained.has(e.guid)) continue;
     const k=kindOf(e); if(!BIO_KINDS.has(k)) continue;
     const t=bioTypeOf(e);
     if(c[t]!==undefined) c[t]++;
@@ -3739,6 +3755,7 @@ function noticeEntries(d){
   const out=[], seen=new Set();
   for(const e of (d&&d.entities)||[]){
     if(!e || !e.grid_xy) continue;
+    if(state.contained && state.contained.has(e.guid)) continue;
     const k=kindOf(e);
     if(k!=="insect" && k!=="beach") continue;
     const unc=bioUncollected(e), rb=bioQuality(e)==="rainbow";
