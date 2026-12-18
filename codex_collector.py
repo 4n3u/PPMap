@@ -187,6 +187,27 @@ def collect(snap, pid=None, scan=False, identity=None):
             "objects": [hex(a) for a in addresses],
         })
 
+    # Codex progress is monotonic. If a cached star map already exists, only
+    # add/increase entries from this capture; never erase an older entry.
+    # Clearing the cache is an explicit UI action handled by the server.
+    try:
+        with open(STAR_PATH, encoding="utf8") as f:
+            existing = json.load(f)
+        if isinstance(existing, dict):
+            for key, value in existing.items():
+                try:
+                    old_stars = int(value)
+                except (TypeError, ValueError):
+                    continue
+                try:
+                    new_stars = int(out.get(key, 0))
+                except (TypeError, ValueError):
+                    new_stars = 0
+                if key not in out or old_stars > new_stars:
+                    out[key] = old_stars
+    except (OSError, ValueError, TypeError):
+        pass
+
     # Persist the same map the page already consumes for stars/unlock state.
     _atomic_json(STAR_PATH, out)
     return out

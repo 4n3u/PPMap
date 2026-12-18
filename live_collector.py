@@ -38,8 +38,11 @@ TYPE_INDEX = {
     "root": 20733, "stamina": 14758, "fastdata": 4254, "treeinfo": 30402,
 }
 TRACKED = ("mineral", "item", "tree", "flower", "bush", "crop", "grass",
-           "mushroom", "shell", "reef", "seaplant", "duckweed", "building",
+           "mushroom", "shell", "duckweed", "building",
            "furniture", "gameplay", "npc", "creature")
+# Seaplants are decoration only and never need to reach the map.
+STATIC_CACHE_CATEGORIES = ("mineral", "reef")
+IGNORED_CATEGORIES = ("seaplant",)
 
 
 def iso_now():
@@ -185,6 +188,9 @@ class Collector:
         self.total_read_ms = 0.0
         self.start = time.perf_counter()
         self.fast = None
+        # Loaded by snapshot_collect when the same map is being recaptured.
+        # Minerals keep their cached coordinates; reefs are replayed entirely.
+        self.static_cache = None
         self.transform_map = {}
         self.root_map = {}
         self.err_streak = 0
@@ -738,19 +744,36 @@ class Collector:
             raise RuntimeError("PlayerSyncData identity mismatch")
 
         # All active transforms in one batch (validated on every 20th frame).
+        # Static minerals already have cached coordinates; only their live
+        # hp/count presence is refreshed. Reefs are replayed from the static
+        # cache after the capture, so their transforms do not need reading.
+        static = self.static_cache if isinstance(self.static_cache, dict) else {}
+        static_minerals = static.get("minerals") if isinstance(static.get("minerals"), dict) else {}
+        static_reefs = static.get("reefs") if isinstance(static.get("reefs"), dict) else {}
+        static_skip = set(static_minerals) | set(static_reefs)
         guards = []
         if (self.frame % 20) == 0:
             for g, p in transform_map.items():
-                guards += [(p, 8), (p + 0x30, 8)]
+                if g not in static_skip:
+                    guards += [(p, 8), (p + 0x30, 8)]
+        t_keys = [g for g in transform_map if g not in static_skip]
         # Position (+0xE0, 12 bytes) and rotation quaternion (+0xEC, 16 bytes).
-        t_reqs = [(p + 0xE0, 28) for p in transform_map.values()]
+        t_reqs = [(transform_map[g] + 0xE0, 28) for g in t_keys]
         tvals = self.br(t_reqs, strict=False)
         gvals = self.br(guards, strict=False) if guards else []
         positions = {}
         rotations = {}
+        for g in transform_map:
+            ent = static_minerals.get(g)
+            xyz = ent.get("world_xyz") if isinstance(ent, dict) else None
+            if isinstance(xyz, list) and len(xyz) == 3:
+                positions[g] = list(xyz)
+                rot = ent.get("rotation_xyzw")
+                if isinstance(rot, list) and len(rot) == 4:
+                    rotations[g] = tuple(rot)
         bad = []
-        gset = set(transform_map)
-        for i, (g, p) in enumerate(transform_map.items()):
+        for i, g in enumerate(t_keys):
+            p = transform_map[g]
             raw = tvals[i]
             if raw is None:
                 bad.append(g)
@@ -1042,6 +1065,8 @@ class Collector:
         ents = []
         for g, xyz in positions.items():
             m = self.meta.get(g, {})
+            if m.get("category") in IGNORED_CATEGORIES:
+                continue
             e = {
                 "guid": g,
                 "serial": active.get(g),

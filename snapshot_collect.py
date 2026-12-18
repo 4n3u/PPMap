@@ -89,6 +89,66 @@ def _read_json(path):
         return {}
 
 
+def _static_cache_path():
+    return os.path.join(HERE, "state", "static_entities.json")
+
+
+def _merge_static_entities(st, loaded, same_map, map_key):
+    """Keep only dynamic mineral state + replay fixed reef positions.
+
+    The map page still receives every reef and mineral, but a same-map
+    recapture no longer needs their transform data. Mineral positions are
+    reused; live hp/count and presence still come from the fresh snapshot.
+    If the map instance changed, the cache is discarded.
+    """
+    entities = [e for e in (st.get("entities") or []) if isinstance(e, dict)]
+    old_minerals = loaded.get("minerals") if isinstance(loaded.get("minerals"), dict) else {}
+    old_reefs = loaded.get("reefs") if isinstance(loaded.get("reefs"), dict) else {}
+    merged = []
+    for e in entities:
+        cat = e.get("category")
+        if cat == "reef":
+            if same_map:
+                continue
+            merged.append(e)
+            continue
+        if cat == "mineral" and same_map:
+            old = old_minerals.get(str(e.get("guid")))
+            if isinstance(old, dict):
+                for key in ("world_xyz", "grid_xy", "rotation_xyzw"):
+                    if old.get(key) is not None:
+                        e[key] = old[key]
+        merged.append(e)
+    if same_map:
+        merged.extend(v for v in old_reefs.values() if isinstance(v, dict))
+    st["entities"] = merged
+    # Keep summary/category counts consistent with the merged payload.
+    by_cat = {}
+    for e in merged:
+        cat = e.get("category") or "unknown"
+        by_cat[cat] = by_cat.get(cat, 0) + 1
+    summary = st.setdefault("summary", {})
+    summary["categories"] = by_cat
+    summary["with_transform"] = len(merged)
+    summary["with_asset"] = sum(1 for e in merged if e.get("asset_path"))
+    summary["with_proto_state"] = sum(1 for e in merged if "hp" in e)
+    cache = {
+        "map_key": map_key,
+        "saved_at": st.get("captured_at"),
+        "minerals": {str(e.get("guid")): e for e in merged if e.get("category") == "mineral"},
+        "reefs": {str(e.get("guid")): e for e in merged if e.get("category") == "reef"},
+    }
+    try:
+        path = _static_cache_path()
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf8") as f:
+            json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, path)
+    except Exception as exc:
+        print("static_cache_write_failed", type(exc).__name__, exc, flush=True)
+    return st
+
+
 def capture(pid=None, refresh_terrain=False):
     from game_process import find_game_process, process_identity
     if pid is None:
@@ -108,6 +168,7 @@ def capture(pid=None, refresh_terrain=False):
         snap.bridge = BridgeAdapter(snap)
         snap.close = lambda: None  # Collector.run closes its source; context frees PSS
         old_connect = live_collector.connect
+        loaded_static = {}
         try:
             live_collector.connect = lambda: snap
             # Collector prints per-frame movement/state lines in live mode.
@@ -118,6 +179,22 @@ def capture(pid=None, refresh_terrain=False):
                 col = live_collector.Collector(
                     rate=20.0, write_hz=1000.0, duration=0.35,
                     uid=configured_uid() or None, skip_aux=True)
+                # Same-map static data: reefs are replayed and mineral
+                # coordinates reused; only mineral hp/count/presence is live.
+                # A forced terrain refresh, missing terrain, or changed map
+                # identity must do a full read instead of reusing static data.
+                loaded_static = _read_json(_static_cache_path())
+                early_terrain = os.path.join(HERE, "state", "terrain.json")
+                early_old_identity = _read_json(
+                    os.path.join(HERE, "state", "terrain_identity.json"))
+                allow_static = (
+                    not refresh_terrain
+                    and os.environ.get("PP_REFRESH_TERRAIN") != "1"
+                    and os.path.exists(early_terrain)
+                    and early_old_identity == _terrain_identity(col)
+                )
+                if allow_static and loaded_static and loaded_static.get("map_key") == _terrain_identity(col):
+                    col.static_cache = loaded_static
                 # Discovery/camera/fishing scans happen inside __init__ and can
                 # take longer than the capture loop duration; restart the clock now.
                 col.start = time.perf_counter()
@@ -157,8 +234,9 @@ def capture(pid=None, refresh_terrain=False):
                 raise RuntimeError("snapshot produced no state")
             # Drop the four noisy buckets from the persisted live state. The
             # page already ignores them; omitting them shrinks the JSON and
-            # avoids parsing/transfer work on every snapshot.
-            ignored_kinds = {"other", "unknown", "mesh", "scene"}
+            # avoids parsing/transfer work on every snapshot. Seaplants are
+            # decoration and are intentionally not part of the map payload.
+            ignored_kinds = {"other", "unknown", "mesh", "scene", "seaplant"}
             if isinstance(st.get("entities"), list):
                 st["entities"] = [
                     e for e in st["entities"]
@@ -168,6 +246,12 @@ def capture(pid=None, refresh_terrain=False):
             # writing. One NaN in JSON makes browser JSON.parse fail and the
             # whole map becomes blank.
             st, _early_audit = field_audit.clean_state(st)
+            same_static = bool(
+                loaded_static and loaded_static.get("map_key") == terrain_ident
+                and not changed and not refresh_terrain
+                and os.environ.get("PP_REFRESH_TERRAIN") != "1"
+            )
+            st = _merge_static_entities(st, loaded_static, same_static, terrain_ident)
             # The run loop may exit on duration before its write tick; persist
             # the captured state explicitly so the page can load it.
             with open(os.path.join(HERE, "state", "live-latest.json"),
@@ -195,6 +279,46 @@ def capture(pid=None, refresh_terrain=False):
             return st
         finally:
             live_collector.connect = old_connect
+
+
+def capture_codex(pid=None):
+    """PSS snapshot that only refreshes the player's Codex state.
+
+    This deliberately skips world discovery, entity extraction, terrain and
+    the map state file. It is used by the Codex window's own single-capture
+    control and is independent of the map's manual/auto captures.
+    """
+    from game_process import find_game_process, process_identity
+    if pid is None:
+        game_identity = find_game_process()
+        pid = game_identity["pid"]
+    else:
+        game_identity = process_identity(pid)
+        if not game_identity:
+            raise RuntimeError("PetitPlanet.exe is not running")
+    print("codex_capture", "pid=%s" % pid, "image=%s" % game_identity.get("image_path"),
+          "created=%s" % game_identity.get("create_time"), flush=True)
+    from snapshot import Snapshot as _Snapshot
+    with _Snapshot(pid=pid, manual_once=True, identity=game_identity) as snap:
+        import codex_collector
+        stars = codex_collector.collect(snap, pid=pid, identity=game_identity)
+    return stars
+
+
+def capture_recipes(pid=None):
+    """PSS snapshot that only refreshes the player's cooking recipe state."""
+    from game_process import find_game_process, process_identity
+    if pid is None:
+        identity = find_game_process()
+        pid = identity["pid"]
+    else:
+        identity = process_identity(pid)
+        if not identity:
+            raise RuntimeError("PetitPlanet.exe is not running")
+    from snapshot import Snapshot as _Snapshot
+    with _Snapshot(pid=pid, manual_once=True, identity=identity) as snap:
+        import recipe_collector
+        return recipe_collector.collect(snap, pid=pid)
 
 
 if __name__ == "__main__":

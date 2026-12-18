@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Windows;
 
@@ -37,12 +38,23 @@ namespace ResourceMapLauncher
             }
         }
 
+        private static readonly object StartupLogLock = new object();
+
         private static void LogStartupError(Exception? ex)
         {
             try
             {
-                File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "launcher_startup.log"),
-                    $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}{Environment.NewLine}");
+                lock (StartupLogLock)
+                {
+                    var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "launcher_startup.log");
+                    if (File.Exists(path) && new FileInfo(path).Length > 1_000_000)
+                    {
+                        var lines = File.ReadAllLines(path);
+                        File.WriteAllLines(path, lines.Skip(Math.Max(0, lines.Length - 500)));
+                    }
+                    File.AppendAllText(path,
+                        $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {ex}{Environment.NewLine}");
+                }
             }
             catch { }
         }

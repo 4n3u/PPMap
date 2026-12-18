@@ -1,0 +1,337 @@
+<Window x:Class="ResourceMapLauncher.RecipeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="菜谱 · 星布谷地资源地图"
+        Width="1200" Height="820"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Icon="pack://application:,,,/Assets/app_icon.png"
+        FontFamily="Microsoft YaHei UI" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        SizeChanged="Window_SizeChanged" KeyDown="Window_KeyDown">
+  <Window.Resources>
+    <Style x:Key="CloseStyle" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Width" Value="32"/>
+      <Setter Property="Height" Value="32"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" CornerRadius="16" Background="Transparent">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#EADCC2"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="StatStyle" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Width" Value="206"/>
+      <Setter Property="Height" Value="72"/>
+      <Setter Property="Margin" Value="0,0,10,10"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" CornerRadius="14" Background="#FFF8EA" BorderBrush="#EAD7B4" BorderThickness="1" Padding="12,8">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#FFFDF6"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="#D8B77E"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="PrimaryStyle" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#FFFDF4"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" CornerRadius="12" Background="#6F9550" Padding="14,7">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#5F8443"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="Bd" Property="Opacity" Value="0.6"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="SecondaryStyle" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="#7C6648"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" CornerRadius="12" Background="#FFFAF0" BorderBrush="#DDC8A5" BorderThickness="1" Padding="14,7">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#F6ECD9"/>
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="#EFE1C7"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="FilterBoxStyle" TargetType="TextBox">
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="#4A3521"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="Bd" CornerRadius="11" Background="#FFFDF7" BorderBrush="#E0CDAA" BorderThickness="1">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="9,0" VerticalAlignment="Center"
+                            HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="#D8B77E"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="Bd" Property="BorderBrush" Value="#B58A4F"/>
+                <Setter TargetName="Bd" Property="Background" Value="#FFF8E8"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="FilterComboItemStyle" TargetType="ComboBoxItem">
+      <Setter Property="Foreground" Value="#4A3521"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Padding" Value="10,7"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBoxItem">
+            <Border x:Name="Bd" CornerRadius="8" Background="Transparent" Padding="{TemplateBinding Padding}">
+              <ContentPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Bd" Property="Background" Value="#F3E7D0"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="Bd" Property="Background" Value="#E8F0DC"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="FilterComboStyle" TargetType="ComboBox">
+      <Setter Property="Height" Value="34"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="#4A3521"/>
+      <Setter Property="ItemContainerStyle" Value="{StaticResource FilterComboItemStyle}"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ComboBox">
+            <Grid>
+              <Border x:Name="Bd" CornerRadius="11" Background="#FFFDF7" BorderBrush="#E0CDAA" BorderThickness="1"/>
+              <ToggleButton x:Name="ToggleButton" Focusable="False" ClickMode="Press"
+                            IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template>
+                  <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+                </ToggleButton.Template>
+              </ToggleButton>
+              <ContentPresenter IsHitTestVisible="False" Margin="11,0,27,0" VerticalAlignment="Center" HorizontalAlignment="Left"
+                                Content="{TemplateBinding SelectionBoxItem}"
+                                ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"/>
+              <TextBlock Text="⌄" FontSize="14" Foreground="#8A6B43" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,11,0" IsHitTestVisible="False"/>
+              <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
+                <Border CornerRadius="11" Background="#FFFCF6" BorderBrush="#DCC9A7" BorderThickness="1" Padding="4" Margin="0,4,0,0" MinWidth="126">
+                  <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto"><ItemsPresenter/></ScrollViewer>
+                </Border>
+              </Popup>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="#D8B77E"/></Trigger>
+              <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Bd" Property="BorderBrush" Value="#B58A4F"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Border x:Name="Root" CornerRadius="20" Background="#FFFCF6" BorderBrush="#DCC9A7" BorderThickness="1" ClipToBounds="True">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+
+      <Border Grid.Row="0" Background="#F7EFDE" BorderBrush="#EBDCC0" BorderThickness="0,0,0,1" Padding="22,17,16,14"
+              MouseLeftButtonDown="Header_MouseLeftButtonDown">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <Border Width="48" Height="48" CornerRadius="14" Background="#F1E3C5" BorderBrush="#E3D0AA" BorderThickness="1">
+            <Image Source="pack://application:,,,/Assets/app_icon.png" Width="40" Height="40" Stretch="Uniform"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="料理制作" FontSize="9.5" FontWeight="Bold" Foreground="#9A7D53"/>
+            <TextBlock Text="菜谱" FontSize="19" FontWeight="Bold" Foreground="#3F2E1C" Margin="0,2,0,2"/>
+            <StackPanel Orientation="Horizontal">
+              <Border Background="#E9F1DC" BorderBrush="#C9DAB0" BorderThickness="1" CornerRadius="9" Padding="8,2">
+                <TextBlock Text="v1.0.2" FontSize="10" FontWeight="Bold" Foreground="#4D6D37"/>
+              </Border>
+              <TextBlock x:Name="HeaderCount" Text="共 77 道" FontSize="10" Foreground="#8B7454" Margin="8,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+          </StackPanel>
+          <Button Grid.Column="2" Style="{StaticResource CloseStyle}" Click="Close_Click" VerticalAlignment="Top">
+            <TextBlock Text="×" FontSize="20" Foreground="#8B7454" Margin="0,-2,0,0"/>
+          </Button>
+        </Grid>
+      </Border>
+
+      <Grid Grid.Row="1" Margin="24,17,24,0">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <WrapPanel x:Name="StatsPanel" Grid.Row="0" Margin="0,0,-10,5"/>
+
+        <Border Grid.Row="1" CornerRadius="14" Background="#FFF8EA" BorderBrush="#EAD7B4" BorderThickness="1" Padding="11,10" Margin="0,0,0,10">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="176"/>
+              <ColumnDefinition Width="118"/>
+              <ColumnDefinition Width="118"/>
+              <ColumnDefinition Width="122"/>
+              <ColumnDefinition Width="118"/>
+              <ColumnDefinition Width="196"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid Grid.Column="0" Margin="0,0,8,0">
+              <TextBox x:Name="SearchBox" Style="{StaticResource FilterBoxStyle}" TextChanged="Filter_Changed"/>
+              <TextBlock x:Name="SearchPlaceholder" Text="搜索菜名或材料..." FontSize="12" Foreground="#B4A080"
+                         Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+            </Grid>
+            <ComboBox x:Name="MethodBox" Grid.Column="1" Style="{StaticResource FilterComboStyle}" SelectedValuePath="Tag" SelectionChanged="Filter_Changed" Margin="0,0,8,0">
+              <ComboBoxItem Content="全部做法" Tag="all"/>
+              <ComboBoxItem Content="煮锅" Tag="煮锅"/>
+              <ComboBoxItem Content="烤箱" Tag="烤箱"/>
+              <ComboBoxItem Content="榨汁机" Tag="榨汁机"/>
+            </ComboBox>
+            <ComboBox x:Name="QualityBox" Grid.Column="2" Style="{StaticResource FilterComboStyle}" SelectedValuePath="Tag" SelectionChanged="Filter_Changed" Margin="0,0,8,0">
+              <ComboBoxItem Content="全部品质" Tag="all"/>
+              <ComboBoxItem Content="绿色品质" Tag="green"/>
+              <ComboBoxItem Content="紫色品质" Tag="purple"/>
+              <ComboBoxItem Content="金色品质" Tag="gold"/>
+            </ComboBox>
+            <ComboBox x:Name="DifficultyBox" Grid.Column="3" Style="{StaticResource FilterComboStyle}" SelectedValuePath="Tag" SelectionChanged="Filter_Changed" Margin="0,0,8,0">
+              <ComboBoxItem Content="全部难度" Tag="all"/>
+              <ComboBoxItem Content="简单" Tag="简单"/>
+              <ComboBoxItem Content="招牌" Tag="招牌"/>
+              <ComboBoxItem Content="宴客" Tag="宴客"/>
+              <ComboBoxItem Content="秘制" Tag="秘制"/>
+            </ComboBox>
+            <ComboBox x:Name="StateBox" Grid.Column="4" Style="{StaticResource FilterComboStyle}" SelectedValuePath="Tag" SelectionChanged="Filter_Changed" Margin="0,0,8,0">
+              <ComboBoxItem Content="全部状态" Tag="all"/>
+              <ComboBoxItem Content="已学" Tag="learned"/>
+              <ComboBoxItem Content="未学" Tag="missing"/>
+            </ComboBox>
+            <StackPanel Grid.Column="5" Orientation="Horizontal">
+              <Button x:Name="CaptureRecipeButton" Style="{StaticResource PrimaryStyle}" Content="抓取菜谱" Click="CaptureRecipe_Click"
+                      ToolTip="只通过 PSS 读取运行中游戏的 CookModule 菜谱学习状态，不刷新地图、图鉴和地形"/>
+              <Button x:Name="ClearRecipeCacheButton" Style="{StaticResource SecondaryStyle}" Content="清除缓存" Margin="6,0,0,0"
+                      Click="ClearRecipeCache_Click" ToolTip="只清除菜谱已学进度缓存；下次抓取会重新建立缓存"/>
+            </StackPanel>
+            <TextBlock x:Name="ResultCount" Grid.Column="6" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="#8A7454"/>
+          </Grid>
+        </Border>
+
+        <Border Grid.Row="2" CornerRadius="11" Background="#F7EFDF" BorderBrush="#E6D3B0" BorderThickness="1" Padding="11,8" Margin="0,0,0,8">
+          <StackPanel>
+            <TextBlock FontSize="11" Foreground="#7E6542" TextWrapping="Wrap">
+              <Run FontWeight="Bold" Foreground="#5C4529">说明：</Run><Run Text="配方资料按当前版本菜谱整理；‘已学’状态只抓取运行中游戏的 CookModule 菜谱数据，不影响地图和图鉴。点击“抓取菜谱”刷新。"/>
+            </TextBlock>
+            <TextBlock FontSize="11" Foreground="#7E6542" TextWrapping="Wrap" Margin="0,3,0,0">
+              <Run FontWeight="Bold" Foreground="#5C4529">菜谱状态：</Run><Run Text="绿色品质 = 入门配方，紫色品质 = 中期配方，金色品质 = 后期配方；未学配方也会显示，方便查看缺口。当前配方资料覆盖 77 道，游戏内菜品为 157 道，完整资料仍在补全。"/>
+            </TextBlock>
+          </StackPanel>
+        </Border>
+
+        <Grid Grid.Row="3" Margin="2,0,2,7">
+          <TextBlock x:Name="DataNotice" FontSize="11" Foreground="#A56C2E" VerticalAlignment="Center"/>
+          <TextBlock x:Name="FilterSummary" FontSize="11" Foreground="#8A7454" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+        </Grid>
+
+        <Grid Grid.Row="4">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,0,12">
+            <ItemsControl x:Name="CardsControl">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="4"/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Height="174" Margin="0,0,10,10" CornerRadius="16" Background="{Binding CardBackground}"
+                          BorderBrush="{Binding CardBorder}" BorderThickness="1.3" Padding="10" Cursor="Hand"
+                          MouseLeftButtonUp="RecipeCard_Click">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="62"/>
+                        <ColumnDefinition Width="*"/>
+                      </Grid.ColumnDefinitions>
+                      <Border Width="54" Height="54" CornerRadius="14" Background="#FFFDF7" BorderBrush="{Binding QualityBrush}" BorderThickness="1" VerticalAlignment="Top">
+                        <Image Source="{Binding Icon}" Width="48" Height="48" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="9,0,0,0">
+                        <Grid>
+                          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                          <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="Bold" Foreground="#3F2E1C" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                          <Border Grid.Column="1" CornerRadius="8" Background="{Binding BadgeBackground}" Padding="6,2" Margin="5,0,0,0">
+                            <TextBlock Text="{Binding Badge}" FontSize="9.5" FontWeight="Bold" Foreground="{Binding BadgeForeground}"/>
+                          </Border>
+                        </Grid>
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                          <TextBlock Text="{Binding Method}" FontSize="10.5" Foreground="#8A7454"/>
+                          <TextBlock Text=" · " FontSize="10.5" Foreground="#C0AA86"/>
+                          <TextBlock Text="{Binding QualityLabel}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding QualityBrush}"/>
+                        </StackPanel>
+                        <TextBlock Text="材料" FontSize="10.5" Foreground="#8A7454" Margin="0,7,0,0"/>
+                        <TextBlock Text="{Binding Materials}" FontSize="11" Foreground="#6E593A" TextWrapping="Wrap" Margin="0,2,0,0" LineHeight="16" MaxHeight="52" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+          <TextBlock x:Name="EmptyHint" Text="没有符合条件的菜谱" FontSize="13" Foreground="#9A805A" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+        </Grid>
+      </Grid>
+    </Grid>
+  </Border>
+</Window>

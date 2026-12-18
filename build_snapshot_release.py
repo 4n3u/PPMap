@@ -1,5 +1,5 @@
 """Build one sanitized snapshot release (PSS capture retained, no bridge)."""
-import json, os, shutil, sys, zipfile
+import hashlib, json, os, shutil, sys, zipfile
 from pathlib import Path
 from PIL import Image
 
@@ -15,7 +15,7 @@ if ZIP.exists(): ZIP.unlink()
 CODE = [
     'snapshot_server.py', 'snapshot_view.html', 'snapshot_collect.py', 'snapshot.py', 'game_process.py',
     'live_collector.py', 'runtime_reader.py', 'decode_metadata.py', 'entity_extract.py',
-    'codex_collector.py', 'world_ops.py', 'build_terrain_height.py',
+    'codex_collector.py', 'recipe_collector.py', 'world_ops.py', 'build_terrain_height.py',
     'field_audit.py',
 ]
 for name in CODE:
@@ -64,6 +64,10 @@ if (ROOT / 'state' / 'quality_by_name.json').exists():
     shutil.copy2(ROOT / 'state' / 'quality_by_name.json', OUT / 'state' / 'quality_by_name.json')
 if (ROOT / 'state' / 'quality_by_config.json').exists():
     shutil.copy2(ROOT / 'state' / 'quality_by_config.json', OUT / 'state' / 'quality_by_config.json')
+if (ROOT / 'state' / 'codex_catalog.json').exists():
+    shutil.copy2(ROOT / 'state' / 'codex_catalog.json', OUT / 'state' / 'codex_catalog.json')
+if (ROOT / 'state' / 'recipe_catalog.json').exists():
+    shutil.copy2(ROOT / 'state' / 'recipe_catalog.json', OUT / 'state' / 'recipe_catalog.json')
 # Keep only the generic name tables for the first build; no grid, bounds,
 # image, terrain_id or per-planet data.
 try:
@@ -110,7 +114,10 @@ if (ROOT / 'docs' / 'screenshots').exists():
     shutil.copytree(ROOT / 'docs' / 'screenshots', OUT / 'docs' / 'screenshots')
 shutil.copy2(ROOT / 'LICENSE', OUT / 'LICENSE')
 shutil.copy2(ROOT / 'THIRD_PARTY_NOTICES.md', OUT / 'THIRD_PARTY_NOTICES.md')
-shutil.copy2(ROOT / 'README_snapshot.md', OUT / 'README.md')
+readme = ROOT / 'README_snapshot.md' if (ROOT / 'README_snapshot.md').exists() else ROOT / 'README.md'
+shutil.copy2(readme, OUT / 'README.md')
+if (ROOT / 'RELEASE_NOTES.md').exists():
+    shutil.copy2(ROOT / 'RELEASE_NOTES.md', OUT / 'RELEASE_NOTES.md')
 launcher_exe = ROOT / 'launcher' / 'bin' / 'Release' / 'net48' / 'ResourceMapLauncher.exe'
 if launcher_exe.exists():
     shutil.copy2(launcher_exe, OUT / '星布谷地资源地图.exe')
@@ -128,3 +135,7 @@ print('output', OUT)
 print('zip', ZIP, round(ZIP.stat().st_size / 1048576, 1), 'MB')
 print('icons', len(list((OUT / 'icons').glob('*.png'))))
 print('models', len(json.load(open(OUT / 'map-assets' / 'models-3d.json', encoding='utf8'))))
+sha256 = hashlib.sha256(ZIP.read_bytes()).hexdigest()
+(ROOT / 'dist' / 'SHA256.txt').write_text(
+    f"{sha256}  {ZIP.name}\n", encoding='utf8')
+print('sha256', sha256)

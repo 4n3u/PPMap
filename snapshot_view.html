@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>星布谷地 · 资源地图 v1.0.1</title>
+  <title>星布谷地 · 资源地图 v1.0.2</title>
   <style>
     :root { --bg:#f3ecd9; --panel:#fffaf0; --text:#4b3a28; --muted:#8b775c; --line:#e7d7b9; --soft:#f4ebd7; --red:#c13d2e; --green:#5f8f4e; --blue:#3d6f97; --gold:#d8a64c; --shadow:0 12px 32px rgba(96,72,38,.10); }
     * { box-sizing:border-box; }
@@ -184,6 +184,15 @@
     /* Compass: promoted to a proper top-left map rose. */
     .map-compass { position:fixed; left:16px; top:92px; z-index:24; width:96px; height:96px; pointer-events:none; filter:drop-shadow(0 7px 14px rgba(58,42,18,.18)); }
     .map-compass svg { width:100%; height:100%; display:block; overflow:visible; }
+.map-compass { pointer-events:auto; }
+.map-compass.locked { filter:drop-shadow(0 0 8px rgba(173,96,35,.55)); }
+.map-compass [data-dir] { cursor:pointer; }
+.map-compass circle.compass-hit { fill:transparent; pointer-events:all; }
+.view-unlock { position:fixed; left:118px; top:94px; z-index:26; width:43px; height:28px; border-radius:999px;
+  border:1px solid #d8b57e; background:rgba(255,250,238,.97); color:#6b4a27; font:700 11px/1 "Microsoft YaHei UI",sans-serif;
+  cursor:pointer; box-shadow:0 4px 10px rgba(70,48,20,.16); }
+.view-unlock:hover { background:#fff; }
+.map-tools button:disabled { opacity:.38; cursor:not-allowed; }
     @media (max-width:1100px) { .notice-panel { right:10px; width:280px; } .map-compass { left:12px; top:84px; width:86px; height:86px; } }
     @media (max-width:760px) { .notice-panel { right:10px; bottom:10px; width:min(300px,calc(100vw - 20px)); } .map-compass { left:10px; top:74px; width:78px; height:78px; } }
     .ent { cursor:pointer; }
@@ -379,7 +388,7 @@
       <div class="brand">
         <svg class="brand-ico" viewBox="0 0 64 58" aria-hidden="true"><use href="#ui-brand"/></svg>
         <div>
-          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.1</span></h1>
+          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.2</span></h1>
           <p class="sub" id="subtitle">北京时间 — | — 个有效实体</p>
         </div>
       </div>
@@ -444,7 +453,8 @@
         </section>
       </aside>
 
-      <div id="mapCompass" class="map-compass" title="地图朝向" aria-hidden="true"></div>
+      <div id="mapCompass" class="map-compass" title="地图朝向 · 点击方位锁定视角" role="group" aria-label="地图方向，点击方位锁定视角"></div>
+      <button type="button" id="viewUnlock" class="view-unlock" title="解除视角锁定" hidden>解锁</button>
       <div id="noticePanel" class="notice-panel" hidden>
         <button type="button" id="noticeToggle" class="notice-toggle">全部折叠</button>
         <div id="noticeList" class="notice-list"></div>
@@ -474,7 +484,7 @@
         <div>
           <div class="announce-kicker">使用前请阅读</div>
           <h2 id="announceTitle">星布谷地 · 资源地图</h2>
-          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.1</span><span>本地快照版</span></div>
+          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.2</span><span>本地快照版</span></div>
         </div>
       </div>
       <div class="announce-body">
@@ -508,7 +518,7 @@
 
   <script src="/map-assets/vendor/three.min.js"></script>
   <script>
-const APP_VERSION="v1.0.1";
+const APP_VERSION="v1.0.2";
 const GITHUB_URL="https://github.com/WeskNissenFOX/petitplanet-resource-map";
 const KIND_ICON = { tree:"ic-tree", bush:"ic-bush", grass:"ic-grass", flower:"ic-flower", crop:"ic-crop", mushroom:"ic-mushroom", seaplant:"ic-seaplant", coral:"ic-seaplant", duckweed:"ic-duckweed", reef:"ic-reef", reefhole:"ic-reef-hole", shell:"ic-shell", mineral:"ic-ore", item:"ic-item", collectible:"ic-collectible", facility:"ic-gameplay", snowball:"ic-snowball", snowman:"ic-snowman", soilpile:"ic-soilpile", fish:"ic-fish", insect:"ic-insect", beach:"ic-beach", creature:"ic-creature", building:"ic-building", furniture:"ic-furniture", chest:"ic-chest", gameplay:"ic-gameplay", boat:"ic-boat", npc:"ic-npc", otherplayer:"ic-player", scene:"ic-scene", mesh:"ic-mesh", other:"ic-other", unknown:"ic-other", player:"ic-player" };
 const KIND_LABEL = { tree:"树木", bush:"灌木", grass:"草丛", flower:"花卉", crop:"农作物", mushroom:"菌类", seaplant:"海生植物", coral:"海底珊瑚", duckweed:"浮水植物", reef:"大礁石", reefhole:"礁石洞", shell:"贝壳", mineral:"矿物", item:"物品", collectible:"收集物", facility:"设施", fish:"鱼影", insect:"昆虫", beach:"海滩生物", creature:"其他生物", building:"建筑", furniture:"家具", chest:"箱子", gameplay:"玩法设施", boat:"船只", npc:"NPC/角色", otherplayer:"其他玩家", scene:"场景", mesh:"模型", other:"其他", unknown:"未知", player:"玩家" };
@@ -528,7 +538,7 @@ function legendGroupOf(kind){ return FACILITY_KINDS.has(kind) ? "facility" : kin
 function facilityEnabled(){ return state.enabled.has("furniture") || state.enabled.has("gameplay") || state.enabled.has("facility"); }
 // Pure decoration: underwater coral and floating plants have no gameplay or
 // blocking use and are hidden from both the map and the legend.
-const DECORATION_KINDS = new Set(["coral","duckweed"]);
+const DECORATION_KINDS = new Set(["coral","duckweed","seaplant"]);
 // Names verified from the live map/station tooltips (config id -> Chinese).
 // User-confirmed wording fixes (site catalog: 格连商店小屋).
 const NAME_OVERRIDES = { "43080":"海螯虾", "43091":"普通黄道蟹", "50130":"香菇", "50131":"金针菇", "50132":"平菇", "80039":"格连商店", "80065":"格连商店", "80046":"友邻中心广场", "80047":"友邻中心", "20070":"星球树", "80005":"码头", "1450":"络米购物机", "2601":"魔发星河画框", "30274":"雪人", "30275":"雪人", "30276":"雪人", "30277":"雪人", "10202":"土包", "25037":"漂流星", "25038":"漂流星", "10261":"烹饪台", "1101":"制作台", "30001":"石英矿", "30050":"贝壳", "30051":"珊瑚枝", "30106":"银杏木", "30107":"杉木", "30111":"热木", "30114":"仙人掌纤维", "30131":"流金石", "30136":"陨星矿石", "52070":"白冰凌花", "120180":"火龙果", "39000":"石英矿", "151001":"奇迹花车主播摊位", "151002":"奇迹花车主播摊位" };
@@ -642,6 +652,43 @@ const DEG = Math.PI / 180;
 const state = { data:null, meta:null, names:{}, namesByConfig:{}, officialNamesByConfig:{}, officialNamesByStem:{}, playerDirectory:{}, iconManifest:{by_config:{},by_stem:{}}, starMap:{}, qualityByName:{}, qualityByConfig:{}, bioTypes:new Set(["insect","fish","coast"]), bioStar:"all", bioQuality:"all", bioUncollectedOnly:false, enabled:new Set(), knownKinds:new Set(), initialized:false, selected:null, extent:"main", labels:true, lastFrame:-1, lastOk:0, byGuid:new Map(), contained:new Set(), containerContents:new Map(), terrainReady:false, maxHeight:0, terrainId:null, reefGroups:[], reefGroupByGuid:new Map(), hits:[], hoverGuid:null, pointer:{x:0,y:0,inside:false}, noticesCollapsed:false };
 state.monitoring=false;
 const cam = { tx:DEFAULT_ISLAND.cx, tz:DEFAULT_ISLAND.cy, yaw:32*DEG, pitch:58*DEG, zoom:4.2, panX:0, panY:0, dist:340, ortho:false };
+// View lock: click a compass cardinal to freeze yaw, while zoom and pitch
+// remain interactive. Yaw is defined so clicking W puts the camera west of
+// the center and looks east (and similarly for the other three directions).
+let viewLock = null;
+const VIEW_LOCK_YAW = { N:0*DEG, E:270*DEG, S:180*DEG, W:90*DEG };
+const VIEW_LOCK_LOOK = { N:"从北向南看", E:"从东向西看", S:"从南向北看", W:"从西向东看" };
+const BASE_MAP_HINT = "左键拖动：以视角中心旋转 · 滚轮：缩放 · 右键或 Shift+左键：平移";
+function updateViewLockUI(){
+  const unlock=$("viewUnlock");
+  if(unlock){
+    unlock.hidden=!viewLock;
+    unlock.textContent="解锁";
+    unlock.title=viewLock?("解除视角锁定（当前："+VIEW_LOCK_LOOK[viewLock.dir]+"）"):"解除视角锁定";
+  }
+  const compass=$("mapCompass");
+  if(compass){
+    compass.classList.toggle("locked",!!viewLock);
+    compass.title=viewLock?("视角已锁定："+VIEW_LOCK_LOOK[viewLock.dir]+" · 点击其他方位切换"):"地图朝向 · 点击方位锁定视角";
+  }
+  for(const id of ["rotLeft","rotRight"]){
+    const b=$(id); if(b){ b.disabled=!!viewLock; b.title=viewLock?"视角已锁定；请点击指南针方向或解锁":"旋转视角（以视角中心为轴）"; }
+  }
+  const hint=document.querySelector(".map-hint");
+  if(hint) hint.textContent=viewLock?("视角已锁定："+VIEW_LOCK_LOOK[viewLock.dir]+" · 滚轮缩放 · 上下拖动 / ⌃⌄ 调整俯仰 · 右键平移 · 点击指南针切换方向"):BASE_MAP_HINT;
+}
+function lockViewDirection(dir){
+  if(!Object.prototype.hasOwnProperty.call(VIEW_LOCK_YAW,dir)) return;
+  viewLock={dir};
+  cam.yaw=VIEW_LOCK_YAW[dir]; cam.panX=0; cam.panY=0;
+  fitForExtent();
+  updateViewLockUI(); redraw(true);
+}
+function unlockView(){
+  if(!viewLock) return;
+  viewLock=null;
+  updateViewLockUI(); redraw(true);
+}
 
 // Debug/inspection focus: ?fx=<grid x>&fy=<grid y>&zoom=<px per grid unit>
 const _q0=new URLSearchParams(location.search);
@@ -1053,6 +1100,10 @@ function initModels3D(){
   camera.matrixWorld.identity();
   camera.matrixWorldInverse.identity();
   const material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,flatShading:true});
+  // The station dock is large and shallow; a tiny depth bias keeps its
+  // shoreline end from z-fighting the terrain depth mesh at grazing angles.
+  const stationMaterial=material.clone();
+  stationMaterial.polygonOffset=true; stationMaterial.polygonOffsetFactor=-2; stationMaterial.polygonOffsetUnits=-2;
   // Small polygon offsets keep the top-down stone texture from z-fighting
   // with the depth-only terrain pass (which otherwise causes shimmering).
   const terrainMaterial=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:true,depthTest:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
@@ -1066,7 +1117,7 @@ function initModels3D(){
     tex.needsUpdate=true;
     stoneMaterial.map=tex; stoneMaterial.color.set(0xffffff); stoneMaterial.needsUpdate=true;
   });
-  models3D={renderer,scene,camera,material,terrainMaterial,stoneMaterial,grassMaterial,terrainMesh:null,stoneMesh:null,grassMesh:null,terrainKey:"",stoneKey:"",instancesKey:-1,meshes:new Map(),data:null,ready:false,c3d,sizeKey:""};
+  models3D={renderer,scene,camera,material,stationMaterial,terrainMaterial,stoneMaterial,grassMaterial,terrainMesh:null,stoneMesh:null,grassMesh:null,terrainKey:"",stoneKey:"",instancesKey:-1,meshes:new Map(),data:null,ready:false,c3d,sizeKey:""};
   fetch("/map-assets/models-3d.json").then(r=>r.json()).then(data=>{
     models3D.data=data; models3D.ready=true; scheduleIconRedraw();
   }).catch(()=>{});
@@ -1297,7 +1348,7 @@ function renderModels3D(instances){
         scene.remove(info.mesh);
         if(info.mesh.dispose) info.mesh.dispose();
       }
-      const mesh=new THREE.InstancedMesh(geo,material,Math.max(1,arr.length));
+      const mesh=new THREE.InstancedMesh(geo,key==="custom/station-dock"?models3D.stationMaterial:material,Math.max(1,arr.length));
       mesh.frustumCulled=false;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       scene.add(mesh);
@@ -1614,20 +1665,24 @@ function iconSvg(kind, color, cls){
 // the map; the container itself stays and lists its contents in the detail
 // panel. parent_guid cannot be used for this: the tank creatures' is 0.
 const CONTAINER_FURNITURE_RE=/(?:shengtai.*gang|yugang)/i;
+const ECOLOGY_BUILDING_RE=/(?:shengtaiwu)/i;
 const CONTAINED_KINDS=new Set(["fish","insect","beach","shell","creature"]);
 function computeContained(entities){
   const list=entities||[], containers=[];
   for(const e of list){
-    if(e.grid_xy && kindOf(e)==="furniture" && CONTAINER_FURNITURE_RE.test(e.asset_path||"")) containers.push(e);
+    if(!e.grid_xy) continue;
+    if(kindOf(e)==="furniture" && CONTAINER_FURNITURE_RE.test(e.asset_path||"")) containers.push({e, radius:1.0});
+    // 生态屋里的鱼/昆虫是屋内展示品，不是野外资源；按建筑半径归入建筑本身。
+    else if(kindOf(e)==="building" && ECOLOGY_BUILDING_RE.test(e.asset_path||"")) containers.push({e, radius:2.5});
   }
   const set=new Set(), contents=new Map();
   if(!containers.length) return {set, contents};
   for(const e of list){
     if(!e.grid_xy || !CONTAINED_KINDS.has(kindOf(e))) continue;
-    let best=null, bd=1.0*1.0;
+    let best=null, bd=Infinity;
     for(const c of containers){
-      const dx=e.grid_xy[0]-c.grid_xy[0], dy=e.grid_xy[1]-c.grid_xy[1], d2=dx*dx+dy*dy;
-      if(d2<=bd){ bd=d2; best=c; }
+      const dx=e.grid_xy[0]-c.e.grid_xy[0], dy=e.grid_xy[1]-c.e.grid_xy[1], d2=dx*dx+dy*dy;
+      if(d2<=c.radius*c.radius && d2<bd){ bd=d2; best=c.e; }
     }
     if(best){
       set.add(e.guid);
@@ -1830,6 +1885,7 @@ function keepViewCenterPivot(pivot){
   cam.panY += VH/2 - p[1];
 }
 function rotateAroundViewCenter(dYaw, dPitch){
+  if(viewLock && dYaw) return;
   const pivot=viewCenterPivot();
   cam.yaw += dYaw;
   if(dPitch) cam.pitch=clamp(cam.pitch+dPitch, 28*DEG, 82*DEG);
@@ -2215,6 +2271,12 @@ function initCompass(){
     <circle cx="50" cy="50" r="47.5" fill="url(#compassBg)" stroke="#d6b98a" stroke-width="2"/>
     <circle cx="50" cy="50" r="42" fill="none" stroke="#ead9ba" stroke-width="1"/>
     <g>${ticks}</g>
+    <g id="compassHits">
+      <circle id="compassHitN" class="compass-hit" data-dir="N" r="11" fill="transparent" pointer-events="all"/>
+      <circle id="compassHitE" class="compass-hit" data-dir="E" r="11" fill="transparent" pointer-events="all"/>
+      <circle id="compassHitS" class="compass-hit" data-dir="S" r="11" fill="transparent" pointer-events="all"/>
+      <circle id="compassHitW" class="compass-hit" data-dir="W" r="11" fill="transparent" pointer-events="all"/>
+    </g>
     <g id="compassRose">
       <path d="M50 8 L55.8 44.2 L92 50 L55.8 55.8 L50 92 L44.2 55.8 L8 50 L44.2 44.2 Z" fill="#fffaf0" stroke="#cdb07c" stroke-width="1.4" stroke-linejoin="round"/>
       <path d="M50 8 L55.8 44.2 L50 50 L44.2 44.2 Z" fill="#c84b3a"/>
@@ -2225,12 +2287,16 @@ function initCompass(){
       <path d="M50 84 L47.6 53.8 L50 50 L52.4 53.8 Z" fill="#8a6a2e" opacity=".35"/>
       <circle cx="50" cy="50" r="3.2" fill="#5b4325" stroke="#fff6e2" stroke-width="1.2"/>
     </g>
-    <text id="compassDirN" x="50" y="22" text-anchor="middle" font-size="8.8" font-weight="800" fill="#fff6df" stroke="#6b4327" stroke-width=".9" paint-order="stroke" font-family="Microsoft YaHei UI,system-ui,sans-serif">北</text>
-    <text id="compassDirE" x="78" y="50" text-anchor="middle" font-size="8.8" font-weight="800" fill="#fff6df" stroke="#24575c" stroke-width=".9" paint-order="stroke" font-family="Microsoft YaHei UI,system-ui,sans-serif">东</text>
-    <text id="compassDirS" x="50" y="78" text-anchor="middle" font-size="8.8" font-weight="800" fill="#fff6df" stroke="#76521d" stroke-width=".9" paint-order="stroke" font-family="Microsoft YaHei UI,system-ui,sans-serif">南</text>
-    <text id="compassDirW" x="22" y="50" text-anchor="middle" font-size="8.8" font-weight="800" fill="#fff6df" stroke="#3f4e50" stroke-width=".9" paint-order="stroke" font-family="Microsoft YaHei UI,system-ui,sans-serif">西</text>
+    <text id="compassDirN" data-dir="N" x="50" y="22" text-anchor="middle" font-size="8.8" font-weight="800" fill="#fff6df" stroke="#6b4327" stroke-width=".9" paint-order="stroke" font-family="Microsoft YaHei UI,system-ui,sans-serif">北</text>
+    <text id="compassDirE" data-dir="E" x="78" y="50" text-anchor="middle" font-size="8.8" font-weight="800" fill="#fff6df" stroke="#24575c" stroke-width=".9" paint-order="stroke" font-family="Microsoft YaHei UI,system-ui,sans-serif">东</text>
+    <text id="compassDirS" data-dir="S" x="50" y="78" text-anchor="middle" font-size="8.8" font-weight="800" fill="#fff6df" stroke="#76521d" stroke-width=".9" paint-order="stroke" font-family="Microsoft YaHei UI,system-ui,sans-serif">南</text>
+    <text id="compassDirW" data-dir="W" x="22" y="50" text-anchor="middle" font-size="8.8" font-weight="800" fill="#fff6df" stroke="#3f4e50" stroke-width=".9" paint-order="stroke" font-family="Microsoft YaHei UI,system-ui,sans-serif">西</text>
     <text id="compassDeg" x="50" y="98" text-anchor="middle" font-size="9" font-weight="700" fill="#755e3d" stroke="#fff8e9" stroke-width="2.4" paint-order="stroke" font-family="Trebuchet MS,system-ui,sans-serif">0°</text>
   </svg>`;
+  host.addEventListener("click", ev=>{
+    const hit=ev.target && ev.target.closest ? ev.target.closest("[data-dir]") : null;
+    if(hit) lockViewDirection(hit.getAttribute("data-dir"));
+  });
 }
 function updateCompass(){
   if(!$("mapCompass")) return;
@@ -2248,6 +2314,12 @@ function updateCompass(){
     const el=$(id); if(!el) continue;
     el.setAttribute("x",(50+dx*cr-dy*sr).toFixed(2));
     el.setAttribute("y",(50+dx*sr+dy*cr).toFixed(2));
+  }
+  const hits=[["compassHitN",0,-R],["compassHitE",R,0],["compassHitS",0,R],["compassHitW",-R,0]];
+  for(const [id,dx,dy] of hits){
+    const el=$(id); if(!el) continue;
+    el.setAttribute("cx",(50+dx*cr-dy*sr).toFixed(2));
+    el.setAttribute("cy",(50+dx*sr+dy*cr).toFixed(2));
   }
   const deg=$("compassDeg"); if(deg) deg.textContent=Math.round(((cam.yaw/DEG)%360+360)%360)+"°";
 }
@@ -3197,15 +3269,19 @@ function renderMap(){
     const h=baseH + (isModel?0:0.2);
     const pr=projXZ(gx, gy, h);
     if(pr[0]<-80||pr[0]>VW+80||pr[1]<-80||pr[1]>VH+80) continue;
+    // Creature markers are overlay information, not world geometry. Never
+    // hide fish/insect/beach/shell/creature icons behind a terrain column;
+    // this CPU line-of-sight test changed with view angle and made creatures
+    // pop in and out of existence.
     if(!is3d && kind!=="player" && kind!=="otherplayer" && kind!=="npc" &&
-       terrainOccluded(gx,gy,baseH)) continue;
+       !BIO_KINDS.has(kind) && terrainOccluded(gx,gy,baseH)) continue;
     items.push({e,kind,gx,gy,x:pr[0],y:pr[1],d:pr[2],persp:pr[3],baseH,isModel,sprite,is3d,modelKey,modelHeight});
     if(is3d) model3dInstances.push({key:modelKey,gx,gy,baseH,yaw:modelYaw(e),tint:modelTint(e)});
   }
   for(const fg of fishGroups.values()){
     const pr=projXZ(fg.gx,fg.gy,fg.baseH+0.20);
     if(pr[0]<-80||pr[0]>VW+80||pr[1]<-80||pr[1]>VH+80) continue;
-    if(terrainOccluded(fg.gx,fg.gy,fg.baseH)) continue;
+    // Fish markers stay visible at every camera pitch/yaw, like other bio icons.
     items.push({e:fg.e,kind:"fish",x:pr[0],y:pr[1],d:pr[2],persp:pr[3],baseH:fg.baseH,isModel:false,sprite:null,is3d:false,modelKey:null,modelHeight:1,fishGroup:true,fishClass:fg.cls,fishCount:fg.count});
   }
   // Draw all 2D models (trees, flowers, buildings, furniture) first, then
@@ -3764,6 +3840,7 @@ function scheduleRedraw(force=false){
   });
 }
 function resetView(){
+  viewLock=null; updateViewLockUI();
   cam.yaw=32*DEG; cam.pitch=58*DEG; state.extent="main"; $("extentSelect").value="main";
   fitIsland(); redraw(true);
 }
@@ -3813,7 +3890,7 @@ stage.addEventListener("pointermove", ev=>{
   drag.x=ev.clientX; drag.y=ev.clientY;
   if(Math.abs(dx)+Math.abs(dy)>0.5) drag.moved=true;
   if(drag.mode==="rotate"){
-    cam.yaw -= dx*0.008;
+    if(!viewLock) cam.yaw -= dx*0.008;
     cam.pitch = clamp(cam.pitch + dy*0.004, 28*DEG, 82*DEG);
     keepViewCenterPivot(drag.pivot);
   } else {
@@ -3852,6 +3929,7 @@ $("tiltDown").addEventListener("click", ()=>{ rotateAroundViewCenter(0,-6*DEG); 
 $("zoomIn").addEventListener("click", ()=>{ cam.zoom=clamp(cam.zoom*1.25,1.2,42); redraw(); });
 $("zoomOut").addEventListener("click", ()=>{ cam.zoom=clamp(cam.zoom/1.25,1.2,42); redraw(); });
 $("resetView").addEventListener("click", resetView);
+$("viewUnlock").addEventListener("click", unlockView);
 $("extentSelect").addEventListener("change", applyExtent);
 $("labelToggle").addEventListener("change", e=>{ state.labels=e.target.checked; if(state.data){ renderMap(); } });
 $("noticeToggle").addEventListener("click", ()=>{ state.noticesCollapsed=!state.noticesCollapsed; renderNotices(); });
@@ -3932,10 +4010,15 @@ function initIcons(){
     .then(m=>{ if(m){ state.iconManifest=m; if(state.data){ renderMap(); renderNotices(); } } })
     .catch(()=>{});
 }
+let starsRequestSeq=0;
 function initStars(){
+  // Multiple capture paths (manual/auto/hotkey) can request stars at nearly
+  // the same time. Only the newest response may replace the client cache;
+  // an older response must never restore an already-unlocked species to 0.
+  const seq=++starsRequestSeq;
   fetch("/api/stars?ts="+Date.now(), {cache:"no-store"})
     .then(r=>r.ok?r.json():null)
-    .then(m=>{ if(m){ state.starMap=m; if(state.data){ renderMap(); renderNotices(); } } })
+    .then(m=>{ if(!m || seq!==starsRequestSeq) return; state.starMap=m; if(state.data){ renderMap(); renderNotices(); } })
     .catch(()=>{});
 }
 function initQuality(){
@@ -3964,10 +4047,12 @@ async function refreshMonitorStatus(){
   }
   updateMonitorUI();
 }
+let terrainRequestSeq=0;
 function initTerrain(){
+  const seq=++terrainRequestSeq;
   fetch("/api/terrain?ts="+Date.now(), {cache:"no-store"})
     .then(r=>r.ok?r.json():null)
-    .then(meta=>{ if(meta) applyTerrainMeta(meta); })
+    .then(meta=>{ if(meta && seq===terrainRequestSeq) applyTerrainMeta(meta); })
     .catch(()=>{});
 }
 function applySnapshot(data, refit=false){
@@ -4003,6 +4088,7 @@ window.addEventListener("resize", ()=>{
   resizeTimer=setTimeout(()=>{ setupCanvas(); if(state.data) renderMap(); }, 120);
 });
 initCompass();
+updateViewLockUI();
 setupCanvas();
 initTerrain();
 initIcons();
@@ -4050,19 +4136,15 @@ refreshMonitorStatus().then(()=>{ loadLatest(true); });
       const j=await r.json().catch(()=>({ok:false,error:'bad_response'}));
       if(!j.ok) throw new Error(j.error||('HTTP '+r.status));
       state.monitoring=true;
-      const refit=!silent;
-      if(refit){
-        // Manual capture refits the island; auto-capture keeps the current view.
-        state.initialized=false;
-        state.lastFrame=null;
-        state.data=null;
-      }
+      // Manual and automatic captures are data refreshes only. Keep the current
+      // camera (zoom/pan/rotation) and every legend/biology filter; only the
+      // first page load or an explicit reset fits the island.
       state.lastOk=Date.now();
       if(typeof clearRenderCaches==='function') clearRenderCaches();
       // The capture response already contains the fresh state. Apply it
       // directly; no periodic /api/live polling is needed.
-      if(j.state) applySnapshot(j.state, refit);
-      else await loadLatest(refit);
+      if(j.state) applySnapshot(j.state, false);
+      else await loadLatest(false);
       if(typeof updateMonitorUI==='function') updateMonitorUI();
       if(typeof initStars==='function') initStars();
       if(typeof initTerrain==='function') initTerrain();
@@ -4094,32 +4176,66 @@ refreshMonitorStatus().then(()=>{ loadLatest(true); });
     });
   }
   if(!autoBtn || !autoSel) return;
-  let autoOn=false, autoTimer=null, autoGen=0;
+  let autoOn=false;
   const autoDelay=()=>Math.max(5, Number(autoSel.value)||10)*1000;
-  function scheduleAuto(ms=autoDelay()){
-    clearTimeout(autoTimer);
-    autoGen++;
-    if(!autoOn) return;
-    const gen=autoGen;
-    autoTimer=setTimeout(()=>runAuto(gen), ms);
-  }
-  async function runAuto(gen){
-    if(!autoOn || gen!==autoGen) return;
-    await captureOnce(true);
-    // Changing the dropdown invalidates any in-flight/old schedule.
-    if(autoOn && gen===autoGen) scheduleAuto();
-  }
-  autoBtn.addEventListener('click', function(){
-    autoOn=!autoOn;
+  function setAutoUI(on){
+    autoOn=!!on;
     autoBtn.classList.toggle('on',autoOn);
     autoBtn.textContent=autoOn?'停止持续抓取':'持续抓取';
-    if(autoOn) scheduleAuto(0); else { autoGen++; clearTimeout(autoTimer); }
+  }
+  async function postAuto(on, interval){
+    const r=await fetch('/api/auto',{method:'POST',headers:{'X-PetitPlanet-Action':'1','Content-Type':'application/json'},
+      body:JSON.stringify({on:!!on, interval:Number(interval)||10})});
+    const j=await r.json().catch(()=>({ok:false,error:'bad_response'}));
+    if(!j.ok) throw new Error(j.error||('HTTP '+r.status));
+    setAutoUI(!!j.on);
+    if(j.interval){
+      const v=String(Math.round(j.interval));
+      if([...autoSel.options].some(o=>o.value===v)) autoSel.value=v;
+    }
+    return j;
+  }
+  autoBtn.addEventListener('click', async function(){
+    if(autoBtn.disabled) return;
+    autoBtn.disabled=true;
+    try{ await postAuto(!autoOn, Number(autoSel.value)||10); }
+    catch(e){ if(typeof console!=='undefined') console.warn('auto capture failed',e); }
+    finally{ autoBtn.disabled=false; }
   });
-  const onIntervalChange=function(){
-    if(autoOn) scheduleAuto();
+  const onIntervalChange=async function(){
+    try{ await postAuto(autoOn, Number(autoSel.value)||10); }catch(e){}
   };
   autoSel.addEventListener('change', onIntervalChange);
-  autoSel.addEventListener('input', onIntervalChange);
+  // The server owns the timer so a global hotkey can start/stop it even when
+  // this page is closed. Poll lightly; only fetch the large state when a new
+  // capture actually landed.
+  async function syncAutoStatus(){
+    try{
+      const r=await fetch('/api/auto/status?ts='+Date.now(), {cache:'no-store'});
+      if(!r.ok) return;
+      const j=await r.json();
+      setAutoUI(!!j.on);
+      if(j.interval){
+        const v=String(Math.round(j.interval));
+        if([...autoSel.options].some(o=>o.value===v)) autoSel.value=v;
+      }
+      const lc=j.last_capture||0;
+      if(lc && lc!==window.__lastSeenCapture && !window.__captureBusy){
+        window.__lastSeenCapture=lc;
+        await loadLatest(false);
+        // A server-side/auto/hotkey capture may also have rebuilt terrain.
+        // Refresh terrain metadata too; applyTerrainMeta keeps the camera if
+        // the terrain id is unchanged and refits only on a real map switch.
+        if(typeof initTerrain==='function') initTerrain();
+        // Unlock/stars also change on auto/hotkey captures; refresh the bio
+        // "uncollected" state without touching camera or user filters.
+        if(typeof initStars==='function') initStars();
+        if(typeof updateMonitorUI==='function') updateMonitorUI();
+      }
+    }catch(e){}
+  }
+  syncAutoStatus();
+  setInterval(syncAutoStatus, 1000);
 })();
 </script>
 <script>

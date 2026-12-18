@@ -46,6 +46,13 @@ class Snapshot:
   if error:self.__exit__(None,None,None);raise OSError(error,'PssQuerySnapshot')
   return self
  def __exit__(self,*args):
+  # PssQuerySnapshot returns a handle to the VA-clone snapshot process. It
+  # must be closed explicitly; otherwise each capture leaves an empty
+  # PetitPlanet.exe clone behind (0 threads, large private commit), eventually
+  # causing PSS 1450/1455 commitment-limit failures.
+  if self.handle and self.handle.value:
+   k.CloseHandle(self.handle)
+   self.handle=w.HANDLE()
   if self.snap.value:
    err=k.PssFreeSnapshot(k.GetCurrentProcess(),self.snap)
    if err:print('Snapshot free error',err,flush=True)

@@ -1,16 +1,22 @@
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
+using System.Security.Principal;
 using System.Text;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 
@@ -48,6 +54,10 @@ namespace ResourceMapLauncher
         private static extern bool CloseHandle(IntPtr hObject);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         private static extern IntPtr FindWindow(string? lpClassName, string lpWindowName);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
         private enum ServiceState { Stopped, Starting, Running, Stopping, Failed }
 
@@ -61,13 +71,24 @@ namespace ResourceMapLauncher
         private bool _exiting;
         private bool _allowClose;
         private bool? _lastGameFound;
+        private const int WM_HOTKEY = 0x0312;
+        private const int HOTKEY_CAPTURE_ID = 0x5101;
+        private const int HOTKEY_AUTO_ID = 0x5102;
+        private readonly HttpClient _hotkeyHttp;
+        private HwndSource? _hotkeySource;
+        private IntPtr _hotkeyHwnd;
+        private HotkeySettings _hotkeySettings = new HotkeySettings();
+        private string _lastShownCaptureError = "";
+        private bool _captureErrorBusy;
+        private ToolboxWindow? _toolbox;
 
         public MainWindow()
         {
             InitializeComponent();
             _root = FindRoot();
-            AppendLog("启动器启动 root=" + _root + " version=v1.0.1");
+            AppendLog("启动器启动 root=" + _root + " version=v1.0.2");
             _http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(1.5) };
+            _hotkeyHttp = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(180) };
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += Timer_Tick;
             _timer.Start();
@@ -100,13 +121,318 @@ namespace ResourceMapLauncher
             return "python.exe";
         }
 
+        private static bool IsAdministrator()
+        {
+            try
+            {
+                using var identity = WindowsIdentity.GetCurrent();
+                var principal = new WindowsPrincipal(identity);
+                return principal.IsInRole(WindowsBuiltInRole.Administrator);
+            }
+            catch { return false; }
+        }
+
+        protected override void OnSourceInitialized(EventArgs e)
+        {
+            base.OnSourceInitialized(e);
+            _hotkeyHwnd = new WindowInteropHelper(this).Handle;
+            if (_hotkeyHwnd != IntPtr.Zero)
+            {
+                _hotkeySource = HwndSource.FromHwnd(_hotkeyHwnd);
+                _hotkeySource?.AddHook(HotkeyWndProc);
+            }
+            LoadHotkeySettings();
+            ApplyHotkeys(notify: false);
+        }
+
+        protected override void OnClosed(EventArgs e)
+        {
+            UnregisterHotkeys();
+            _hotkeySource?.RemoveHook(HotkeyWndProc);
+            try { _hotkeyHttp.Dispose(); } catch { }
+            base.OnClosed(e);
+        }
+
+        private IntPtr HotkeyWndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg == WM_HOTKEY)
+            {
+                int id = wParam.ToInt32();
+                if (id == HOTKEY_CAPTURE_ID)
+                {
+                    handled = true;
+                    _ = HotkeyCaptureAsync();
+                }
+                else if (id == HOTKEY_AUTO_ID)
+                {
+                    handled = true;
+                    _ = HotkeyToggleAutoAsync();
+                }
+            }
+            return IntPtr.Zero;
+        }
+
+        private void LoadHotkeySettings()
+        {
+            try
+            {
+                var path = Path.Combine(_root, "state", "hotkeys.json");
+                if (!File.Exists(path)) return;
+                using var fs = File.OpenRead(path);
+                var dto = (HotkeySettings?)new DataContractJsonSerializer(typeof(HotkeySettings)).ReadObject(fs);
+                if (dto != null)
+                {
+                    _hotkeySettings = dto;
+                    if (_hotkeySettings.capture == null) _hotkeySettings.capture = "";
+                    if (_hotkeySettings.toggleAuto == null) _hotkeySettings.toggleAuto = "";
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendLog("hotkeys load failed: " + ex.Message);
+            }
+        }
+
+        private void SaveHotkeySettings()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.Combine(_root, "state"));
+                var path = Path.Combine(_root, "state", "hotkeys.json");
+                using var fs = File.Create(path);
+                new DataContractJsonSerializer(typeof(HotkeySettings)).WriteObject(fs, _hotkeySettings);
+            }
+            catch (Exception ex)
+            {
+                AppendLog("hotkeys save failed: " + ex.Message);
+            }
+        }
+
+        private void UnregisterHotkeys()
+        {
+            if (_hotkeyHwnd == IntPtr.Zero) return;
+            try { UnregisterHotKey(_hotkeyHwnd, HOTKEY_CAPTURE_ID); } catch { }
+            try { UnregisterHotKey(_hotkeyHwnd, HOTKEY_AUTO_ID); } catch { }
+        }
+
+        private bool ApplyHotkeys(bool notify)
+        {
+            UnregisterHotkeys();
+            var failures = new List<string>();
+            if (!string.IsNullOrWhiteSpace(_hotkeySettings.capture))
+            {
+                if (HotkeyUtil.TryParse(_hotkeySettings.capture, out var mods, out var vk, out _) &&
+                    RegisterHotKey(_hotkeyHwnd, HOTKEY_CAPTURE_ID, mods | HotkeyUtil.MOD_NOREPEAT, vk))
+                    AppendLog("hotkey capture=" + _hotkeySettings.capture);
+                else
+                {
+                    failures.Add("抓取一次：" + _hotkeySettings.capture);
+                    AppendLog("hotkey capture register failed: " + _hotkeySettings.capture);
+                }
+            }
+            if (!string.IsNullOrWhiteSpace(_hotkeySettings.toggleAuto))
+            {
+                if (HotkeyUtil.TryParse(_hotkeySettings.toggleAuto, out var mods, out var vk, out _) &&
+                    RegisterHotKey(_hotkeyHwnd, HOTKEY_AUTO_ID, mods | HotkeyUtil.MOD_NOREPEAT, vk))
+                    AppendLog("hotkey toggleAuto=" + _hotkeySettings.toggleAuto);
+                else
+                {
+                    failures.Add("开始/停止持续抓取：" + _hotkeySettings.toggleAuto);
+                    AppendLog("hotkey auto register failed: " + _hotkeySettings.toggleAuto);
+                }
+            }
+            if (failures.Count > 0)
+            {
+                UnregisterHotkeys();
+                if (notify)
+                    MessageBox.Show(this,
+                        "以下快捷键已被其他程序占用或不受支持，未生效：\n\n" + string.Join("\n", failures),
+                        "快捷键注册失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return false;
+            }
+            return true;
+        }
+
+        private void HotkeyButton_Click(object sender, RoutedEventArgs e) => OpenHotkeySettings();
+
+        private void OpenHotkeySettings()
+        {
+            var old = _hotkeySettings;
+            var dlg = new HotkeyWindow(_hotkeySettings) { Owner = this };
+            if (dlg.ShowDialog() != true) return;
+            _hotkeySettings = dlg.Result;
+            if (!ApplyHotkeys(notify: true))
+            {
+                _hotkeySettings = old;
+                ApplyHotkeys(notify: false);
+                return;
+            }
+            SaveHotkeySettings();
+        }
+
+        private static T? ReadJson<T>(string json) where T : class
+        {
+            try
+            {
+                using var ms = new MemoryStream(Encoding.UTF8.GetBytes(json));
+                return (T?)new DataContractJsonSerializer(typeof(T)).ReadObject(ms);
+            }
+            catch { return null; }
+        }
+
+        private async Task<AutoStatusDto?> GetAutoStatusAsync()
+        {
+            try
+            {
+                using var resp = await _hotkeyHttp.GetAsync(BaseUrl + "/api/auto/status");
+                if (!resp.IsSuccessStatusCode) return null;
+                return ReadJson<AutoStatusDto>(await resp.Content.ReadAsStringAsync());
+            }
+            catch (Exception ex)
+            {
+                AppendLog("hotkey auto status failed: " + ex.Message);
+                return null;
+            }
+        }
+
+        private async Task HotkeyCaptureAsync()
+        {
+            if (_serviceState != ServiceState.Running)
+            {
+                AppendLog("hotkey capture ignored: service not running");
+                return;
+            }
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post, BaseUrl + "/api/snapshot/capture");
+                req.Headers.TryAddWithoutValidation("X-PetitPlanet-Action", "1");
+                using var resp = await _hotkeyHttp.SendAsync(req);
+                AppendLog(resp.IsSuccessStatusCode ? "hotkey capture ok" : "hotkey capture failed: HTTP " + (int)resp.StatusCode);
+            }
+            catch (Exception ex)
+            {
+                AppendLog("hotkey capture failed: " + ex.Message);
+            }
+        }
+
+        private async Task HotkeyToggleAutoAsync()
+        {
+            if (_serviceState != ServiceState.Running)
+            {
+                AppendLog("hotkey auto ignored: service not running");
+                return;
+            }
+            var status = await GetAutoStatusAsync();
+            if (status == null)
+            {
+                AppendLog("hotkey auto failed: cannot read auto status");
+                return;
+            }
+            bool on = !status.on;
+            double interval = status.interval > 0 ? status.interval : 10.0;
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post, BaseUrl + "/api/auto");
+                req.Headers.TryAddWithoutValidation("X-PetitPlanet-Action", "1");
+                req.Content = new StringContent(
+                    "{\"on\":" + (on ? "true" : "false") + ",\"interval\":" +
+                    interval.ToString("0.###", CultureInfo.InvariantCulture) + "}",
+                    Encoding.UTF8, "application/json");
+                using var resp = await _hotkeyHttp.SendAsync(req);
+                AppendLog((on ? "hotkey auto on" : "hotkey auto off") +
+                          (resp.IsSuccessStatusCode ? " ok" : " failed: HTTP " + (int)resp.StatusCode));
+            }
+            catch (Exception ex)
+            {
+                AppendLog("hotkey auto failed: " + ex.Message);
+            }
+        }
+
+        private void RestartAsAdministrator()
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = Process.GetCurrentProcess().MainModule!.FileName,
+                    UseShellExecute = true,
+                    Verb = "runas"
+                });
+            }
+            catch { }
+            Application.Current.Shutdown();
+        }
+
+        private async Task<SnapshotStatusDto?> GetSnapshotStatusAsync()
+        {
+            try
+            {
+                using var resp = await _http.GetAsync(BaseUrl + "/api/snapshot/status");
+                if (!resp.IsSuccessStatusCode) return null;
+                return ReadJson<SnapshotStatusDto>(await resp.Content.ReadAsStringAsync());
+            }
+            catch { return null; }
+        }
+
+        private async Task CheckCaptureErrorAsync()
+        {
+            if (_captureErrorBusy) return;
+            _captureErrorBusy = true;
+            try
+            {
+                var status = await GetSnapshotStatusAsync();
+                if (status == null) return;
+                var error = status.last_error ?? "";
+                if (string.IsNullOrEmpty(error))
+                {
+                    _lastShownCaptureError = "";
+                    return;
+                }
+                if (string.Equals(error, _lastShownCaptureError, StringComparison.Ordinal)) return;
+                _lastShownCaptureError = error;
+                var kind = status.last_error_kind ?? "";
+                bool permission = kind == "permission" ||
+                    error.Contains("WinError 5") || error.Contains("拒绝访问") || error.Contains("Access is denied");
+                bool resources = kind == "commit_limit" ||
+                    error.Contains("1455") || error.Contains("1450") || error.Contains("PssCaptureSnapshot");
+                if (permission)
+                {
+                    var choice = MessageBox.Show(this,
+                        "读取游戏进程被拒绝。\n\n常见原因：游戏以管理员权限运行，而本软件不是管理员。\n" +
+                        "请以管理员身份重新启动本软件后重试。\n\n是否现在以管理员身份重新启动？",
+                        "抓取被拒绝 · 需要管理员权限", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                    if (choice == MessageBoxResult.Yes) RestartAsAdministrator();
+                }
+                else if (resources)
+                {
+                    MessageBox.Show(this,
+                        "PSS 快照失败：系统资源或内存不足（错误 1450/1455）。\n\n" +
+                        "请关闭其他占用内存的程序，增大 Windows 虚拟内存/页面文件，或重启游戏/电脑后再试。\n\n" +
+                        "这不是权限问题，也不代表游戏文件损坏。",
+                        "抓取失败 · 系统资源不足", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+            catch { }
+            finally { _captureErrorBusy = false; }
+        }
+
         private async void Window_Loaded(object sender, RoutedEventArgs e)
         {
             UpdateGameStatus();
+            if (!IsAdministrator())
+            {
+                var choice = MessageBox.Show(this,
+                    "读取游戏进程需要管理员权限。当前不是管理员运行，抓取会失败。\n\n是否以管理员身份重新启动本软件？",
+                    "需要管理员权限", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                if (choice == MessageBoxResult.Yes)
+                {
+                    RestartAsAdministrator();
+                    return;
+                }
+            }
             var startTask = StartServiceAsync();
             ShowAnnouncement();
-            await startTask;
-        }
+            await startTask;        }
 
         private void ShowAnnouncement()
         {
@@ -175,11 +501,28 @@ namespace ResourceMapLauncher
             ShowAnnouncement();
         }
 
+        private void ToolboxButton_Click(object sender, RoutedEventArgs e) => OpenToolbox();
+
+        private void OpenToolbox()
+        {
+            if (_toolbox != null)
+            {
+                try { _toolbox.Activate(); } catch { }
+                return;
+            }
+            var win = new ToolboxWindow(_root, ShowAnnouncement, OpenHotkeySettings, OpenLogFile) { Owner = this };
+            _toolbox = win;
+            win.Closed += (_, __) => { _toolbox = null; };
+            win.Show();
+        }
+
         private void SourceButton_Click(object sender, RoutedEventArgs e) => OpenUrl(GithubUrl);
 
         private void DonateButton_Click(object sender, RoutedEventArgs e) => OpenUrl(AfdianUrl);
 
-        private void OpenLogButton_Click(object sender, RoutedEventArgs e)
+        private void OpenLogButton_Click(object sender, RoutedEventArgs e) => OpenLogFile();
+
+        private void OpenLogFile()
         {
             var path = Path.Combine(_root, "state", "launcher.log");
             try
@@ -306,6 +649,8 @@ namespace ResourceMapLauncher
             UpdateGameStatus();
             if (_busy) return;
             var healthy = await IsHealthyAsync();
+            if (healthy && _serviceState == ServiceState.Running)
+                await CheckCaptureErrorAsync();
             if (healthy && _serviceState != ServiceState.Running)
             {
                 if (_serviceState == ServiceState.Starting) return;
@@ -588,5 +933,31 @@ namespace ResourceMapLauncher
             }
             catch { }
         }
+    }
+}
+
+namespace ResourceMapLauncher
+{
+    [DataContract]
+    public class AutoStatusDto
+    {
+        [DataMember(Name = "ok")] public bool ok { get; set; }
+        [DataMember(Name = "on")] public bool on { get; set; }
+        [DataMember(Name = "interval")] public double interval { get; set; }
+        [DataMember(Name = "capturing")] public bool capturing { get; set; }
+        [DataMember(Name = "last_capture")] public double? last_capture { get; set; }
+    }
+}
+
+namespace ResourceMapLauncher
+{
+    [DataContract]
+    public class SnapshotStatusDto
+    {
+        [DataMember(Name = "ok")] public bool ok { get; set; }
+        [DataMember(Name = "last_error")] public string? last_error { get; set; }
+        [DataMember(Name = "last_error_kind")] public string? last_error_kind { get; set; }
+        [DataMember(Name = "last_capture")] public double? last_capture { get; set; }
+        [DataMember(Name = "capturing")] public bool capturing { get; set; }
     }
 }
