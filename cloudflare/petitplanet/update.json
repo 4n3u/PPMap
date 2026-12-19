@@ -5,10 +5,7 @@
     "生物筛选计数改为按鱼影组计算，同一鱼影组只算 1 个；",
     "鱼类纳入生物详情、筛选、图例与右下角未解锁/幻彩提示；",
     "图例支持显示/隐藏滑块，指南针下新增坐标锁定提示；",
-    "工具箱 AutoFish 仅保留入口，点击打开 GitHub 项目页；",
-    "不再内置或分发 AutoFish 源码与可执行文件；",
-    "1450/1455、权限、进程内存、worker 超时、PSS 释放等错误增加详细资源日志；",
-    "保持 PSS-only 一次性 worker，不引入直读、注入或桥接。"
+    "其他界面与稳定性优化。"
   ],
   "download_url": "https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/download/v1.0.4/PetitPlanet-Resource-Map-v1.0.4-windows-x64.zip",
   "lanzou_url": "https://wwapd.lanzn.com/ikdVf4k93x6b",
