@@ -221,6 +221,31 @@ class Collector:
                 print(f"[{iso_now()}] fishing rods={len(self.fishing_rods)} drag={len(self.fishing_drag)}", flush=True)
             except Exception as e:
                 print(f"[{iso_now()}] fishing scan failed: {e}", flush=True)
+            # Deep fish analysis (private bridge only): lcfish/lcFishMove
+            # components are the per-spawn fish behaviour objects.  Record the
+            # live object graph, FishCfg path/raw and position every frame.
+            self.fish_logic = []
+            self.fish_moves = []
+            self._last_fish_aux_scan = 0.0
+            self.bag_fish = []
+            self._last_bag_scan = 0.0
+            self.fish_entitydata = []
+            self._last_edata_scan = 0.0
+            try:
+                self._scan_fish_aux(force=True)
+                print(f"[{iso_now()}] fish logic={len(self.fish_logic)} moves={len(self.fish_moves)}", flush=True)
+            except Exception as e:
+                print(f"[{iso_now()}] fish logic scan failed: {e}", flush=True)
+            try:
+                self._scan_bag_fish(force=True)
+                print(f"[{iso_now()}] fish bag entries={len(self.bag_fish)}", flush=True)
+            except Exception as e:
+                print(f"[{iso_now()}] fish bag scan failed: {e}", flush=True)
+            try:
+                self._scan_fish_entitydata(force=True)
+                print(f"[{iso_now()}] fish entitydata={len(self.fish_entitydata)}", flush=True)
+            except Exception as e:
+                print(f"[{iso_now()}] fish entitydata scan failed: {e}", flush=True)
         self._refresh_players()
         self.resolve_proto_candidates()
 
@@ -295,6 +320,223 @@ class Collector:
                     except Exception:
                         pass
         return None
+
+    def _scan_fish_entitydata(self, force=False):
+        """Capture generic EntityData for fish entities too (no field skipped)."""
+        now = time.perf_counter()
+        if not force and now - self._last_edata_scan < 10.0:
+            return
+        self._last_edata_scan = now
+        if self.skip_aux:
+            return
+        try:
+            objs = self._find_objects(self.r.klass(35044), 3000)
+            rows = []
+            for p in objs:
+                try:
+                    cfg = self.snap.u32(p + 0x18c)
+                    if not (41000 <= cfg <= 41500):
+                        continue
+                    raw = self.snap.read(p, 0x258)
+                    rows.append({
+                        "addr": hex(p), "config_id": cfg,
+                        "guid": str(struct.unpack_from("<Q", raw, 0x208)[0]),
+                        "level": struct.unpack_from("<I", raw, 0x250)[0],
+                        "size_scale": struct.unpack_from("<d", raw, 0x1e8)[0],
+                        "is_fish_king": bool(raw[0x1ad]),
+                        "out_config_id": struct.unpack_from("<I", raw, 0x1fc)[0],
+                        "raw": raw.hex(),
+                    })
+                except Exception:
+                    pass
+            self.fish_entitydata = rows
+        except Exception as e:
+            print(f"[{iso_now()}] fish entitydata scan error: {e}", flush=True)
+
+    def _read_fish_entitydata(self):
+        out = {"entries": [], "scan_age_s": None}
+        if self.skip_aux:
+            return out
+        self._scan_fish_entitydata(force=False)
+        out["entries"] = list(self.fish_entitydata)
+        out["scan_age_s"] = round(time.perf_counter() - self._last_edata_scan, 2)
+        return out
+
+    def _scan_bag_fish(self, force=False):
+        """Scan Proto.Item objects for the player's fish inventory.
+
+        starLevel_ is at +0x138, conFigID_ at +0xe0, count_ at +0x12c,
+        gUID_ at +0x148.  Only fish configs 41000-41500 are kept.
+        """
+        now = time.perf_counter()
+        if not force and now - self._last_bag_scan < 5.0:
+            return
+        self._last_bag_scan = now
+        if self.skip_aux:
+            return
+        try:
+            objs = self._find_objects(self.r.klass(37039), 3000)
+            seen = {}
+            for p in objs:
+                try:
+                    cfg = self.snap.u32(p + 0xe0)
+                    if not (41000 <= cfg <= 41500):
+                        continue
+                    star = self.snap.u32(p + 0x138)
+                    count = self.snap.u32(p + 0x12c)
+                    guid = self.snap.u64(p + 0x148)
+                    key = (guid, cfg, star, count)
+                    if key in seen:
+                        continue
+                    seen[key] = {"guid": str(guid), "config_id": cfg,
+                                 "star": star, "count": count}
+                except Exception:
+                    pass
+            self.bag_fish = sorted(seen.values(), key=lambda x: (x["config_id"], x["star"], x["guid"]))
+        except Exception as e:
+            print(f"[{iso_now()}] bag fish scan error: {e}", flush=True)
+
+    def _read_bag_fish(self):
+        out = {"entries": [], "scan_age_s": None}
+        if self.skip_aux:
+            return out
+        try:
+            self._scan_bag_fish(force=False)
+            out["entries"] = list(self.bag_fish)
+            out["scan_age_s"] = round(time.perf_counter() - self._last_bag_scan, 2)
+        except Exception:
+            pass
+        return out
+
+    def _read_cstr(self, p, limit=160):
+        """Read an IL2CPP System.String (length at +0x10, UTF-16 at +0x14)."""
+        try:
+            if not p:
+                return None
+            n = self.snap.u32(p + 0x10)
+            if n <= 0 or n > limit:
+                return None
+            return self.snap.read(p + 0x14, n * 2).decode("utf-16le", "replace")
+        except Exception:
+            return None
+
+    def _scan_fish_aux(self, force=False):
+        now = time.perf_counter()
+        if not force and now - self._last_fish_aux_scan < 10.0:
+            return
+        self._last_fish_aux_scan = now
+        try:
+            self.fish_logic = self._find_objects(self.r.klass(1466), 64)
+            self.fish_moves = self._find_objects(self.r.klass(22648), 64)
+        except Exception as e:
+            print(f"[{iso_now()}] fish aux scan failed: {e}", flush=True)
+
+    def _read_fish_aux(self):
+        out = {"logic": [], "moves": [], "scan_age_s": None}
+        if self.skip_aux:
+            return out
+        try:
+            self._scan_fish_aux(force=False)
+            out["scan_age_s"] = round(time.perf_counter() - self._last_fish_aux_scan, 2)
+            moves_by_lf = {}
+            for m in self.fish_moves:
+                try:
+                    lf = self.snap.u64(m + 0x60)
+                    if lf:
+                        moves_by_lf[lf] = m
+                except Exception:
+                    pass
+            for m in self.fish_moves:
+                try:
+                    raw = self.snap.read(m, 0xa0)
+                    pos = list(struct.unpack_from("<3f", raw, 0x90))
+                    lf = struct.unpack_from("<Q", raw, 0x60)[0]
+                    out["moves"].append({
+                        "addr": hex(m),
+                        "lcfish": hex(lf) if lf else None,
+                        "pos": [round(v, 4) for v in pos],
+                        "raw": raw.hex(),
+                    })
+                except Exception:
+                    pass
+            for lf in self.fish_logic:
+                try:
+                    raw = self.snap.read(lf, 0xb0)
+                    fast = struct.unpack_from("<Q", raw, 0x20)[0]
+                    hr = struct.unpack_from("<Q", raw, 0x88)[0]
+                    fishcfg = 0
+                    path = None
+                    hr_raw = None
+                    if hr:
+                        hr_raw = self.snap.read(hr, 0x20).hex()
+                        fishcfg = self.snap.u64(hr + 0x10)
+                        path = self._read_cstr(self.snap.u64(hr + 0x18))
+                    fast_raw = None
+                    fast_cfg = None
+                    if fast:
+                        fast_raw = self.snap.read(fast, 0x28).hex()
+                        fast_cfg = self.snap.u32(fast + 0x20)
+                    cfg_raw = None
+                    if fishcfg:
+                        try:
+                            cfg_raw = self.snap.read(fishcfg, 0x208).hex()
+                        except Exception:
+                            pass
+                    move = moves_by_lf.get(lf)
+                    pos = None
+                    if move:
+                        try:
+                            pos = list(struct.unpack("<3f", self.snap.read(move + 0x90, 12)))
+                            pos = [round(v, 4) for v in pos]
+                        except Exception:
+                            pass
+                    views = []
+                    try:
+                        lst = struct.unpack_from("<Q", raw, 0x68)[0]
+                        if lst:
+                            cnt = self.snap.u32(lst + 0x18)
+                            items = self.snap.u64(lst + 0x10)
+                            if items and 0 < cnt <= 16:
+                                arr = self.snap.read(items, 0x20 + 8 * cnt)
+                                for k in range(cnt):
+                                    vp = struct.unpack_from("<Q", arr, 0x20 + 8 * k)[0]
+                                    if not vp:
+                                        continue
+                                    vraw = self.snap.read(vp, 0x100)
+                                    views.append({
+                                        "addr": hex(vp),
+                                        "fish_id": struct.unpack_from("<I", vraw, 0xd8)[0],
+                                        "index": struct.unpack_from("<i", vraw, 0xec)[0],
+                                        "x0xb8": hex(struct.unpack_from("<Q", vraw, 0xb8)[0]),
+                                        "x0xf0_float": struct.unpack_from("<f", vraw, 0xf0)[0],
+                                        "x0xf8": struct.unpack_from("<I", vraw, 0xf8)[0],
+                                        "raw": vraw.hex(),
+                                    })
+                    except Exception:
+                        pass
+                    out["logic"].append({
+                        "addr": hex(lf),
+                        "x30": hex(struct.unpack_from("<Q", raw, 0x30)[0]),
+                        "x38": hex(struct.unpack_from("<Q", raw, 0x38)[0]),
+                        "fast_cfg": fast_cfg,
+                        "fast_raw": fast_raw,
+                        "path": path,
+                        "hr_raw": hr_raw,
+                        "fishcfg": hex(fishcfg) if fishcfg else None,
+                        "fishcfg_raw": cfg_raw,
+                        "move": hex(move) if move else None,
+                        "pos": pos,
+                        "views": views,
+                        "q60_raw": self.snap.read(struct.unpack_from("<Q", raw, 0x60)[0], 0x40).hex() if struct.unpack_from("<Q", raw, 0x60)[0] else None,
+                        "q58_raw": self.snap.read(struct.unpack_from("<Q", raw, 0x58)[0], 0x20).hex() if struct.unpack_from("<Q", raw, 0x58)[0] else None,
+                        "q80_raw": self.snap.read(struct.unpack_from("<Q", raw, 0x80)[0], 0x90).hex() if struct.unpack_from("<Q", raw, 0x80)[0] else None,
+                        "raw": raw.hex(),
+                    })
+                except Exception:
+                    pass
+        except Exception:
+            pass
+        return out
 
     def _read_fishing(self):
         """Read the fishing rod's FishingState and the drag task's line color."""
@@ -415,6 +657,18 @@ class Collector:
                 out["land_pos"] = list(struct.unpack('<3f', self.snap.read(d + 0x170, 12)))
                 out["fish_pos"] = list(struct.unpack('<3f', self.snap.read(d + 0x140, 12)))
                 out["drag_fish_guid"] = str(self.snap.u64(d + 0xf0))
+                out["drag_task_addr"] = hex(d)
+                try:
+                    out["drag_task_raw"] = self.snap.read(d, 0x120).hex()
+                except Exception:
+                    pass
+                try:
+                    cfg_ptr = self.snap.u64(d + 0x68)
+                    out["drag_fish_cfg_addr"] = hex(cfg_ptr) if cfg_ptr else ""
+                    if cfg_ptr:
+                        out["drag_fish_cfg_raw"] = self.snap.read(cfg_ptr, 0x208).hex()
+                except Exception as ce:
+                    out["drag_fish_cfg_error"] = str(ce)
                 fs = self.snap.u64(d + 0xa0)
                 if fs:
                     out["fish_state"] = {
@@ -1111,6 +1365,9 @@ class Collector:
         if not self.skip_aux:
             state["camera"] = self._read_camera()
             state["fishing"] = self._read_fishing()
+        state["fish_aux"] = self._read_fish_aux()
+        state["bag_fish"] = self._read_bag_fish()
+        state["fish_entitydata"] = self._read_fish_entitydata()
         return self._redact_state(state) if self.privacy else state
 
     def _redact_state(self, state):

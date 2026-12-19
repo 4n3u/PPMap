@@ -103,6 +103,12 @@
     .legend-reset { margin-left:auto; border:1px solid #e6d4af; background:#fff7e4; color:#6b5338; border-radius:999px; padding:3px 10px; font:600 12px/1.25 "Microsoft YaHei UI","Trebuchet MS",sans-serif; cursor:pointer; white-space:nowrap; }
     .legend-reset:hover { background:#f5e8c9; border-color:#d8c08e; }
     .legend-reset:active { transform:translateY(1px); }
+.legend-switch { margin-left:auto; position:relative; display:inline-flex; width:40px; height:22px; flex:0 0 40px; cursor:pointer; }
+.legend-switch input { position:absolute; opacity:0; width:0; height:0; }
+.legend-slider { position:absolute; inset:0; border-radius:999px; background:#cfc8b8; border:1px solid #b9ae96; box-shadow:inset 0 1px 2px rgba(60,45,15,.18); transition:background .15s,border-color .15s; }
+.legend-slider::after { content:""; position:absolute; width:16px; height:16px; top:2px; left:2px; border-radius:50%; background:#fffaf0; box-shadow:0 1px 3px rgba(40,30,10,.32); transition:transform .15s; }
+.legend-switch input:checked + .legend-slider { background:#6f9550; border-color:#5b7c40; }
+.legend-switch input:checked + .legend-slider::after { transform:translateX(18px); }
     .h-ico { display:block; width:27px; height:27px; flex:0 0 27px; color:#6f9550; }
     .legend { display:grid; grid-template-columns:1fr 1fr; gap:2px 6px; }
     .legend button { display:flex; align-items:center; gap:6px; width:100%; border:0; background:transparent; color:var(--text); padding:4px 3px; border-radius:9px; cursor:pointer; text-align:left; font-size:13px; }
@@ -188,13 +194,14 @@
 .map-compass.locked { filter:drop-shadow(0 0 8px rgba(173,96,35,.55)); }
 .map-compass [data-dir] { cursor:pointer; }
 .map-compass circle.compass-hit { fill:transparent; pointer-events:all; }
+.compass-hint { position:fixed; top:190px; left:64px; transform:translateX(-50%); z-index:23; pointer-events:none; white-space:nowrap; padding:2px 8px; border-radius:999px; border:1px solid rgba(214,185,138,.55); background:rgba(255,249,235,.82); color:#755e3d; font:600 10px/1.45 "Microsoft YaHei UI","Trebuchet MS",sans-serif; letter-spacing:.2px; box-shadow:0 3px 8px rgba(70,50,20,.12); text-shadow:0 1px 0 rgba(255,255,255,.65); }
 .view-unlock { position:fixed; left:118px; top:94px; z-index:26; width:43px; height:28px; border-radius:999px;
   border:1px solid #d8b57e; background:rgba(255,250,238,.97); color:#6b4a27; font:700 11px/1 "Microsoft YaHei UI",sans-serif;
   cursor:pointer; box-shadow:0 4px 10px rgba(70,48,20,.16); }
 .view-unlock:hover { background:#fff; }
 .map-tools button:disabled { opacity:.38; cursor:not-allowed; }
-    @media (max-width:1100px) { .notice-panel { right:10px; width:280px; } .map-compass { left:12px; top:84px; width:86px; height:86px; } }
-    @media (max-width:760px) { .notice-panel { right:10px; bottom:10px; width:min(300px,calc(100vw - 20px)); } .map-compass { left:10px; top:74px; width:78px; height:78px; } }
+    @media (max-width:1100px) { .notice-panel { right:10px; width:280px; } .map-compass { left:12px; top:84px; width:86px; height:86px; } .compass-hint { left:55px; top:174px; } }
+    @media (max-width:760px) { .notice-panel { right:10px; bottom:10px; width:min(300px,calc(100vw - 20px)); } .map-compass { left:10px; top:74px; width:78px; height:78px; } .compass-hint { left:49px; top:154px; font-size:9px; } }
     .ent { cursor:pointer; }
     @media (max-width:1100px) { .head { padding:10px 12px 14px; } h1 { font-size:23px; } .brand-ico { width:42px; height:38px; } .map-who { top:72px; } aside { width:280px; top:72px; right:10px; bottom:86px; } .bottom-bar { left:10px; right:318px; } .bottom-bar .map-hint { display:none; } }
     @media (max-width:760px) { aside { display:none; } .bottom-bar { right:320px; } .map-who { display:none; } }
@@ -393,7 +400,7 @@
       <div class="brand">
         <svg class="brand-ico" viewBox="0 0 64 58" aria-hidden="true"><use href="#ui-brand"/></svg>
         <div>
-          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.3</span></h1>
+          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.4</span></h1>
           <p class="sub" id="subtitle">北京时间 — | — 个有效实体</p>
         </div>
       </div>
@@ -435,7 +442,7 @@
           <div id="bioHint" class="bio-hint"></div>
         </section>
         <section class="card">
-          <h2><svg class="h-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ui-legend"/></svg>图例 <small>点击筛选显示</small><button type="button" id="legendReset" class="legend-reset" title="将所有取消选中的类型重新选中">重置</button></h2>
+          <h2><svg class="h-ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#ui-legend"/></svg>图例 <small>点击筛选显示</small><label class="legend-switch" title="全部显示 / 全部隐藏图例类别"><input type="checkbox" id="legendAllToggle" checked aria-label="全部显示或全部隐藏图例类别"><span class="legend-slider"></span></label></h2>
           <div id="legend" class="legend"></div>
         </section>
         <section class="card">
@@ -459,6 +466,7 @@
       </aside>
 
       <div id="mapCompass" class="map-compass" title="地图朝向 · 点击方位锁定视角" role="group" aria-label="地图方向，点击方位锁定视角"></div>
+      <div id="compassHint" class="compass-hint">点击指南针内坐标锁定视角</div>
       <button type="button" id="viewUnlock" class="view-unlock" title="解除视角锁定" hidden>解锁</button>
       <div id="noticePanel" class="notice-panel" hidden>
         <button type="button" id="noticeToggle" class="notice-toggle">全部折叠</button>
@@ -489,7 +497,7 @@
         <div>
           <div class="announce-kicker">使用前请阅读</div>
           <h2 id="announceTitle">星布谷地 · 资源地图</h2>
-          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.3</span><span>本地快照版</span></div>
+          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.4</span><span>本地快照版</span></div>
         </div>
       </div>
       <div class="announce-body">
@@ -523,10 +531,10 @@
 
   <script src="/map-assets/vendor/three.min.js"></script>
   <script>
-const APP_VERSION="v1.0.3";
+const APP_VERSION="v1.0.4";
 const GITHUB_URL="https://github.com/WeskNissenFOX/petitplanet-resource-map";
 const KIND_ICON = { tree:"ic-tree", bush:"ic-bush", grass:"ic-grass", flower:"ic-flower", crop:"ic-crop", mushroom:"ic-mushroom", seaplant:"ic-seaplant", coral:"ic-seaplant", duckweed:"ic-duckweed", reef:"ic-reef", reefhole:"ic-reef-hole", shell:"ic-shell", mineral:"ic-ore", item:"ic-item", collectible:"ic-collectible", facility:"ic-gameplay", snowball:"ic-snowball", snowman:"ic-snowman", soilpile:"ic-soilpile", fish:"ic-fish", insect:"ic-insect", beach:"ic-beach", creature:"ic-creature", building:"ic-building", furniture:"ic-furniture", chest:"ic-chest", signpost:"ic-signpost", gameplay:"ic-gameplay", boat:"ic-boat", npc:"ic-npc", otherplayer:"ic-player", scene:"ic-scene", mesh:"ic-mesh", other:"ic-other", unknown:"ic-other", player:"ic-player" };
-const KIND_LABEL = { tree:"树木", bush:"灌木", grass:"草丛", flower:"花卉", crop:"农作物", mushroom:"菌类", seaplant:"海生植物", coral:"海底珊瑚", duckweed:"浮水植物", reef:"大礁石", reefhole:"礁石洞", shell:"贝壳", mineral:"矿物", item:"物品", collectible:"收集物", facility:"设施", fish:"鱼影", insect:"昆虫", beach:"海滩生物", creature:"其他生物", building:"建筑", furniture:"家具", chest:"箱子", gameplay:"玩法设施", boat:"船只", npc:"NPC/角色", otherplayer:"其他玩家", scene:"场景", mesh:"模型", other:"其他", unknown:"未知", player:"玩家" };
+const KIND_LABEL = { tree:"树木", bush:"灌木", grass:"草丛", flower:"花卉", crop:"农作物", mushroom:"菌类", seaplant:"海生植物", coral:"海底珊瑚", duckweed:"浮水植物", reef:"大礁石", reefhole:"礁石洞", shell:"贝壳", mineral:"矿物", item:"物品", collectible:"收集物", facility:"设施", fish:"鱼类", insect:"昆虫", beach:"海滩生物", creature:"其他生物", building:"建筑", furniture:"家具", chest:"箱子", gameplay:"玩法设施", boat:"船只", npc:"NPC/角色", otherplayer:"其他玩家", scene:"场景", mesh:"模型", other:"其他", unknown:"未知", player:"玩家" };
 const KIND_COLOR = { tree:"#3f8f57", bush:"#5a9f4a", grass:"#68a955", flower:"#e85fa0", crop:"#b7a23c", mushroom:"#b0714a", seaplant:"#3a9d8f", coral:"#c77f8f", duckweed:"#6fb56c", reef:"#b48a6a", reefhole:"#46505b", shell:"#e8a6c0", mineral:"#7a7f8c", item:"#6c8fb5", collectible:"#d7a64a", facility:"#e0a63a", fish:"#2f7fd0", insect:"#7a5a2e", beach:"#d9792e", creature:"#9b8a2f", building:"#d9a85c", furniture:"#b07a4a", chest:"#b07a4a", gameplay:"#e0a63a", boat:"#4f86a6", npc:"#e08a3a", otherplayer:"#2f6fd6", scene:"#7f8fa6", mesh:"#7f8fa6", other:"#8a94a0", unknown:"#9aa3ad", player:"#d92b3a" };
 const SIZES = { tree:5.4, bush:4.0, grass:3.0, flower:3.5, crop:3.5, mushroom:3.5, seaplant:3.9, coral:3.0, duckweed:3.0, reef:4.2, reefhole:2.2, shell:3.3, mineral:4.8, item:3.5, collectible:3.6, facility:4.6, snowman:4.6, fish:4.2, insect:3.3, beach:3.9, creature:3.6, building:8.0, furniture:4.2, signpost:4.4, gameplay:4.6, boat:6.0, npc:4.4, otherplayer:6.2, scene:3.4, mesh:3.0, other:2.4, unknown:2.4, player:6.2 };
 // Height layers 1..9 (absolute levels 0..8) get progressively deeper greens.
@@ -655,7 +663,7 @@ const FLOWER_RULES = [["奶黄","#f4dc7a"],["奶桃","#f6b8c8"],["奶白","#f0ea
 // (island_bounds), so visiting another player's map re-fits the camera.
 const DEFAULT_ISLAND = { x0:329, x1:514, y0:132, y1:259, cx:421.5, cy:195.5 };
 const DEG = Math.PI / 180;
-const state = { data:null, meta:null, names:{}, namesByConfig:{}, officialNamesByConfig:{}, officialNamesByStem:{}, playerDirectory:{}, iconManifest:{by_config:{},by_stem:{}}, starMap:{}, qualityByName:{}, qualityByConfig:{}, bioTypes:new Set(["insect","fish","coast"]), bioStar:"all", bioQuality:"all", bioUncollectedOnly:false, enabled:new Set(), knownKinds:new Set(), initialized:false, selected:null, extent:"main", labels:true, lastFrame:-1, lastOk:0, byGuid:new Map(), contained:new Set(), containerContents:new Map(), terrainReady:false, maxHeight:0, terrainId:null, reefGroups:[], reefGroupByGuid:new Map(), hits:[], hoverGuid:null, pointer:{x:0,y:0,inside:false}, noticesCollapsed:false };
+const state = { data:null, meta:null, names:{}, namesByConfig:{}, officialNamesByConfig:{}, officialNamesByStem:{}, playerDirectory:{}, iconManifest:{by_config:{},by_stem:{}}, starMap:{}, qualityByName:{}, qualityByConfig:{}, bioTypes:new Set(["insect","fish","coast"]), bioStar:"all", bioQuality:"all", bioUncollectedOnly:false, enabled:new Set(), legendAllVisible:true, knownKinds:new Set(), initialized:false, selected:null, extent:"main", labels:true, lastFrame:-1, lastOk:0, byGuid:new Map(), contained:new Set(), containerContents:new Map(), terrainReady:false, maxHeight:0, terrainId:null, reefGroups:[], reefGroupByGuid:new Map(), fishGroups:[], fishInfoByGuid:new Map(), hits:[], hoverGuid:null, pointer:{x:0,y:0,inside:false}, noticesCollapsed:false };
 state.monitoring=false;
 const cam = { tx:DEFAULT_ISLAND.cx, tz:DEFAULT_ISLAND.cy, yaw:32*DEG, pitch:58*DEG, zoom:4.2, panX:0, panY:0, dist:340, ortho:false };
 // View lock: click a compass cardinal to freeze yaw, while zoom and pitch
@@ -1761,7 +1769,29 @@ function isStationHelper(e){
     cfg==="150363" || a.includes("1502bigua_shiheyigongjujia") ||
     cfg==="20025" || a.includes("xiaofenbobodanhao");
 }
+// A small fish shadow is a school: 5-6 small-shadow entity instances at the
+// same grid represent ONE shadow. The renderer already merges them with this
+// key; counts/filters must use the same identity.
+function fishShadowClassOf(e){
+  const a=String(e&&e.asset_path||"").toLowerCase();
+  return (a.includes("bigshadow")||a.includes("_big"))?"big":(a.includes("mediumshadow")?"medium":(a.includes("smallshadow")?"small":"medium"));
+}
+function fishShadowGroupKey(e){
+  if(!e || !e.grid_xy) return "";
+  return fishShadowClassOf(e)+"|"+Number(e.grid_xy[0]).toFixed(2)+"|"+Number(e.grid_xy[1]).toFixed(2);
+}
+function fishShadowCounts(entities){
+  let entityCount=0; const keys=new Set();
+  for(const e of (entities||[])){
+    if(kindOf(e)!=="fish") continue;
+    entityCount++;
+    const key=fishShadowGroupKey(e);
+    keys.add(key || ("guid:"+(e.guid??entityCount)));
+  }
+  return {entityCount, groupCount:keys.size};
+}
 function kindCountsFrom(data){
+  const fishSeen=new Set();
   const counts={};
   let reefHoles=0;
   const contained=computeContained(data.entities||[]).set;
@@ -1772,6 +1802,11 @@ function kindCountsFrom(data){
     const k=kindOf(e);
     if(DECORATION_KINDS.has(k) || IGNORED_KINDS.has(k)) continue;
     if(k==="reef"){ reefHoles++; continue; }
+    if(k==="fish"){
+      const fk=fishShadowGroupKey(e);
+      if(fk && fishSeen.has(fk)) continue;
+      if(fk) fishSeen.add(fk);
+    }
     counts[k]=(counts[k]||0)+1;
   }
   if(reefHoles){
@@ -2771,6 +2806,8 @@ function relatedFish(e){
 }
 function bioQuality(e){
   if(!e) return "";
+  const fishInfo=state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid);
+  if(fishInfo && fishInfo.fish_config) return fishQuality(fishInfo);
   if(/shadow/i.test(e.asset_path||"")) return "";
   // A rainbow/colour variant is its own per-entity field (EntityData.colorId_),
   // NOT inferred from the player's codex maxStars.
@@ -2807,17 +2844,24 @@ function bioUncollected(e){
   if(!e) return false;
   if(state.contained && state.contained.has(e.guid)) return false;
   if(e.virtual && e.virtual_uncollected!=null) return !!e.virtual_uncollected;
-  // Only collectible insects and beach creatures have codex entries here.
-  // Fish shadows, shells and coral are not highlighted/counted.
+  // Insects/beach have their own config; fish use the logical species config.
   const k=kindOf(e);
-  if(k!=="insect" && k!=="beach") return false;
   const m=state.starMap||{};
   if(!Object.keys(m).length) return false;
-  const cfg=String(e.config_id??"");
+  let cfg=String(e.config_id??"");
+  if(k==="fish"){
+    const fi=state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid);
+    if(!fi || !fi.fish_config) return false;
+    cfg=String(fi.fish_config);
+  } else if(k!=="insect" && k!=="beach"){
+    return false;
+  }
   return !(Number(m[cfg]) > 0);
 }
 function starCount(e){
   if(!e) return 0;
+  const fishInfo=state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid);
+  if(fishInfo && fishInfo.star!=null) return Math.max(1, Math.min(4, Math.round(Number(fishInfo.star)||1)));
   if(e.virtual && e.virtual_stars!=null) return Math.max(1, Math.min(4, Math.round(Number(e.virtual_stars)||1)));
   // Individual creature star is encoded in EntityData.sizeScale_ (also
   // exposed by the game as the model size): 1.0 => 1 star, 50 => 2 stars,
@@ -2851,25 +2895,54 @@ function bioPass(e){
     // Rainbow is its own star category, not white/purple/gold. Fish shadows
     // carry no quality, matching the previous UI's fish exemption.
     if(rainbow) return false;
-    if(kindOf(e)!=="fish" && bioQuality(e)!==state.bioQuality) return false;
+    if(bioQuality(e)!==state.bioQuality) return false;
   }
   return true;
 }
-function drawStarPip(g,cx,cy,r,fill="#fff8e0",stroke="#5b4a2a"){
+function drawStarPip(g,cx,cy,r){
+  // Five-point gold star with a soft gradient, dark outline and specular dot.
+  g.save();
   g.beginPath();
-  for(let i=0;i<8;i++){
-    const a=-Math.PI/2+i*Math.PI/4, rr=i%2?r*.42:r;
+  for(let i=0;i<10;i++){
+    const a=-Math.PI/2+i*Math.PI/5, rr=i%2?r*.43:r;
     const px=cx+Math.cos(a)*rr, py=cy+Math.sin(a)*rr;
     if(i===0) g.moveTo(px,py); else g.lineTo(px,py);
   }
-  g.closePath(); g.fillStyle=fill; g.fill();
-  if(stroke){ g.strokeStyle=stroke; g.lineWidth=Math.max(1,r*.18); g.stroke(); }
+  g.closePath();
+  const grad=g.createLinearGradient(cx,cy-r,cx,cy+r);
+  grad.addColorStop(0,"#fff3b0"); grad.addColorStop(.38,"#ffd95e");
+  grad.addColorStop(.72,"#ffb52e"); grad.addColorStop(1,"#e88a1a");
+  g.shadowColor="rgba(35,22,0,.55)"; g.shadowBlur=r*.9; g.shadowOffsetY=r*.22;
+  g.fillStyle=grad; g.fill();
+  g.restore();
+  g.save();
+  g.lineWidth=Math.max(1.1,r*.2); g.lineJoin="round";
+  g.strokeStyle="rgba(74,45,6,.95)"; g.stroke();
+  g.beginPath(); g.arc(cx-r*.18,cy-r*.24,r*.19,0,Math.PI*2);
+  g.fillStyle="rgba(255,255,235,.9)"; g.fill();
+  g.restore();
 }
-function drawStars(g,cx,cy,r,count){
-  const n=Math.max(1,Math.min(4,count||1));
+function drawStarArc(g,cx,cy,r,count,radius){
+  // Stars sit on a small arc above the icon; a tiny inward-facing arc sits
+  // just below the stars, concentric with the icon centre.
+  const n=Math.max(1,Math.min(4,Math.round(Number(count)||0)));
+  const R=radius || r*2.4;
+  const spread=n===1?0:Math.min(.54,.23*n);
+  // inward arc first (behind stars)
+  const span=Math.max(.28,Math.min(.9,.25*n+.12));
+  const arcR=Math.max(r*1.15,R-r*1.55);
+  g.save();
+  g.beginPath();
+  g.arc(cx,cy,arcR,-Math.PI/2-span,-Math.PI/2+span);
+  g.lineCap="round";
+  g.shadowColor="rgba(35,22,0,.38)"; g.shadowBlur=r*.7; g.shadowOffsetY=r*.15;
+  g.lineWidth=Math.max(1.5,r*.36); g.strokeStyle="rgba(74,45,6,.9)"; g.stroke();
+  g.shadowColor="transparent"; g.shadowBlur=0; g.shadowOffsetY=0;
+  g.lineWidth=Math.max(.8,r*.16); g.strokeStyle="rgba(255,231,145,.95)"; g.stroke();
+  g.restore();
   for(let i=0;i<n;i++){
-    const px=cx+i*r*1.05, py=cy-i*r*.18;
-    drawStarPip(g,px,py,r*.62);
+    const a=-Math.PI/2+(n===1?0:(i-(n-1)/2)*spread);
+    drawStarPip(g,cx+Math.cos(a)*R,cy+Math.sin(a)*R,r);
   }
 }
 // Transparent icon + quality-colored glowing outline, baked into one cached
@@ -2910,8 +2983,7 @@ function bioSpriteFor(img, href, quality, uncollected=false){
     const rc=document.createElement("canvas");
     rc.width=w+BIO_SPRITE_PAD*2; rc.height=h+BIO_SPRITE_PAD*2;
     const rg=rc.getContext("2d"), rix=BIO_SPRITE_PAD, riy=BIO_SPRITE_PAD;
-    const redSil=uncollected?makeSil("#ff4a2c"):null;
-    if(redSil){ rg.save(); rg.shadowColor="#ff4a2c"; rg.shadowBlur=blur*.9; rg.drawImage(redSil,rix,riy); rg.restore(); }
+    // Rainbow is the highest-priority outline; uncollected/quality are ignored.
     rg.save(); rg.shadowColor="#ffffff"; rg.shadowBlur=blur*.65;
     rg.drawImage(pales,rix,riy); rg.restore();
     // Colored light lobes radiating around the silhouette.
@@ -2922,9 +2994,7 @@ function bioSpriteFor(img, href, quality, uncollected=false){
       rg.drawImage(sil,rix+Math.cos(a)*rim*.82,riy+Math.sin(a)*rim*.82);
       rg.restore();
     });
-    // Red codex warning ring outside the rainbow, then pale contrast rim
-    // and six concentric colored rims (outer first).
-    if(redSil) for(const [dx,dy] of offs(rim*2.55)) rg.drawImage(redSil,rix+dx,riy+dy);
+    // Pale contrast rim and six concentric colored rims (outer first).
     for(const [dx,dy] of offs(rim*2.15)) rg.drawImage(pales,rix+dx,riy+dy);
     for(let i=colors.length-1;i>=0;i--){
       const sil=makeSil(colors[i]), rr=rim*(.52+i*.32);
@@ -2968,6 +3038,7 @@ function drawIconItem(it, order){
   const realImg=iconImageFor(e);
   const img=realImg || fallbackIconFor(iconKindFor(e,kind),color);
   const bio=BIO_KINDS.has(kind);
+  let iconH=size;
   // Fish (shadows/actual) are intentionally not processed yet.
   const quality=(bio && kind!=="fish")?bioQuality(e):"";
   const href=bio?iconHrefFor(e):"";
@@ -2977,6 +3048,7 @@ function drawIconItem(it, order){
     // (shrimp) or tall (lobster) and must not be squashed into a square.
     const iw=img.naturalWidth||img.width||1, ih=img.naturalHeight||img.height||1;
     const k=Math.min(size/iw, size/ih), dw=iw*k, dh=ih*k;
+    iconH=dh;
     if(bio && href && realImg && iw>1 && ih>1){
       // Transparent icon + quality glow/outline; no solid background.
       // Only cache a really-loaded bitmap; caching the pre-load fallback would
@@ -2988,6 +3060,13 @@ function drawIconItem(it, order){
       ectx.drawImage(img,x-dw/2,y-dh/2,dw,dh);
     }
     hitShape={img, x:x-dw/2, y:y-dh/2, w:dw, h:dh};
+  }
+  if(bio){
+    const sc=starCount(e);
+    if(sc>0){
+      const sr=clamp(size*0.12,5.0,7.4);
+      drawStarArc(ectx,x,y,sr,sc,iconH/2+sr*1.35);
+    }
   }
   const hw=size/2+1;
   addHit(e.guid, x-hw, y-hw, x+hw, y+hw, order, hitShape);
@@ -3055,7 +3134,93 @@ function drawFishShape(x,y,s,rot,bulk=1,quality=""){
   }
   g.restore();
 }
+const fishOutlineCache=new Map();
+function fishOutlineFor(img,color){
+  const w=img.naturalWidth||1, h=img.naturalHeight||1;
+  const key=(img.src||"")+"|"+color+"|"+w+"x"+h;
+  let c=fishOutlineCache.get(key);
+  if(c) return c;
+  c=document.createElement("canvas"); c.width=w; c.height=h;
+  const g=c.getContext("2d");
+  g.drawImage(img,0,0,w,h);
+  g.globalCompositeOperation="source-in";
+  g.fillStyle=color; g.fillRect(0,0,w,h);
+  fishOutlineCache.set(key,c);
+  return c;
+}
+function fishGroupInfoFor(cls,gx,gy){
+  const want=cls==="small"?1:(cls==="medium"?2:3);
+  for(const fg of (state.fishGroups||[])){
+    if(Number(fg.shadow_config)!==want) continue;
+    const g=fg.shadow_grid||[];
+    if(g.length>=2 && Math.abs(Number(g[0])-gx)<0.15 && Math.abs(Number(g[1])-gy)<0.15) return fg;
+  }
+  return null;
+}
+function fishDisplayName(fg){
+  const cfg=String(fg&&fg.fish_config||"");
+  return (state.namesByConfig&&state.namesByConfig[cfg]) || (state.officialNamesByConfig&&state.officialNamesByConfig[cfg]) || (cfg?("鱼种 "+cfg):"未知鱼");
+}
+function fishDisplayIcon(fg){
+  if(!fg || !fg.fish_config) return "";
+  return iconHrefFor({config_id:fg.fish_config, asset_path:""});
+}
+function fishQuality(fg){
+  if(!fg || !fg.fish_config) return "white";
+  if(fg.rainbow || Number(fg.color_id||0)>0) return "rainbow";
+  const cfg=String(fg.fish_config);
+  let q=(state.qualityByConfig && state.qualityByConfig[cfg]) || "";
+  if(!q && state.qualityByName) q=state.qualityByName[fishDisplayName(fg)] || "";
+  if(!q && fg.is_fish_king) q="gold";
+  return q || "white";
+}
 function drawFishGroup(it,order){
+  const finfo=it.fishInfo;
+  if(finfo && finfo.fish_config){
+    const fe={config_id:finfo.fish_config, asset_path:""};
+    const img=iconImageFor(fe);
+    if(img){
+      // Preserve the native fish icon aspect ratio (64x34 etc.) and make the
+      // marker large enough to read on the isometric map.
+      const h=clamp(26.0+cam.zoom*1.05*it.persp,34.0,54.0)*0.90;
+      const ar=(img.naturalWidth||1)/(img.naturalHeight||1);
+      const w=Math.min(76, h*ar);
+      const q=(finfo.rainbow || Number(finfo.color_id||0)>0) ? "rainbow" : fishQuality(finfo);
+      const unc=bioUncollected(it.e);
+      ectx.beginPath(); ectx.ellipse(it.x,it.y+h*.36,w*.42,h*.13,0,0,Math.PI*2);
+      ectx.fillStyle="rgba(6,28,40,.20)"; ectx.fill();
+      // Fish-silhouette quality outline (not a rectangular box).
+      const qc=bioGlowColor(q);
+      const d=Math.max(2.0,h*0.065);
+      const offs=[[-d,0],[d,0],[0,-d],[0,d],[-d,-d],[d,-d],[-d,d],[d,d]];
+      if(q==="rainbow"){
+        const cols=["#ff3d8d","#ff9a3d","#ffe45c","#4fe3ff","#7f63ff","#55f29b"];
+        [1.0,1.9].forEach((mul,ring)=>{
+          offs.forEach(([ox,oy],i)=>{
+            const sil=fishOutlineFor(img,cols[(i+ring*2)%cols.length]);
+            ectx.drawImage(sil,it.x-w/2+ox*mul,it.y-h/2+oy*mul,w,h);
+          });
+        });
+      } else if(unc){
+        // Uncollected warning overrides quality, but not rainbow.
+        const sil=fishOutlineFor(img,"#ff4a2c");
+        for(const [ox,oy] of offs) ectx.drawImage(sil,it.x-w/2+ox,it.y-h/2+oy,w,h);
+        for(const [ox,oy] of offs) ectx.drawImage(sil,it.x-w/2+ox*1.85,it.y-h/2+oy*1.85,w,h);
+      } else {
+        const sil=fishOutlineFor(img,qc);
+        for(const [ox,oy] of offs) ectx.drawImage(sil,it.x-w/2+ox,it.y-h/2+oy,w,h);
+      }
+      ectx.drawImage(img,it.x-w/2,it.y-h/2,w,h);
+      const star=Number(finfo.star)||0;
+      if(star>0){
+        const sr=clamp(h*0.135,5.4,7.8);
+        drawStarArc(ectx,it.x,it.y,sr,star,h/2+sr*1.35);
+      }
+      addHit(it.e.guid,it.x-w/2-2,it.y-h/2-2,it.x+w/2+2,it.y+h/2+2,order,null);
+      it.top=[it.x,it.y,it.d,it.persp]; it.size=Math.max(w,h);
+      return;
+    }
+  }
   const cls=it.fishClass||"medium";
   // Normal fish shadows stay untouched. A virtual test fish can explicitly
   // carry quality:"gold" to preview the gold glow without changing shadows.
@@ -3291,7 +3456,7 @@ function renderMap(){
       // stacked identical icons.
       const key=cls+"|"+gx.toFixed(2)+"|"+gy.toFixed(2);
       let fg=fishGroups.get(key);
-      if(!fg){ fg={e,gx,gy,baseH,cls,count:0}; fishGroups.set(key,fg); }
+      if(!fg){ fg={e,gx,gy,baseH,cls,count:0,info:fishGroupInfoFor(cls,gx,gy)}; fishGroups.set(key,fg); }
       fg.count++;
       continue;
     }
@@ -3317,7 +3482,7 @@ function renderMap(){
     const pr=projXZ(fg.gx,fg.gy,fg.baseH+0.20);
     if(pr[0]<-80||pr[0]>VW+80||pr[1]<-80||pr[1]>VH+80) continue;
     // Fish markers stay visible at every camera pitch/yaw, like other bio icons.
-    items.push({e:fg.e,kind:"fish",x:pr[0],y:pr[1],d:pr[2],persp:pr[3],baseH:fg.baseH,isModel:false,sprite:null,is3d:false,modelKey:null,modelHeight:1,fishGroup:true,fishClass:fg.cls,fishCount:fg.count});
+    items.push({e:fg.e,kind:"fish",x:pr[0],y:pr[1],d:pr[2],persp:pr[3],baseH:fg.baseH,isModel:false,sprite:null,is3d:false,modelKey:null,modelHeight:1,fishGroup:true,fishClass:fg.cls,fishCount:fg.count,fishInfo:fg.info});
   }
   // Draw all 2D models (trees, flowers, buildings, furniture) first, then
   // creature bubbles/icons, so plant/object models can never cover them.
@@ -3430,8 +3595,10 @@ function renderLegend(){
     const kinds=isFacility?[...FACILITY_KINDS]:[group];
     if(!state.knownKinds.has(group)){
       state.knownKinds.add(group);
-      if(isFacility){ state.enabled.add("furniture"); state.enabled.add("gameplay"); state.enabled.add("facility"); }
-      else if(!HIDDEN_BY_DEFAULT.has(group)) state.enabled.add(group);
+      if(state.legendAllVisible && !HIDDEN_BY_DEFAULT.has(group)){
+        if(isFacility){ state.enabled.add("furniture"); state.enabled.add("gameplay"); state.enabled.add("facility"); }
+        else state.enabled.add(group);
+      }
     }
     const on=isFacility?facilityEnabled():state.enabled.has(group);
     const btn=document.createElement("button"); btn.type="button"; btn.className=on?"":"off";
@@ -3451,37 +3618,87 @@ function renderLegend(){
         else { state.enabled.add("furniture"); state.enabled.add("gameplay"); state.enabled.add("facility"); }
       } else if(state.enabled.has(group)) state.enabled.delete(group);
       else state.enabled.add(group);
+      state.legendAllVisible=legendGroupsEnabledAll();
       render();
     });
     legend.append(btn);
   }
+  syncLegendSwitch();
 }
-function resetLegendFilters(){
-  // Re-enable every category that has been turned off, including all facility
-  // sub-kinds. Hidden decoration buckets stay hidden.
-  state.enabled.clear();
+function legendGroupsEnabledAll(){
   for(const g of state.knownKinds){
     if(HIDDEN_BY_DEFAULT.has(g) || IGNORED_KINDS.has(g)) continue;
     if(g==="facility"){
-      state.enabled.add("furniture"); state.enabled.add("gameplay"); state.enabled.add("facility");
-    } else {
-      state.enabled.add(g);
+      if(!facilityEnabled()) return false;
+    } else if(!state.enabled.has(g)) return false;
+  }
+  return true;
+}
+function syncLegendSwitch(){
+  const cb=$("legendAllToggle");
+  if(cb) cb.checked=!!(state.legendAllVisible && legendGroupsEnabledAll());
+}
+function setLegendAll(visible){
+  state.legendAllVisible=!!visible;
+  state.enabled.clear();
+  if(visible){
+    for(const g of state.knownKinds){
+      if(HIDDEN_BY_DEFAULT.has(g) || IGNORED_KINDS.has(g)) continue;
+      if(g==="facility"){
+        state.enabled.add("furniture"); state.enabled.add("gameplay"); state.enabled.add("facility");
+      } else {
+        state.enabled.add(g);
+      }
     }
   }
+  syncLegendSwitch();
   render();
 }
-$("legendReset").addEventListener("click", resetLegendFilters);
-const BIO_TYPE_DEFS=[["insect","昆虫"],["fish","鱼影"],["coast","海滩生物"]];
+const legendAllToggle=$("legendAllToggle");
+if(legendAllToggle){
+  legendAllToggle.addEventListener("change",()=>setLegendAll(legendAllToggle.checked));
+}
+const BIO_TYPE_DEFS=[["insect","昆虫"],["fish","鱼类"],["coast","海滩生物"]];
 const BIO_STAR_DEFS=[["all","全部"],["1","1星"],["2","2星"],["3","3星"],["rainbow","炫彩"]];
 const BIO_QUALITY_DEFS=[["all","全部"],["white","白"],["purple","紫"],["gold","金"]];
-function bioCounts(){
-  const c={insect:0,fish:0,coast:0,uncollected:0};
+function bioItemsForCount(){
+  // One logical fish group (including a 5-entity small school) counts once.
+  const out=[]; const firstGuid=new Set(); const fishSeen=new Set();
+  for(const fg of (state.fishGroups||[])){
+    const g=(fg.shadow_guids||[])[0];
+    if(g) firstGuid.add(String(g));
+  }
   for(const e of (state.data&&state.data.entities)||[]){
     if(isHiddenEntity(e)) continue;
     if(state.contained && state.contained.has(e.guid)) continue;
     const k=kindOf(e); if(!BIO_KINDS.has(k)) continue;
+    if(k==="fish"){
+      const fi=state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid);
+      const first=fi && fi.shadow_guids && fi.shadow_guids[0];
+      if(first && String(first)!==String(e.guid)) continue;
+      if(!first){
+        const fk=fishShadowGroupKey(e);
+        if(fk && fishSeen.has(fk)) continue;
+        if(fk) fishSeen.add(fk);
+      }
+    }
+    out.push(e);
+  }
+  return out;
+}
+function bioCounts(){
+  const c={types:{insect:0,fish:0,coast:0}, stars:{all:0,"1":0,"2":0,"3":0,rainbow:0},
+           qualities:{all:0,white:0,purple:0,gold:0}, uncollected:0};
+  for(const e of bioItemsForCount()){
     const t=bioTypeOf(e);
-    if(c[t]!==undefined) c[t]++;
+    if(t && c.types[t]!==undefined) c.types[t]++;
+    const rb=bioIsRainbow(e);
+    c.stars.all++;
+    if(rb) c.stars.rainbow++;
+    else { const st=starCount(e); if(st>=1 && st<=3) c.stars[String(st)]++; }
+    const q=bioQuality(e);
+    c.qualities.all++;
+    if(q==="white"||q==="purple"||q==="gold") c.qualities[q]++;
     if(bioUncollected(e)) c.uncollected++;
   }
   return c;
@@ -3503,7 +3720,7 @@ function renderBioControls(){
       if(state.bioUncollectedOnly) return;
       if(state.bioTypes.has(key)) state.bioTypes.delete(key); else state.bioTypes.add(key);
       renderBioControls(); renderMap();
-    },counts[key]||0);
+    },counts.types[key]||0);
   }
   starHost.replaceChildren();
   for(const [key,label] of BIO_STAR_DEFS){
@@ -3512,7 +3729,7 @@ function renderBioControls(){
       state.bioStar=key;
       if(key==="rainbow") state.bioQuality="all";
       renderBioControls(); renderMap();
-    });
+    },counts.stars[String(key)] ?? 0);
   }
   qHost.replaceChildren();
   const qLocked=locked || state.bioStar==="rainbow";
@@ -3521,7 +3738,7 @@ function renderBioControls(){
       if(state.bioUncollectedOnly || state.bioStar==="rainbow") return;
       state.bioQuality=key;
       renderBioControls(); renderMap();
-    });
+    },counts.qualities[key] || 0);
   }
   uncHost.replaceChildren();
   addChip(uncHost,"只看未解锁",locked,false,()=>{
@@ -3534,7 +3751,6 @@ function renderBioControls(){
   } else {
     if(!state.bioTypes.size) hint="未选择生物类型。";
     if(state.bioStar==="rainbow") hint+=(hint?" ":"")+"炫彩生物不参与白/紫/金品质筛选。";
-    if(state.bioQuality!=="all") hint+=(hint?" ":"")+"品质筛选不作用于鱼影。";
   }
   if(hintEl) hintEl.textContent=hint;
 }
@@ -3605,6 +3821,20 @@ function renderDetail(){
   const e=(d.entities||[]).find(x=>x.guid===state.selected);
   if(!e){ body.className="empty"; body.textContent="鼠标悬停看名称与状态，点击实体查看详情。"; return; }
   body.className=""; body.replaceChildren();
+  const fishInfo=state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid);
+  if(fishInfo){
+    const fe={config_id:fishInfo.fish_config||0, asset_path:""};
+    const head=document.createElement("div"); head.className="detail-name";
+    const h=iconHrefFor(fe);
+    if(h){ const im=document.createElement("img"); im.className="detail-art-img"; im.src=h; im.alt=""; head.append(im); }
+    else head.append(iconSvg("fish",KIND_COLOR.fish,null));
+    const tb=document.createElement("b"); tb.textContent=fishDisplayName(fishInfo);
+    const ts=document.createElement("small"); ts.textContent="鱼类"+(fishInfo.virtual?" · 虚拟测试":"");
+    const wrap=document.createElement("div"); wrap.append(tb,ts); head.append(wrap); body.append(head);
+    body.append(row("星级", starText(fishInfo.star)));
+    body.append(row("品质", qualityLabel(fishQuality(fishInfo))));
+    return;
+  }
   const kind=kindOf(e);
   const tankContents=(state.containerContents||new Map()).get(e.guid)||[];
   const iconKind=iconKindFor(e, kind==="reef" ? "reefhole" : kind);
@@ -3725,6 +3955,17 @@ function showTip(guid, x, y, el){
       if(!meta) meta=KIND_LABEL[kind]||kind;
     }
   }
+  const fishInfo=state.fishInfoByGuid && state.fishInfoByGuid.get(guid);
+  if(fishInfo){
+    const fe={config_id:fishInfo.fish_config||0, asset_path:""};
+    name=fishDisplayName(fishInfo);
+    art=iconMarkup(fe,"fish",KIND_COLOR.fish);
+    meta="鱼类"+(fishInfo.virtual?" · 虚拟测试":"");
+    sub="星级 "+starText(fishInfo.star)+" · "+qualityLabel(fishQuality(fishInfo));
+    subWarn=false; subRainbow=!!fishInfo.rainbow;
+  }
+  const virtualEntity=state.byGuid && state.byGuid.get(guid);
+  if(virtualEntity && virtualEntity.virtual && !fishInfo && meta) meta+=" · 虚拟测试";
   // One consistent cream card for every entity (no oversized map-pin marker).
   tip.className="tip card";
   tip.innerHTML=`<div class="tip-art">${art}</div><div><div class="tip-name">${esc(name)}</div>${meta?`<div class="tip-meta">${esc(meta)}</div>`:""}${sub?`<div class="tip-sub${subWarn?" warn":""}${subRainbow?" rainbow":""}">${esc(sub)}</div>`:""}</div>`;
@@ -3782,13 +4023,16 @@ function noticeEntries(d){
     if(!e || !e.grid_xy) continue;
     if(state.contained && state.contained.has(e.guid)) continue;
     const k=kindOf(e);
-    if(k!=="insect" && k!=="beach") continue;
+    if(k!=="insect" && k!=="beach" && k!=="fish") continue;
+    const fi=k==="fish" ? (state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid)) : null;
+    if(k==="fish" && !fi) continue;
     const unc=bioUncollected(e), rb=bioQuality(e)==="rainbow";
     if(!unc && !rb) continue;
-    const cfg=String(e.config_id??"");
-    if(seen.has(cfg)) continue;
-    seen.add(cfg);
-    out.push({e,unc,rb});
+    const cfg=String(k==="fish" ? fi.fish_config : (e.config_id??""));
+    const key=cfg+"|"+(k==="fish" ? (rb?"rainbow":"normal") : "land");
+    if(seen.has(key)) continue;
+    seen.add(key);
+    out.push({e,unc,rb,fi});
   }
   return out;
 }
@@ -3818,20 +4062,21 @@ function renderNotices(){
   list.hidden=state.noticesCollapsed;
   toggle.textContent=state.noticesCollapsed ? `展开全部 (${entries.length})` : "全部折叠";
   list.replaceChildren();
-  for(const {e,unc,rb} of entries){
+  for(const {e,unc,rb,fi} of entries){
     const card=document.createElement("div"); card.className="notice";
     card.tabIndex=0; card.setAttribute("role","button"); card.title="点击聚焦该生物";
     card.addEventListener("click", ()=>focusNoticeEntity(e.guid));
     card.addEventListener("keydown", ev=>{ if(ev.key==="Enter" || ev.key===" "){ ev.preventDefault(); focusNoticeEntity(e.guid); } });
     const art=document.createElement("div"); art.className="notice-art";
-    const k=kindOf(e), href=iconHrefFor(e);
+    const k=kindOf(e);
+    const href=(k==="fish" && fi) ? iconHrefFor({config_id:fi.fish_config, asset_path:""}) : iconHrefFor(e);
     if(href){ const im=document.createElement("img"); im.src=href; im.alt=""; im.loading="lazy"; art.append(im); }
     else art.innerHTML=iconMarkup(e,k,colorFor(e,k),"notice-art-img");
     const tx=document.createElement("div"); tx.className="notice-text";
     const lb=document.createElement("div");
     lb.className="notice-label"+(unc?" warn":"")+(rb?" rainbow":"");
     lb.textContent=(unc&&rb)?"未解锁 · 幻彩":(rb?"幻彩生物":"图鉴未解锁");
-    const nm=document.createElement("div"); nm.className="notice-name"; nm.textContent=nameOf(e);
+    const nm=document.createElement("div"); nm.className="notice-name"; nm.textContent=(k==="fish" && fi)?fishDisplayName(fi):nameOf(e);
     tx.append(lb,nm); card.append(art,tx); list.append(card);
   }
 }
@@ -3840,13 +4085,23 @@ function render(){
   const d=state.data, p=d.player||{}, s=d.summary||{}, t=d.timing||{};
   mergeSnowmanParts(d);
   state.byGuid=new Map((d.entities||[]).map(e=>[e.guid,e]));
+  state.fishGroups=d.fish_groups||[];
+  state.fishInfoByGuid=new Map();
+  for(const fg of state.fishGroups){
+    for(const g of (fg.shadow_guids||[])) if(!state.fishInfoByGuid.has(g)) state.fishInfoByGuid.set(g,fg);
+  }
   const containedInfo=computeContained(d.entities||[]);
   state.contained=containedInfo.set;
   state.containerContents=containedInfo.contents;
   state.playerDirectory=d.players||{};
   const when=d.captured_at ? new Date(d.captured_at) : null;
   const time=when ? when.toLocaleString("zh-CN",{hour12:false}) : "—";
-  $("subtitle").textContent=`北京时间 ${time} | ${s.with_transform ?? "—"} 个有效实体`;
+  const rawCount=Number(s.with_transform);
+  const fishStats=fishShadowCounts(d.entities||[]);
+  const visibleCount=Number.isFinite(rawCount)
+    ? Math.max(0,rawCount-(fishStats.entityCount-fishStats.groupCount))
+    : null;
+  $("subtitle").textContent=`北京时间 ${time} | ${visibleCount==null ? "—" : visibleCount} 个有效实体`;
   const age=(Date.now()-state.lastOk)/1000;
   if(state.extent==="follow" && p.grid_xy && !drag){
     const now=performance.now();
@@ -4301,6 +4556,7 @@ refreshMonitorStatus().then(()=>{ loadLatest(true); });
   if(btn) btn.addEventListener('click', close);
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') close(); });
 })();
+
 </script>
 </body>
 </html>

@@ -14,6 +14,31 @@ class MBI(c.Structure):
  _fields_=[('BaseAddress',c.c_void_p),('AllocationBase',c.c_void_p),('AllocationProtect',w.DWORD),('PartitionId',w.WORD),('RegionSize',c.c_size_t),('State',w.DWORD),('Protect',w.DWORD),('Type',w.DWORD)]
 k.VirtualQueryEx.argtypes=[w.HANDLE,c.c_void_p,c.POINTER(MBI),c.c_size_t];k.VirtualQueryEx.restype=c.c_size_t
 POLICY_PATH=os.path.join(os.path.dirname(os.path.abspath(__file__)),'sampling-policy.json')
+LAST_PHASE='init'
+LAST_RELEASE_ERROR=None
+def set_phase(phase):
+ global LAST_PHASE
+ LAST_PHASE=phase
+def _pss_error(code,label):
+ try:
+  e=OSError(int(code),label);e.winerror=int(code);return e
+ except Exception:
+  return OSError(int(code),label)
+def _record_release_error(code):
+ global LAST_RELEASE_ERROR
+ LAST_RELEASE_ERROR={'code':int(code),'phase':LAST_PHASE}
+ try:
+  import capture_diagnostics as diag
+  now=diag.memory_snapshot(include_game=True, include_processes=True)
+  now.update({
+   'event':'pss_release_error','stage':'pss_release','error_kind':'pss_release_error',
+   'error_code':int(code),'error_category':'pss_release',
+   'error':f'PssFreeSnapshot failed with WinError {int(code)}',
+   'worker_pid':os.getpid(),'snapshot_phase':LAST_PHASE,
+  })
+  diag.append_jsonl(os.path.join(os.path.dirname(os.path.abspath(__file__)),'state','capture-failures.jsonl'),now)
+ except Exception:
+  pass
 class SnapshotDisabledError(RuntimeError):pass
 def require_pss_enabled():
  try:
@@ -31,31 +56,43 @@ class Snapshot:
  def __enter__(self):
   if not self._manual_once:require_pss_enabled()
   self._manual_once=False
+  set_phase('open_target')
   self.target=k.OpenProcess(0x1480,False,self.pid)
   if not self.target:raise c.WinError(c.get_last_error())
   # Re-read identity from the actually opened process handle. If Windows
   # recycled the PID between discovery and OpenProcess, abort before taking a
   # snapshot instead of attaching to an unrelated process.
+  set_phase('identity_check')
   self.identity=identity_from_handle(self.target)
   if self.expected_identity and not identity_matches(self.identity,self.expected_identity):
    k.CloseHandle(self.target);self.target=None
    raise RuntimeError('PetitPlanet process identity changed before capture; refusing to attach')
+  set_phase('pss_create')
   error=k.PssCaptureSnapshot(self.target,1,0,c.byref(self.snap))
-  if error:self.__exit__(None,None,None);raise OSError(error,'PssCaptureSnapshot')
+  if error:self.__exit__(None,None,None);raise _pss_error(error,'PssCaptureSnapshot')
+  set_phase('pss_query')
   error=k.PssQuerySnapshot(self.snap,1,c.byref(self.handle),c.sizeof(self.handle))
-  if error:self.__exit__(None,None,None);raise OSError(error,'PssQuerySnapshot')
+  if error:self.__exit__(None,None,None);raise _pss_error(error,'PssQuerySnapshot')
+  set_phase('pss_ready')
   return self
  def __exit__(self,*args):
   # PssQuerySnapshot returns a handle to the VA-clone snapshot process. It
   # must be closed explicitly; otherwise each capture leaves an empty
   # PetitPlanet.exe clone behind (0 threads, large private commit), eventually
   # causing PSS 1450/1455 commitment-limit failures.
+  global LAST_RELEASE_ERROR
+  set_phase('pss_release')
   if self.handle and self.handle.value:
    k.CloseHandle(self.handle)
    self.handle=w.HANDLE()
   if self.snap.value:
    err=k.PssFreeSnapshot(k.GetCurrentProcess(),self.snap)
-   if err:print('Snapshot free error',err,flush=True)
+   if err:
+    set_phase('pss_release_failed')
+    print('Snapshot free error',err,flush=True)
+    _record_release_error(err)
+   else:
+    set_phase('pss_released')
    self.snap=w.HANDLE()
   if self.target:k.CloseHandle(self.target);self.target=None
  def read(self,address,size):

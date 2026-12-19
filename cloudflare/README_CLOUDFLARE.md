@@ -36,9 +36,9 @@ README 取值顺序：
 
 ## 第 1 步：准备根目录 update.json
 
-1. 根目录 `update.json` 已设为 v1.0.3；
+1. 根目录 `update.json` 已设为 v1.0.4；
 2. `download_url` 是 GitHub Release ZIP；
-3. 把 v1.0.3 蓝奏云链接和密码放进 `README.md`（或当前的 `README_snapshot.md`）；
+3. 把 v1.0.4 蓝奏云链接和密码放进 `README.md`（或当前的 `README_snapshot.md`）；
 4. commit + push 到 `main`。Worker 会读取 update.json 和 README，并合并 Lanzou 字段。
 
 `cloudflare/petitplanet/update.json` 是同样内容，可供将来用静态托管/R2 只托管清单时使用；现在 Worker 方案不需要上传它。
@@ -72,7 +72,7 @@ README 取值顺序：
 Invoke-WebRequest https://dl.840746612.xyz/update.json -UseBasicParsing
 ```
 
-应返回 JSON，`version` 为 `v1.0.3`，`download_url` 是 GitHub Release ZIP。
+应返回 JSON，`version` 为 `v1.0.4`，`download_url` 是 GitHub Release ZIP。
 
 不需要测试 Cloudflare ZIP 地址；Cloudflare 不提供 ZIP。
 
@@ -90,8 +90,8 @@ Invoke-WebRequest https://dl.840746612.xyz/update.json -UseBasicParsing
 
 ## 上线清单
 
-- [ ] `update.json` version=1.0.3；
-- [ ] `download_url` 指向 GitHub v1.0.3 ZIP；
+- [ ] `update.json` version=1.0.4；
+- [ ] `download_url` 指向 GitHub v1.0.4 ZIP；
 - [ ] README 中有当前版本的蓝奏云链接和密码；
 - [ ] Worker 返回 JSON 200；
 - [ ] GitHub ZIP 实际存在；

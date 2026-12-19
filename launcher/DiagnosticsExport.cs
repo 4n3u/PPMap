@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -145,10 +145,13 @@ namespace ResourceMapLauncher
                     ulong used = mem.ullTotalPhys >= mem.ullAvailPhys ? mem.ullTotalPhys - mem.ullAvailPhys : 0;
                     W($"物理内存: 总计 {FormatBytes((long)mem.ullTotalPhys)}，已用 {FormatBytes((long)used)}，可用 {FormatBytes((long)mem.ullAvailPhys)}，使用率 {mem.dwMemoryLoad}%");
                     W($"页面文件: 总计 {FormatBytes((long)mem.ullTotalPageFile)}，可用 {FormatBytes((long)mem.ullAvailPageFile)}");
+                    ulong commitUsed = mem.ullTotalPageFile >= mem.ullAvailPageFile ? mem.ullTotalPageFile - mem.ullAvailPageFile : 0;
+                    W($"提交限制(Commit Limit，物理内存+页面文件): 总计 {FormatBytes((long)mem.ullTotalPageFile)}，已用 {FormatBytes((long)commitUsed)}，可用 {FormatBytes((long)mem.ullAvailPageFile)}");
                 }
                 using var self = Process.GetCurrentProcess();
                 W($"启动器进程: PID {self.Id}，工作集 {FormatBytes(self.WorkingSet64)}，私有内存 {FormatBytes(self.PrivateMemorySize64)}，线程 {self.Threads.Count}");
                 var games = Process.GetProcessesByName("PetitPlanet");
+                W($"PetitPlanet.exe 进程总数: {games.Length}");
                 if (games.Length == 0) W("游戏进程: 未检测到 PetitPlanet.exe");
                 foreach (var g in games)
                 {
@@ -158,7 +161,11 @@ namespace ResourceMapLauncher
                         try { path = g.MainModule?.FileName ?? ""; } catch { }
                         string start = "";
                         try { start = g.StartTime.ToString("yyyy-MM-dd HH:mm:ss"); } catch { }
-                        W($"游戏进程: PID {g.Id}，工作集 {FormatBytes(g.WorkingSet64)}，私有内存 {FormatBytes(g.PrivateMemorySize64)}，启动 {start}，路径 {path}");
+                        int threads = -1;
+                        try { threads = g.Threads.Count; } catch { }
+                        string title = "";
+                        try { title = g.MainWindowTitle ?? ""; } catch { }
+                        W($"游戏进程: PID {g.Id}，线程数 {threads}，工作集 {FormatBytes(g.WorkingSet64)}，私有内存 {FormatBytes(g.PrivateMemorySize64)}，主窗口 {(string.IsNullOrEmpty(title) ? "无" : "有")}，启动 {start}，路径 {path}");
                     }
                     catch (Exception ex) { W($"游戏进程: PID {g.Id}（读取失败: {ex.Message}）"); }
                 }
@@ -258,6 +265,8 @@ namespace ResourceMapLauncher
 
             // ---------- raw JSON/logs ----------
             W("===== 五、构造数据 / 抓取分析 =====");
+            AppendTextFile(sb, Path.Combine(root, "state", "capture-resources.jsonl"), "capture-resources.jsonl（每次抓取前后的系统/游戏内存、错误码、worker 阶段与输出）", 4 * 1024 * 1024);
+            AppendTextFile(sb, Path.Combine(root, "state", "capture-failures.jsonl"), "capture-failures.jsonl（1450/1455 等抓取失败时的详细上下文）", 4 * 1024 * 1024);
             AppendTextFile(sb, Path.Combine(root, "state", "capture-analysis.json"), "capture-analysis.json", 2 * 1024 * 1024);
             AppendTextFile(sb, Path.Combine(root, "state", "schema-audit.json"), "schema-audit.json", 2 * 1024 * 1024);
             AppendTextFile(sb, terrainPath, "terrain.json（原始，可能包含名称表）", 2 * 1024 * 1024);

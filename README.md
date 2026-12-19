@@ -1,4 +1,4 @@
-# 星布谷地资源地图 · 快照版 v1.0.3
+# 星布谷地资源地图 · 快照版 v1.0.4
 
 <div align="center">
 
@@ -21,7 +21,17 @@
 
 ## 版本更新
 
-### v1.0.3（当前版本）
+### v1.0.4（当前版本）
+
+- 新增鱼类真实图标与鱼影显示：鱼影按对应鱼种图标绘制，带鱼种名称、个体星级、品质与炫彩描边；
+- 生物筛选计数改为按鱼影组计算：同一鱼影组内的多个实体只计 1 个，避免鱼群数量虚高；
+- 鱼类纳入生物详情、筛选、图例与右下角“未解锁 / 幻彩”提示；
+- 图例支持一键显示/隐藏滑块；指南针下增加“点击指南针内坐标锁定视角”提示；
+- 工具箱 AutoFish 仅保留“自动钓鱼”入口，点击打开外部 GitHub 项目页；不再内置或分发 AutoFish 源码与可执行文件；
+- 1450/1455 及权限、进程内存、worker 超时、PSS 释放等错误增加详细资源日志与 worker 阶段记录；
+- 继续采用外部 PSS 只读快照，不引入直读、注入、桥接或其它读取后端。
+
+### v1.0.3
 
 - 新增启动器云更新检查：启动时及工具箱手动检查 GitHub Releases；发现新版本时展示最多 10 行更新摘要；保留 GitHub、蓝奏云两个手动下载入口，并提供自动下载安装；
 - 新增星海旅行小岛（Islet）地图抓取：支持 64×64 等小地图 TGrid，按 TGrid 的本地到世界原点把地形放到正确的地图位置；
@@ -84,7 +94,7 @@
 ## 下载
 
 - [GitHub Releases（推荐，含源码与校验值）](https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/latest)
-- 蓝奏云备用下载：https://wwapd.lanzn.com/iwZeo4k7cz4d 密码：hgbq
+- 蓝奏云备用下载：https://wwapd.lanzn.com/ikdVf4k93x6b 密码：hmbh
 
 蓝奏云文件与 GitHub Release ZIP 相同；SHA256 请以 GitHub Release 说明和 Release 附件中的 `SHA256.txt` 为准。如不一致，请使用 GitHub Release。
 
@@ -159,7 +169,10 @@
 - 日志文件超过约 2 MB 时会自动只保留最近 3000 行；
 - 浏览器关闭或刷新时产生的 ConnectionResetError 不再作为异常堆栈写入日志；
 - 结构报告见 `state/schema-audit.json`、`state/schema-types.json` 和 `state/capture-analysis.json`；
-- 抓取失败时会记录失败阶段，例如 `stage=capture` 或 `stage=audit`，便于定位是 PSS 读取还是结构自检的问题。
+- 抓取失败时会记录失败阶段，例如 `stage=capture` 或 `stage=audit`，便于定位是 PSS 读取还是结构自检的问题；
+- 每次地图/图鉴/菜谱抓取都会在 `state/capture-resources.jsonl` 记录抓取前后的系统提交额度、物理内存、内核池、进程/线程/句柄数、系统盘剩余空间、游戏进程内存计数、触发来源、耗时、错误码和 worker 阶段；该文件只记录计数和错误上下文，不读取游戏内存内容；
+- 1450 / 1455、权限不足、进程内存分配失败、PSS 释放失败等错误会同时写入 `state/capture-failures.jsonl`，包含 `error_code`、`error_category`、worker traceback、worker 的标准输出/错误、PSS 阶段、系统与游戏内存计数；错误分类不会再把所有带 `PssCaptureSnapshot` 字样的错误一律当作页面文件不足；
+- 发生 1450/1455 时，日志仍会记录当次系统提交 Limit/Avail、物理内存、PetitPlanet 进程数和游戏 PrivateUsage；这些是系统级计数，也会受其它程序影响。
 
 - 生物品质优先按 `config_id` 的官方品质表判断，再回退中文名称匹配；用于避免同名/简繁/别名导致品质显示错误。
 
@@ -238,7 +251,7 @@
 
 ## 版本策略
 
-- 当前版本为 `v1.0.3`，后续版本通过 GitHub Releases 发布；
+- 当前版本为 `v1.0.4`，后续版本通过 GitHub Releases 发布；
 - 启动器会检查 GitHub Releases（API→Atom→update.json 备用源）；发现新版本时提示下载；v1.0.3 起更新窗口提供自动下载、进度/速率、打开下载目录和自动安装重启；
 - 需要重新下载对应 ZIP 后手动覆盖程序文件（保留 `state` 缓存）；
 - 版本号变更时会同步更新 `README.md`、`RELEASE_NOTES.md` 和 Release 附件。
@@ -297,13 +310,15 @@ Remove-Item state\config.json, state\discovery.json, state\pointers.json, state\
 
 内容包含：
 
-- 操作系统、CPU 核心、内存总量/已用/占比、页面文件、程序/游戏进程内存、磁盘可用空间；
+- 操作系统、CPU 核心、内存总量/已用/占比、页面文件、**提交限制 Commit Limit 已用/可用**、程序/游戏进程内存/线程数、磁盘可用空间；
 - 启动器版本、游戏进程检测结果、服务监控/抓取状态；
 - 本次服务的抓取请求次数、来源（手动/快捷键）和自动抓取执行次数；
 - 地图 terrain 字段、名称表规模；
 - 已抓取实体总数、分类统计、config Top 80、玩家与附近玩家记录；
 - capture-analysis、schema-audit、terrain、live-latest 原始 JSON；
 - launcher.log、live-timeline.jsonl 等运行日志；
+- 每次抓取前后的 capture-resources.jsonl（含系统提交量、物理内存、内核池、进程/线程/句柄、游戏进程内存计数、错误码、worker 阶段和输出）；
+- 每次 1450/1455 抓取失败时自动写入的 capture-failures.jsonl（含 error_code/error_category、worker traceback、当次 commit、物理内存和 PetitPlanet 进程数）；
 - state 文件清单。
 
 报告可能含玩家昵称/UID/机器名，请只提供给制作组。
@@ -319,3 +334,17 @@ Remove-Item state\config.json, state\discovery.json, state\pointers.json, state\
 5. GitHub raw。
 
 `cloudflare/` 目录提供了部署说明和 `petitplanet/update.json`。需要用户把该 `update.json` 和对应 ZIP 上传到 Cloudflare R2/Pages，并让 `download_url` 指向 Cloudflare 地址。当前测试时该路径返回 404，说明尚未部署。
+
+
+## 工具箱免责声明
+
+工具箱内部分数据与工具功能可能来自他人或外部项目，与地图资源软件本身无关；请自行确认来源、授权与使用风险。
+
+
+## 自动钓鱼入口
+
+工具箱 → **自动钓鱼** 现在只打开外部 GitHub 页面：
+
+<https://github.com/xiaoyangcheng84-svg/petit-planet-autofish>
+
+本工具不再内置、打包或分发 AutoFish 的可执行文件与源码；自动钓鱼功能由上述外部项目独立提供。

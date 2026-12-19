@@ -2,12 +2,15 @@
 import json
 import os
 import shutil
+import subprocess
 import sys
+import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import field_audit
+import capture_diagnostics as diag
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HERE, "state")
@@ -25,6 +28,8 @@ _lock = threading.Lock()
 _last_ok = 0.0
 _last_error = ""
 _last_error_kind = ""
+_last_error_category = ""
+_last_error_code = None
 _codex_busy = False
 _recipe_busy = False
 _auto_lock = threading.Lock()
@@ -43,7 +48,7 @@ def clear_all_caches():
     structural diagnostics (schema-audit.json, schema-types.json,
     capture-analysis.json), remove account/map capture caches, and restore
     terrain.json to its names-only baseline."""
-    global _last_ok, _last_error, _last_error_kind
+    global _last_ok, _last_error, _last_error_kind, _last_error_category, _last_error_code
     terrain_base = {}
     try:
         with open(TERRAIN, encoding="utf-8-sig") as f:
@@ -85,6 +90,8 @@ def clear_all_caches():
     _last_ok = 0.0
     _last_error = ""
     _last_error_kind = ""
+    _last_error_category = ""
+    _last_error_code = None
 
 
 def get_player_uid():
@@ -101,6 +108,163 @@ def get_player_uid():
         return 0
 
 
+class WorkerCaptureError(RuntimeError):
+    """Structured failure from one short-lived capture worker."""
+
+    def __init__(self, message, *, mode, code=None, category="other", legacy_kind="other",
+                 phase=None, worker_traceback="", stdout="", stderr="", returncode=None,
+                 timeout=False, worker_resources=None):
+        super().__init__(message)
+        self.mode = mode
+        self.code = code
+        self.category = category
+        self.legacy_kind = legacy_kind
+        self.phase = phase
+        self.worker_traceback = worker_traceback
+        self.stdout = stdout
+        self.stderr = stderr
+        self.returncode = returncode
+        self.timeout = timeout
+        self.worker_resources = worker_resources or {}
+
+    def worker_info(self):
+        return {
+            "mode": self.mode,
+            "code": self.code,
+            "category": self.category,
+            "phase": self.phase,
+            "traceback": self.worker_traceback,
+            "stdout": self.stdout,
+            "stderr": self.stderr,
+            "returncode": self.returncode,
+            "timeout": self.timeout,
+            "resources": self.worker_resources,
+        }
+
+
+def _tail_text(value, limit=8192):
+    if isinstance(value, bytes):
+        value = value.decode("utf-8", "replace")
+    text = str(value or "")
+    return text[-limit:] if len(text) > limit else text
+
+
+def _memory_context(include_processes=False):
+    try:
+        return diag.memory_snapshot(include_game=True, include_processes=include_processes)
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
+def _error_info(exc):
+    if isinstance(exc, WorkerCaptureError):
+        return {"code": exc.code, "category": exc.category or "other",
+                "legacy_kind": exc.legacy_kind or "other"}
+    return diag.classify_error(exc, fallback_code=getattr(exc, "code", None))
+
+
+def _run_capture_worker(mode, refresh_terrain=False, timeout=900, trigger="manual"):
+    """Run one PSS capture in a short-lived child process.
+
+    PSS VA-clone snapshots consume commit equal to the cloned target. Windows
+    and some PSS builds have been observed to retain that commit after
+    PssFreeSnapshot; a long-running server then reaches 1450/1455 after a
+    handful of captures. Exiting the child is the only cleanup the OS
+    guarantees, so the HTTP server deliberately owns no VA-clone snapshot.
+    """
+    fd, output = tempfile.mkstemp(prefix=f".capture-{mode}-", suffix=".json", dir=STATE)
+    os.close(fd)
+    args = [sys.executable, "-X", "utf8", os.path.join(HERE, "capture_worker.py"),
+            mode, "--output", output]
+    if refresh_terrain:
+        args.append("--refresh-terrain")
+    started = time.monotonic()
+    started_iso = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+    before = _memory_context()
+    event = {
+        "event": "capture_worker", "mode": mode, "trigger": trigger,
+        "refresh_terrain": bool(refresh_terrain), "started": started_iso,
+        "before": before,
+    }
+    failure = None
+    data = None
+    stdout = stderr = ""
+    try:
+        try:
+            proc = subprocess.run(args, cwd=HERE, capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace", timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
+            stdout = _tail_text(getattr(exc, "stdout", b""))
+            stderr = _tail_text(getattr(exc, "stderr", b""))
+            info = diag.classify_error(exc)
+            failure = WorkerCaptureError(
+                f"capture worker timed out after {timeout}s", mode=mode,
+                code=info.get("code"), category="timeout", legacy_kind="other",
+                stdout=stdout, stderr=stderr, timeout=True)
+            raise failure
+        stdout = _tail_text(proc.stdout)
+        stderr = _tail_text(proc.stderr)
+        try:
+            with open(output, encoding="utf8") as f:
+                data = json.load(f)
+        except Exception:
+            pass
+        if isinstance(data, dict) and data.get("__worker_error__"):
+            info = diag.classify_error(
+                RuntimeError(str(data.get("__worker_error__"))),
+                fallback_code=data.get("__worker_code__"))
+            failure = WorkerCaptureError(
+                f"{data.get('__worker_error__')}", mode=mode,
+                code=data.get("__worker_code__") or info.get("code"),
+                category=data.get("__worker_category__") or info.get("category", "other"),
+                legacy_kind=info.get("legacy_kind", "other"),
+                phase=data.get("__worker_phase__"),
+                worker_traceback=str(data.get("__worker_traceback__") or ""),
+                stdout=stdout, stderr=stderr, returncode=proc.returncode,
+                worker_resources=data.get("__worker_resources__") or {})
+            raise failure
+        if proc.returncode != 0 or data is None:
+            tail = (stderr + "\n" + stdout).strip()
+            failure = WorkerCaptureError(
+                "capture worker failed: " + (tail[-2000:] or f"exit {proc.returncode}"),
+                mode=mode, stdout=stdout, stderr=stderr, returncode=proc.returncode)
+            raise failure
+        event["ok"] = True
+        return data
+    except Exception as exc:
+        if failure is None:
+            if isinstance(exc, WorkerCaptureError):
+                failure = exc
+            else:
+                info = diag.classify_error(exc)
+                failure = WorkerCaptureError(
+                    f"{type(exc).__name__}: {exc}", mode=mode,
+                    code=info.get("code"), category=info.get("category", "other"),
+                    legacy_kind=info.get("legacy_kind", "other"),
+                    stdout=stdout, stderr=stderr)
+        raise failure
+    finally:
+        event["duration_ms"] = int((time.monotonic() - started) * 1000)
+        event["after"] = _memory_context()
+        if failure is None:
+            event.update(ok=bool(event.get("ok")), stdout=stdout, stderr=stderr)
+        else:
+            event.update(
+                ok=False, code=failure.code, category=failure.category,
+                error_kind=failure.legacy_kind, error=str(failure),
+                worker=failure.worker_info(), stdout=stdout, stderr=stderr)
+            _record_capture_failure(
+                "worker:" + mode, str(failure), failure.legacy_kind,
+                code=failure.code, category=failure.category,
+                extra={"mode": mode, "trigger": trigger, "worker": failure.worker_info(),
+                       "before": before, "after": event.get("after")})
+        diag.append_jsonl(os.path.join(STATE, "capture-resources.jsonl"), event)
+        try:
+            os.remove(output)
+        except OSError:
+            pass
+
+
 def recipe_capture_now():
     """Refresh only the player's cooking recipe state from a PSS snapshot."""
     global _recipe_busy
@@ -112,13 +276,19 @@ def recipe_capture_now():
         _recipe_busy = True
     try:
         print("[recipe] begin", flush=True)
-        import snapshot_collect
-        state = snapshot_collect.capture_recipes()
+        state = _run_capture_worker("recipe", trigger="manual")
         print(f"[recipe] ok total={state['total']} learned={state['learned_count']}", flush=True)
         return {"ok": True, "total": state["total"], "learned": state["learned_count"]}
     except Exception as exc:
+        info = _error_info(exc)
+        if not isinstance(exc, WorkerCaptureError):
+            _record_capture_failure("recipe", f"{type(exc).__name__}: {exc}",
+                                    info.get("legacy_kind", "other"), info.get("code"),
+                                    info.get("category"))
         print(f"[recipe] failed error={type(exc).__name__}: {exc}", flush=True)
-        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}",
+                "error_kind": info.get("legacy_kind", "other"),
+                "error_code": info.get("code"), "error_category": info.get("category")}
     finally:
         _recipe_busy = False
 
@@ -133,18 +303,24 @@ def codex_capture_now():
     with _lock:
         if _stopping:
             return {"ok": False, "error": "service_stopping"}
-        if _busy or _codex_busy:
+        if _busy or _codex_busy or _recipe_busy:
             return {"ok": False, "error": "capture_in_progress"}
         _codex_busy = True
     try:
         print("[codex] begin", flush=True)
-        import snapshot_collect
-        stars = snapshot_collect.capture_codex()
+        stars = _run_capture_worker("codex", trigger="manual")
         print(f"[codex] ok configs={len(stars)}", flush=True)
         return {"ok": True, "configs": len(stars), "unlocked": sum(1 for v in stars.values() if v > 0)}
     except Exception as exc:
+        info = _error_info(exc)
+        if not isinstance(exc, WorkerCaptureError):
+            _record_capture_failure("codex", f"{type(exc).__name__}: {exc}",
+                                    info.get("legacy_kind", "other"), info.get("code"),
+                                    info.get("category"))
         print(f"[codex] failed error={type(exc).__name__}: {exc}", flush=True)
-        return {"ok": False, "error": f"{type(exc).__name__}: {exc}"}
+        return {"ok": False, "error": f"{type(exc).__name__}: {exc}",
+                "error_kind": info.get("legacy_kind", "other"),
+                "error_code": info.get("code"), "error_category": info.get("category")}
     finally:
         _codex_busy = False
 
@@ -183,6 +359,8 @@ def status():
             "capturing": _busy, "last_capture": _last_ok or None,
             "last_error": _last_error or None,
             "last_error_kind": _last_error_kind or None,
+            "last_error_category": _last_error_category or None,
+            "last_error_code": _last_error_code,
             "uid_configured": bool(get_player_uid()),
             "auto_on": bool(_auto_on), "auto_interval": float(_auto_interval),
             "capture_requests": int(_capture_requests),
@@ -194,7 +372,9 @@ def auto_status():
     return {"ok": True, "on": bool(_auto_on), "interval": float(_auto_interval),
             "capturing": bool(_busy), "last_capture": _last_ok or None,
             "last_error": _last_error or None,
-            "last_error_kind": _last_error_kind or None}
+            "last_error_kind": _last_error_kind or None,
+            "last_error_category": _last_error_category or None,
+            "last_error_code": _last_error_code}
 
 
 def _game_started_recently(seconds=30.0):
@@ -243,7 +423,7 @@ def _auto_loop(stop):
                     break
                 continue
             _auto_captures += 1
-            result = capture_now(refresh_terrain=False)
+            result = capture_now(refresh_terrain=False, trigger="auto")
             if result.get("ok"):
                 _auto_failures = 0
             else:
@@ -299,20 +479,51 @@ def set_auto(on, interval=None, immediate=True):
         return auto_status()
 
 
-def capture_now(refresh_terrain=False):
+def _capture_failure_context():
+    """Best-effort system/process counters for 1450/1455 diagnosis."""
+    out = _memory_context(include_processes=True)
+    # Keep the old top-level keys for compatibility with older diagnostics.
+    system = out.get("system") or {}
+    for key in ("physical_total", "physical_avail", "commit_limit", "commit_avail",
+                "memory_load_percent"):
+        if key in system:
+            out[key] = system[key]
+    return out
+
+
+def _record_capture_failure(stage, error, kind, code=None, category=None, extra=None):
+    try:
+        rec = {
+            "time": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "stage": stage,
+            "error_kind": kind,
+            "error_category": category,
+            "error_code": code,
+            "error": error,
+        }
+        rec.update(_capture_failure_context())
+        if extra:
+            rec.update(extra)
+        diag.append_jsonl(os.path.join(STATE, "capture-failures.jsonl"), rec)
+    except Exception:
+        pass
+
+
+def capture_now(refresh_terrain=False, trigger="manual"):
     global _busy, _last_ok, _last_error, _last_error_kind
+    global _last_error_category, _last_error_code
     with _lock:
         if _stopping:
             return {"ok": False, "error": "service_stopping"}
         if _busy or _codex_busy or _recipe_busy:
             return {"ok": False, "error": "capture_in_progress"}
         _busy = True
+    started = time.monotonic()
     try:
         stage = 'capture'
-        import snapshot_collect
         print(f"[capture] begin refresh_terrain={bool(refresh_terrain)}", flush=True)
-        # snapshot_collect.capture discovers/reads only; no game input/inject.
-        st = snapshot_collect.capture(refresh_terrain=refresh_terrain)
+        # Each PSS snapshot lives in a one-shot capture_worker.py child.
+        st = _run_capture_worker("map", refresh_terrain=refresh_terrain, trigger=trigger)
         # Runs after the PSS snapshot is released. Each capture validates every
         # entity; the first capture (or a changed global-metadata.dat) also
         # performs a full metadata/type audit and writes state/schema-audit.json.
@@ -332,23 +543,42 @@ def capture_now(refresh_terrain=False):
         _last_ok = time.time()
         _last_error = ""
         _last_error_kind = ""
+        _last_error_category = ""
+        _last_error_code = None
+        diag.append_jsonl(os.path.join(STATE, "capture-resources.jsonl"), {
+            "time": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "event": "capture_success", "mode": "map", "trigger": trigger,
+            "duration_ms": int((time.monotonic() - started) * 1000),
+            "ok": True,
+            "entity_count": (st.get("capture_analysis") or {}).get("entity_count"),
+            "schema_ok": (st.get("capture_analysis") or {}).get("schema_ok"),
+            "after": _memory_context(),
+        })
         # Return the complete captured state: the page applies it directly and
         # no longer polls /api/live for new frames.
         return {"ok": True, "state": st}
     except Exception as e:
+        info = _error_info(e)
         _last_error = f"{type(e).__name__}: {e}"
-        denied = ("WinError 5" in _last_error or "Access is denied" in _last_error or "拒绝访问" in _last_error)
-        commit = ("1455" in _last_error or "1450" in _last_error or "PssCaptureSnapshot" in _last_error)
-        if commit:
-            _last_error_kind = "commit_limit"
-            _last_error += "（系统资源/内存不足，PSS 快照失败；请关闭占用内存的程序，增大 Windows 虚拟内存/页面文件，或重启游戏/电脑后重试）"
-        elif denied:
-            _last_error_kind = "permission"
+        _last_error_kind = info.get("legacy_kind", "other")
+        _last_error_category = info.get("category", "other")
+        _last_error_code = info.get("code")
+        if _last_error_category == "commit_limit":
+            _last_error += "（系统提交额度不足；请检查任务管理器的已提交 X/Y、页面文件和磁盘空间。）"
+        elif _last_error_category == "system_resources":
+            _last_error += "（Windows 系统资源不足，可能涉及提交内存或内核资源；不能仅凭 1450 判为页面文件不足。）"
+        elif _last_error_category == "permission":
             _last_error += "（若游戏以管理员身份运行，请同样以管理员身份启动本软件）"
-        else:
-            _last_error_kind = "other"
-        print(f"[capture] failed stage={stage} error={_last_error}", flush=True)
-        return {"ok": False, "error": _last_error, "error_kind": _last_error_kind}
+        elif _last_error_category == "process_memory":
+            _last_error += "（抓取进程内存分配失败；本次结果未替换上次成功数据。）"
+        if not isinstance(e, WorkerCaptureError):
+            _record_capture_failure(stage, _last_error, _last_error_kind,
+                                    code=_last_error_code, category=_last_error_category,
+                                    extra={"mode": "map", "trigger": trigger})
+        print(f"[capture] failed stage={stage} code={_last_error_code} "
+              f"category={_last_error_category} error={_last_error}", flush=True)
+        return {"ok": False, "error": _last_error, "error_kind": _last_error_kind,
+                "error_code": _last_error_code, "error_category": _last_error_category}
     finally:
         _busy = False
 
@@ -509,7 +739,7 @@ class Handler(BaseHTTPRequestHandler):
                 with _lock:
                     _capture_requests += 1
                     _capture_requests_by_trigger[trigger] = _capture_requests_by_trigger.get(trigger, 0) + 1
-                r = capture_now(refresh_terrain=refresh)
+                r = capture_now(refresh_terrain=refresh, trigger=trigger)
                 self._json(200 if r.get("ok") else 500, r)
                 return
             if path == "/api/codex/capture":

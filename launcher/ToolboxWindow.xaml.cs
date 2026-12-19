@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -72,6 +73,18 @@ namespace ResourceMapLauncher
         private void Hotkey_Click(object sender, RoutedEventArgs e) => _showHotkeys?.Invoke();
         private void Log_Click(object sender, RoutedEventArgs e) => _openLog?.Invoke();
         private void Update_Click(object sender, RoutedEventArgs e) => _checkUpdate?.Invoke();
+
+        private void AutoFish_Click(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo("https://github.com/xiaoyangcheng84-svg/petit-planet-autofish") { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("打开 GitHub 页面失败：\n" + ex.Message, "自动钓鱼", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
         private void Diagnostics_Click(object sender, RoutedEventArgs e) => _exportDiagnostics?.Invoke();
     }
 }

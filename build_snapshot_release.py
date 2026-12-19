@@ -24,7 +24,9 @@ def package_doc(text):
 
 # --- runtime code (snapshot path; no bridge/live_snapshot) ---
 CODE = [
-    'snapshot_server.py', 'snapshot_view.html', 'snapshot_collect.py', 'snapshot.py', 'game_process.py',
+    'snapshot_server.py', 'snapshot_view.html', 'snapshot_collect.py', 'snapshot.py', 'game_process.py', 'capture_worker.py',
+    'capture_diagnostics.py',
+    'fish_shadow_info.py',
     'live_collector.py', 'runtime_reader.py', 'decode_metadata.py', 'entity_extract.py',
     'codex_collector.py', 'recipe_collector.py', 'world_ops.py', 'build_terrain_height.py',
     'field_audit.py',

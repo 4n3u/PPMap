@@ -232,6 +232,7 @@ def capture(pid=None, refresh_terrain=False):
             # Collector prints per-frame movement/state lines in live mode.
             # A snapshot capture only needs the summaries written by this
             # module; keep the launcher log concise.
+            fish_groups = []
             _quiet = io.StringIO()
             with contextlib.redirect_stdout(_quiet):
                 col = live_collector.Collector(
@@ -261,6 +262,16 @@ def capture(pid=None, refresh_terrain=False):
                 # take longer than the capture loop duration; restart the clock now.
                 col.start = time.perf_counter()
                 col.run()
+                try:
+                    import fish_shadow_info
+                    _fst = getattr(col, "latest_state", None) or {}
+                    fish_groups = fish_shadow_info.collect(
+                        snap, col.r, _fst.get("entities") or [],
+                        fast=getattr(col, "fast", None) or {},
+                        meta=getattr(col, "meta", None) or {})
+                except Exception as _fe:
+                    fish_groups = []
+                    print("fish_groups_failed", type(_fe).__name__, _fe, flush=True)
             # Refresh the player's Codex unlock state in the same PSS snapshot.
             # First capture after a game restart caches CodexData object
             # addresses; every later capture re-reads their current maxStars.
@@ -316,6 +327,7 @@ def capture(pid=None, refresh_terrain=False):
             st = col.latest_state
             if not st:
                 raise RuntimeError("snapshot produced no state")
+            st["fish_groups"] = fish_groups
             # Drop the four noisy buckets from the persisted live state. The
             # page already ignores them; omitting them shrinks the JSON and
             # avoids parsing/transfer work on every snapshot. Seaplants are
