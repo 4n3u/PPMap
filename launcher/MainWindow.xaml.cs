@@ -90,7 +90,7 @@ namespace ResourceMapLauncher
         {
             InitializeComponent();
             _root = FindRoot();
-            AppendLog("启动器启动 root=" + _root + " version=v1.0.4");
+            AppendLog("启动器启动 root=" + _root + " version=v1.0.5");
             _http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(1.5) };
             _hotkeyHttp = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(180) };
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
@@ -680,9 +680,20 @@ namespace ResourceMapLauncher
                 return;
             }
             var win = new ToolboxWindow(_root, ShowAnnouncement, OpenHotkeySettings, OpenLogFile,
-                () => _ = CheckForUpdatesAsync(false), () => _ = ExportDiagnosticsAsync()) { Owner = this };
+                () => _ = CheckForUpdatesAsync(false), () => _ = ExportDiagnosticsAsync());
             _toolbox = win;
-            win.Closed += (_, __) => { _toolbox = null; };
+            var wasMinimized = WindowState == WindowState.Minimized;
+            win.Closed += (_, __) =>
+            {
+                _toolbox = null;
+                // Closing the toolbox must not minimize the main launcher. Restore it
+                // if the owned-window activation path changed its state.
+                if (!wasMinimized && WindowState == WindowState.Minimized)
+                {
+                    WindowState = WindowState.Normal;
+                    try { Activate(); } catch { }
+                }
+            };
             win.Show();
         }
 

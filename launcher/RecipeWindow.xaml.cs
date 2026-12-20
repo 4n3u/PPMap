@@ -2,9 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Runtime.Serialization.Json;
-using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -17,11 +15,8 @@ namespace ResourceMapLauncher
     public partial class RecipeWindow : Window
     {
         private readonly string _root;
-        private readonly HttpClient _http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(180) };
         private List<RecipeCatalogEntry> _catalog = new List<RecipeCatalogEntry>();
-        private HashSet<int> _learned = new HashSet<int>();
         private bool _initializing;
-        private bool _capturing;
 
         public RecipeWindow(string root)
         {
@@ -31,7 +26,6 @@ namespace ResourceMapLauncher
             MethodBox.SelectedValue = "all";
             QualityBox.SelectedValue = "all";
             DifficultyBox.SelectedValue = "all";
-            StateBox.SelectedValue = "all";
             _initializing = false;
             UpdateSearchPlaceholder();
             LoadData();
@@ -104,21 +98,18 @@ namespace ResourceMapLauncher
 
         private void LoadData()
         {
+            // Static local dictionary only. No recipe capture and no learned-state cache.
             var file = ReadJson<RecipeCatalogFile>(Path.Combine(_root, "state", "recipe_catalog.json"));
             _catalog = file?.entries ?? new List<RecipeCatalogEntry>();
-            var state = ReadJson<RecipeStateFile>(Path.Combine(_root, "state", "recipe_state.json"));
-            _learned = new HashSet<int>(state?.learned ?? new List<int>());
             HeaderCount.Text = $"共 {_catalog.Count} 道";
-            DataNotice.Text = state == null
-                ? "尚未抓取菜谱状态；点击“抓取菜谱”读取运行中游戏。"
-                : "";
+            DataNotice.Text = "";
             BuildStats();
             ApplyFilters();
         }
 
-        private Button MakeStat(string title, string value, Color accent, string tag, Action onClick)
+        private Button MakeStat(string title, string value, Color accent, Action onClick)
         {
-            var btn = new Button { Style = (Style)FindResource("StatStyle"), Tag = tag, ToolTip = "点击筛选" };
+            var btn = new Button { Style = (Style)FindResource("StatStyle"), ToolTip = "点击筛选" };
             var panel = new StackPanel();
             var titleRow = new StackPanel { Orientation = Orientation.Horizontal };
             titleRow.Children.Add(new Border
@@ -138,24 +129,28 @@ namespace ResourceMapLauncher
         {
             StatsPanel.Children.Clear();
             int total = _catalog.Count;
-            int learnedMatched = _catalog.Count(e => e.id != null && int.TryParse(e.id, out var id) && _learned.Contains(id));
-            StatsPanel.Children.Add(MakeStat("已学菜谱", $"{learnedMatched} / {total}", Color.FromRgb(0x7D, 0x9B, 0x4E), "learned", () =>
+            StatsPanel.Children.Add(MakeStat("全部菜谱", $"{total} 道", Color.FromRgb(0x7D, 0x9B, 0x4E), () =>
             {
-                _initializing = true; StateBox.SelectedValue = "learned"; _initializing = false; ApplyFilters();
+                _initializing = true;
+                MethodBox.SelectedValue = "all";
+                QualityBox.SelectedValue = "all";
+                DifficultyBox.SelectedValue = "all";
+                _initializing = false;
+                ApplyFilters();
             }));
-            StatsPanel.Children.Add(MakeStat("煮锅", $"{_catalog.Count(e => e.method == "煮锅")} 道", Color.FromRgb(0x7D, 0x9B, 0x4E), "煮锅", () =>
+            StatsPanel.Children.Add(MakeStat("煮锅", $"{_catalog.Count(e => e.method == "煮锅")} 道", Color.FromRgb(0x7D, 0x9B, 0x4E), () =>
             {
                 _initializing = true; MethodBox.SelectedValue = "煮锅"; _initializing = false; ApplyFilters();
             }));
-            StatsPanel.Children.Add(MakeStat("烤箱", $"{_catalog.Count(e => e.method == "烤箱")} 道", Color.FromRgb(0x8A, 0x4F, 0xA0), "烤箱", () =>
+            StatsPanel.Children.Add(MakeStat("烤箱", $"{_catalog.Count(e => e.method == "烤箱")} 道", Color.FromRgb(0x8A, 0x4F, 0xA0), () =>
             {
                 _initializing = true; MethodBox.SelectedValue = "烤箱"; _initializing = false; ApplyFilters();
             }));
-            StatsPanel.Children.Add(MakeStat("榨汁机", $"{_catalog.Count(e => e.method == "榨汁机")} 道", Color.FromRgb(0xB5, 0x83, 0x1D), "榨汁机", () =>
+            StatsPanel.Children.Add(MakeStat("榨汁机", $"{_catalog.Count(e => e.method == "榨汁机")} 道", Color.FromRgb(0xB5, 0x83, 0x1D), () =>
             {
                 _initializing = true; MethodBox.SelectedValue = "榨汁机"; _initializing = false; ApplyFilters();
             }));
-            FilterSummary.Text = $"已学 {learnedMatched} / {total}";
+            FilterSummary.Text = $"共 {total} 道";
         }
 
         private void Filter_Changed(object sender, EventArgs e)
@@ -197,7 +192,6 @@ namespace ResourceMapLauncher
             var method = (MethodBox.SelectedValue as string) ?? "all";
             var quality = (QualityBox.SelectedValue as string) ?? "all";
             var difficulty = (DifficultyBox.SelectedValue as string) ?? "all";
-            var state = (StateBox.SelectedValue as string) ?? "all";
             var cards = new List<RecipeCard>();
             foreach (var e in _catalog)
             {
@@ -207,19 +201,10 @@ namespace ResourceMapLauncher
                 if (method != "all" && e.method != method) continue;
                 if (quality != "all" && e.quality != quality) continue;
                 if (difficulty != "all" && e.difficulty != difficulty) continue;
-                int? id = int.TryParse(e.id, out var rid) ? rid : (int?)null;
-                bool learned = id.HasValue && _learned.Contains(id.Value);
-                if (state == "learned" && !learned) continue;
-                if (state == "missing" && learned) continue;
-                if (state != "all" && !id.HasValue) continue;
                 Color bg, border, qcolor;
                 if (e.quality == "gold") { bg = GoldBg; border = GoldBorder; qcolor = Color.FromRgb(0xB5, 0x83, 0x1D); }
                 else if (e.quality == "purple") { bg = PurpleBg; border = PurpleBorder; qcolor = Color.FromRgb(0x8A, 0x4F, 0xA0); }
                 else { bg = GreenBg; border = GreenBorder; qcolor = Color.FromRgb(0x6F, 0x8E, 0x46); }
-                string badge; Color bbg, bfg;
-                if (!id.HasValue) { badge = "待匹配"; bbg = Color.FromRgb(0xEF, 0xE8, 0xD9); bfg = Color.FromRgb(0x8A, 0x73, 0x50); }
-                else if (learned) { badge = "已学"; bbg = Color.FromRgb(0xE8, 0xF0, 0xDC); bfg = Color.FromRgb(0x54, 0x73, 0x3B); }
-                else { badge = "未学"; bbg = Color.FromRgb(0xFB, 0xEA, 0xE3); bfg = Color.FromRgb(0xA9, 0x53, 0x3B); }
                 cards.Add(new RecipeCard
                 {
                     Name = e.name ?? "",
@@ -232,99 +217,15 @@ namespace ResourceMapLauncher
                     Taste = e.tastetype ?? "",
                     Difficulty = e.difficulty ?? "",
                     Description = e.description ?? "",
-                    Badge = badge,
                     Icon = LoadIcon(e.icon),
                     QualityBrush = Brush(qcolor),
                     CardBackground = Brush(bg),
-                    CardBorder = Brush(border),
-                    BadgeBackground = Brush(bbg),
-                    BadgeForeground = Brush(bfg)
+                    CardBorder = Brush(border)
                 });
             }
             CardsControl.ItemsSource = cards;
             EmptyHint.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
             ResultCount.Text = $"显示 {cards.Count} / {_catalog.Count}";
-        }
-
-        private async void CaptureRecipe_Click(object sender, RoutedEventArgs e)
-        {
-            if (_capturing) return;
-            _capturing = true;
-            CaptureRecipeButton.IsEnabled = false;
-            CaptureRecipeButton.Content = "抓取中…";
-            DataNotice.Text = "正在只抓取运行中游戏的菜谱状态…";
-            try
-            {
-                using var req = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:8791/api/recipe/capture");
-                req.Headers.TryAddWithoutValidation("X-PetitPlanet-Action", "1");
-                using var resp = await _http.SendAsync(req);
-                var text = await resp.Content.ReadAsStringAsync();
-                var result = ReadJsonText<RecipeCaptureResponse>(text);
-                if (result == null || !result.ok)
-                {
-                    var err = result?.error ?? $"HTTP {(int)resp.StatusCode}";
-                    if (err.Contains("capture_in_progress")) err = "其他抓取正在进行，请稍后再试";
-                    else if (err.Contains("WinError 5") || err.Contains("拒绝访问")) err = "读取游戏进程被拒绝，请以管理员身份运行";
-                    DataNotice.Text = "菜谱抓取失败：" + err;
-                    return;
-                }
-                LoadData();
-                DataNotice.Text = $"已抓取菜谱状态：已学 {result.learned} / {result.total} 条（CookModule）";
-            }
-            catch (Exception ex)
-            {
-                DataNotice.Text = "菜谱抓取失败：无法连接本地服务（" + ex.Message + "）";
-            }
-            finally
-            {
-                _capturing = false;
-                CaptureRecipeButton.IsEnabled = true;
-                CaptureRecipeButton.Content = "抓取菜谱";
-            }
-        }
-
-        private async void ClearRecipeCache_Click(object sender, RoutedEventArgs e)
-        {
-            if (_capturing) return;
-            if (MessageBox.Show("清除菜谱缓存后，已学记录会回到未学状态，下一次抓取会重新建立缓存。继续吗？",
-                    "清除菜谱缓存", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-                return;
-            _capturing = true;
-            ClearRecipeCacheButton.IsEnabled = false;
-            try
-            {
-                using var req = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:8791/api/recipe/cache/clear");
-                req.Headers.TryAddWithoutValidation("X-PetitPlanet-Action", "1");
-                using var resp = await _http.SendAsync(req);
-                var text = await resp.Content.ReadAsStringAsync();
-                var result = ReadJsonText<RecipeCaptureResponse>(text);
-                if (result == null || !result.ok)
-                {
-                    DataNotice.Text = "清除菜谱缓存失败：" + (result?.error ?? $"HTTP {(int)resp.StatusCode}");
-                    return;
-                }
-                LoadData();
-                DataNotice.Text = "菜谱缓存已清除；下次抓取菜谱将重新建立进度缓存";
-            }
-            catch (Exception ex)
-            {
-                DataNotice.Text = "清除菜谱缓存失败：无法连接本地服务（" + ex.Message + "）";
-            }
-            finally
-            {
-                _capturing = false;
-                ClearRecipeCacheButton.IsEnabled = true;
-            }
-        }
-
-        private static T? ReadJsonText<T>(string json) where T : class
-        {
-            try
-            {
-                using var ms = new MemoryStream(Encoding.UTF8.GetBytes(json));
-                return (T?)new DataContractJsonSerializer(typeof(T)).ReadObject(ms);
-            }
-            catch { return null; }
         }
     }
 }

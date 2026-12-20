@@ -8,7 +8,6 @@ PSS/Windows build fails to release them on PssFreeSnapshot.
 Mode returns:
   map    -> snapshot_collect.capture() state dict
   codex  -> star map dict
-  recipe -> recipe state dict
 """
 import argparse
 import json
@@ -24,7 +23,7 @@ sys.path.insert(0, HERE)
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("mode", choices=("map", "codex", "recipe"))
+    ap.add_argument("mode", choices=("map", "codex"))
     ap.add_argument("--output", required=True)
     ap.add_argument("--refresh-terrain", action="store_true")
     args = ap.parse_args()
@@ -32,10 +31,8 @@ def main():
         import snapshot_collect
         if args.mode == "map":
             result = snapshot_collect.capture(refresh_terrain=args.refresh_terrain)
-        elif args.mode == "codex":
-            result = snapshot_collect.capture_codex()
         else:
-            result = snapshot_collect.capture_recipes()
+            result = snapshot_collect.capture_codex()
         tmp = args.output + ".tmp"
         with open(tmp, "w", encoding="utf8") as f:
             json.dump(result, f, ensure_ascii=False, separators=(",", ":"), default=str)

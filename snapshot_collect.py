@@ -277,7 +277,7 @@ def capture(pid=None, refresh_terrain=False):
             # addresses; every later capture re-reads their current maxStars.
             try:
                 import codex_collector
-                codex_collector.collect(snap, pid=pid, identity=game_identity)
+                codex_collector.collect(snap, pid=pid, identity=game_identity, scan=True)
             except Exception as ce:
                 print("codex_refresh_failed", type(ce).__name__, ce, flush=True)
             # Rebuild only for a real terrain content change, a map change, a
@@ -398,24 +398,9 @@ def capture_codex(pid=None):
     from snapshot import Snapshot as _Snapshot
     with _Snapshot(pid=pid, manual_once=True, identity=game_identity) as snap:
         import codex_collector
-        stars = codex_collector.collect(snap, pid=pid, identity=game_identity)
+        stars = codex_collector.collect(snap, pid=pid, identity=game_identity, scan=True)
     return stars
 
-
-def capture_recipes(pid=None):
-    """PSS snapshot that only refreshes the player's cooking recipe state."""
-    from game_process import find_game_process, process_identity
-    if pid is None:
-        identity = find_game_process()
-        pid = identity["pid"]
-    else:
-        identity = process_identity(pid)
-        if not identity:
-            raise RuntimeError("PetitPlanet.exe is not running")
-    from snapshot import Snapshot as _Snapshot
-    with _Snapshot(pid=pid, manual_once=True, identity=identity) as snap:
-        import recipe_collector
-        return recipe_collector.collect(snap, pid=pid)
 
 
 if __name__ == "__main__":

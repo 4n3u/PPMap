@@ -200,9 +200,9 @@
             <TextBlock Text="菜谱" FontSize="19" FontWeight="Bold" Foreground="#3F2E1C" Margin="0,2,0,2"/>
             <StackPanel Orientation="Horizontal">
               <Border Background="#E9F1DC" BorderBrush="#C9DAB0" BorderThickness="1" CornerRadius="9" Padding="8,2">
-                <TextBlock Text="v1.0.4" FontSize="10" FontWeight="Bold" Foreground="#4D6D37"/>
+                <TextBlock Text="v1.0.5" FontSize="10" FontWeight="Bold" Foreground="#4D6D37"/>
               </Border>
-              <TextBlock x:Name="HeaderCount" Text="共 77 道" FontSize="10" Foreground="#8B7454" Margin="8,0,0,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="HeaderCount" Text="共 157 道" FontSize="10" Foreground="#8B7454" Margin="8,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </StackPanel>
           <Button Grid.Column="2" Style="{StaticResource CloseStyle}" Click="Close_Click" VerticalAlignment="Top">
@@ -229,8 +229,6 @@
               <ColumnDefinition Width="118"/>
               <ColumnDefinition Width="118"/>
               <ColumnDefinition Width="122"/>
-              <ColumnDefinition Width="118"/>
-              <ColumnDefinition Width="196"/>
               <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
             <Grid Grid.Column="0" Margin="0,0,8,0">
@@ -257,31 +255,11 @@
               <ComboBoxItem Content="宴客" Tag="宴客"/>
               <ComboBoxItem Content="秘制" Tag="秘制"/>
             </ComboBox>
-            <ComboBox x:Name="StateBox" Grid.Column="4" Style="{StaticResource FilterComboStyle}" SelectedValuePath="Tag" SelectionChanged="Filter_Changed" Margin="0,0,8,0">
-              <ComboBoxItem Content="全部状态" Tag="all"/>
-              <ComboBoxItem Content="已学" Tag="learned"/>
-              <ComboBoxItem Content="未学" Tag="missing"/>
-            </ComboBox>
-            <StackPanel Grid.Column="5" Orientation="Horizontal">
-              <Button x:Name="CaptureRecipeButton" Style="{StaticResource PrimaryStyle}" Content="抓取菜谱" Click="CaptureRecipe_Click"
-                      ToolTip="只通过 PSS 读取运行中游戏的 CookModule 菜谱学习状态，不刷新地图、图鉴和地形"/>
-              <Button x:Name="ClearRecipeCacheButton" Style="{StaticResource SecondaryStyle}" Content="清除缓存" Margin="6,0,0,0"
-                      Click="ClearRecipeCache_Click" ToolTip="只清除菜谱已学进度缓存；下次抓取会重新建立缓存"/>
-            </StackPanel>
-            <TextBlock x:Name="ResultCount" Grid.Column="6" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="#8A7454"/>
+            <TextBlock x:Name="ResultCount" Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="#8A7454"/>
           </Grid>
         </Border>
 
-        <Border Grid.Row="2" CornerRadius="11" Background="#F7EFDF" BorderBrush="#E6D3B0" BorderThickness="1" Padding="11,8" Margin="0,0,0,8">
-          <StackPanel>
-            <TextBlock FontSize="11" Foreground="#7E6542" TextWrapping="Wrap">
-              <Run FontWeight="Bold" Foreground="#5C4529">说明：</Run><Run Text="配方资料按当前版本菜谱整理；‘已学’状态只抓取运行中游戏的 CookModule 菜谱数据，不影响地图和图鉴。点击“抓取菜谱”刷新。"/>
-            </TextBlock>
-            <TextBlock FontSize="11" Foreground="#7E6542" TextWrapping="Wrap" Margin="0,3,0,0">
-              <Run FontWeight="Bold" Foreground="#5C4529">菜谱状态：</Run><Run Text="绿色品质 = 入门配方，紫色品质 = 中期配方，金色品质 = 后期配方；未学配方也会显示，方便查看缺口。当前配方资料覆盖 77 道，游戏内菜品为 157 道，完整资料仍在补全。"/>
-            </TextBlock>
-          </StackPanel>
-        </Border>
+
 
         <Grid Grid.Row="3" Margin="2,0,2,7">
           <TextBlock x:Name="DataNotice" FontSize="11" Foreground="#A56C2E" VerticalAlignment="Center"/>
@@ -308,13 +286,7 @@
                         <Image Source="{Binding Icon}" Width="48" Height="48" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
                       </Border>
                       <StackPanel Grid.Column="1" Margin="9,0,0,0">
-                        <Grid>
-                          <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                          <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="Bold" Foreground="#3F2E1C" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                          <Border Grid.Column="1" CornerRadius="8" Background="{Binding BadgeBackground}" Padding="6,2" Margin="5,0,0,0">
-                            <TextBlock Text="{Binding Badge}" FontSize="9.5" FontWeight="Bold" Foreground="{Binding BadgeForeground}"/>
-                          </Border>
-                        </Grid>
+                        <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="Bold" Foreground="#3F2E1C" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
                           <TextBlock Text="{Binding Method}" FontSize="10.5" Foreground="#8A7454"/>
                           <TextBlock Text=" · " FontSize="10.5" Foreground="#C0AA86"/>

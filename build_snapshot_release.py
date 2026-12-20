@@ -28,7 +28,7 @@ CODE = [
     'capture_diagnostics.py',
     'fish_shadow_info.py',
     'live_collector.py', 'runtime_reader.py', 'decode_metadata.py', 'entity_extract.py',
-    'codex_collector.py', 'recipe_collector.py', 'world_ops.py', 'build_terrain_height.py',
+    'codex_collector.py', 'world_ops.py', 'build_terrain_height.py',
     'field_audit.py',
 ]
 for name in CODE:

@@ -31,7 +31,6 @@ _last_error_kind = ""
 _last_error_category = ""
 _last_error_code = None
 _codex_busy = False
-_recipe_busy = False
 _auto_lock = threading.Lock()
 _auto_on = False
 _auto_interval = 10.0
@@ -79,9 +78,9 @@ def clear_all_caches():
         os.makedirs(STATE, exist_ok=True)
         with open(TERRAIN, "w", encoding="utf8") as f:
             json.dump(terrain_base, f, ensure_ascii=False)
-        # Long-term Codex/recipe progress is intentionally preserved across
-        # Stop Service and app exit. Use the explicit cache-clear actions to
-        # remove star_map.json / recipe_state.json.
+        # Long-term Codex progress is intentionally preserved across
+        # Stop Service and app exit. Use the explicit Codex cache-clear action
+        # to remove star_map.json.
         if not os.path.exists(STARS):
             with open(STARS, "w", encoding="utf8") as f:
                 json.dump({}, f)
@@ -230,6 +229,12 @@ def _run_capture_worker(mode, refresh_terrain=False, timeout=900, trigger="manua
                 mode=mode, stdout=stdout, stderr=stderr, returncode=proc.returncode)
             raise failure
         event["ok"] = True
+        # Surface the PSS clone reaper line in launcher.log as well as the
+        # detailed capture-resources.jsonl event (success stdout is normally
+        # not echoed to the long-running server).
+        for line in stdout.splitlines():
+            if line.startswith("[pss]"):
+                print(line, flush=True)
         return data
     except Exception as exc:
         if failure is None:
@@ -265,34 +270,6 @@ def _run_capture_worker(mode, refresh_terrain=False, timeout=900, trigger="manua
             pass
 
 
-def recipe_capture_now():
-    """Refresh only the player's cooking recipe state from a PSS snapshot."""
-    global _recipe_busy
-    with _lock:
-        if _stopping:
-            return {"ok": False, "error": "service_stopping"}
-        if _busy or _codex_busy or _recipe_busy:
-            return {"ok": False, "error": "capture_in_progress"}
-        _recipe_busy = True
-    try:
-        print("[recipe] begin", flush=True)
-        state = _run_capture_worker("recipe", trigger="manual")
-        print(f"[recipe] ok total={state['total']} learned={state['learned_count']}", flush=True)
-        return {"ok": True, "total": state["total"], "learned": state["learned_count"]}
-    except Exception as exc:
-        info = _error_info(exc)
-        if not isinstance(exc, WorkerCaptureError):
-            _record_capture_failure("recipe", f"{type(exc).__name__}: {exc}",
-                                    info.get("legacy_kind", "other"), info.get("code"),
-                                    info.get("category"))
-        print(f"[recipe] failed error={type(exc).__name__}: {exc}", flush=True)
-        return {"ok": False, "error": f"{type(exc).__name__}: {exc}",
-                "error_kind": info.get("legacy_kind", "other"),
-                "error_code": info.get("code"), "error_category": info.get("category")}
-    finally:
-        _recipe_busy = False
-
-
 def codex_capture_now():
     """Refresh only the player's Codex data from a PSS snapshot.
 
@@ -303,7 +280,7 @@ def codex_capture_now():
     with _lock:
         if _stopping:
             return {"ok": False, "error": "service_stopping"}
-        if _busy or _codex_busy or _recipe_busy:
+        if _busy or _codex_busy:
             return {"ok": False, "error": "capture_in_progress"}
         _codex_busy = True
     try:
@@ -330,7 +307,7 @@ def clear_codex_cache():
     with _lock:
         if _stopping:
             return {"ok": False, "error": "service_stopping"}
-        if _busy or _codex_busy or _recipe_busy:
+        if _busy or _codex_busy:
             return {"ok": False, "error": "capture_in_progress"}
         for name in ("star_map.json", "codex_objects.json"):
             try:
@@ -338,20 +315,6 @@ def clear_codex_cache():
             except OSError:
                 pass
     return {"ok": True, "cleared": True, "kind": "codex"}
-
-
-def clear_recipe_cache():
-    """Remove the long-term recipe progress cache on explicit user request."""
-    with _lock:
-        if _stopping:
-            return {"ok": False, "error": "service_stopping"}
-        if _busy or _codex_busy or _recipe_busy:
-            return {"ok": False, "error": "capture_in_progress"}
-        try:
-            os.remove(os.path.join(STATE, "recipe_state.json"))
-        except OSError:
-            pass
-    return {"ok": True, "cleared": True, "kind": "recipe"}
 
 
 def status():
@@ -515,7 +478,7 @@ def capture_now(refresh_terrain=False, trigger="manual"):
     with _lock:
         if _stopping:
             return {"ok": False, "error": "service_stopping"}
-        if _busy or _codex_busy or _recipe_busy:
+        if _busy or _codex_busy:
             return {"ok": False, "error": "capture_in_progress"}
         _busy = True
     started = time.monotonic()
@@ -745,14 +708,8 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/codex/capture":
                 self._json(200, codex_capture_now())
                 return
-            if path == "/api/recipe/capture":
-                self._json(200, recipe_capture_now())
-                return
             if path == "/api/codex/cache/clear":
                 self._json(200, clear_codex_cache())
-                return
-            if path == "/api/recipe/cache/clear":
-                self._json(200, clear_recipe_cache())
                 return
             if path == "/api/auto":
                 n = int(self.headers.get("Content-Length") or 0)

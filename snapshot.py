@@ -4,6 +4,10 @@ from ctypes import wintypes as w
 k=c.WinDLL('kernel32',use_last_error=True);n=c.WinDLL('ntdll')
 k.OpenProcess.argtypes=[w.DWORD,w.BOOL,w.DWORD];k.OpenProcess.restype=w.HANDLE
 k.GetCurrentProcess.restype=w.HANDLE;k.CloseHandle.argtypes=[w.HANDLE]
+k.DuplicateHandle.argtypes=[w.HANDLE,w.HANDLE,w.HANDLE,c.POINTER(w.HANDLE),w.DWORD,w.BOOL,w.DWORD];k.DuplicateHandle.restype=w.BOOL
+k.GetProcessId.argtypes=[w.HANDLE];k.GetProcessId.restype=w.DWORD
+k.TerminateProcess.argtypes=[w.HANDLE,w.UINT];k.TerminateProcess.restype=w.BOOL
+k.WaitForSingleObject.argtypes=[w.HANDLE,w.DWORD];k.WaitForSingleObject.restype=w.DWORD
 k.PssCaptureSnapshot.argtypes=[w.HANDLE,w.DWORD,w.DWORD,c.POINTER(w.HANDLE)];k.PssCaptureSnapshot.restype=w.DWORD
 k.PssQuerySnapshot.argtypes=[w.HANDLE,c.c_int,c.c_void_p,w.DWORD];k.PssQuerySnapshot.restype=w.DWORD
 k.PssFreeSnapshot.argtypes=[w.HANDLE,w.HANDLE];k.PssFreeSnapshot.restype=w.DWORD
@@ -16,6 +20,7 @@ k.VirtualQueryEx.argtypes=[w.HANDLE,c.c_void_p,c.POINTER(MBI),c.c_size_t];k.Virt
 POLICY_PATH=os.path.join(os.path.dirname(os.path.abspath(__file__)),'sampling-policy.json')
 LAST_PHASE='init'
 LAST_RELEASE_ERROR=None
+LAST_CLONE_RECOVERY=None
 def set_phase(phase):
  global LAST_PHASE
  LAST_PHASE=phase
@@ -50,7 +55,7 @@ class Snapshot:
  def __init__(self,pid=None,manual_once=False,identity=None):
   # A manual capture may supply the current PID after a game restart; there is
   # no baked-in PID default (the server discovers it from the running game).
-  self.pid=int(os.environ.get('PETITPLANET_PID', pid if pid is not None else 0));self.target=None;self.snap=w.HANDLE();self.handle=w.HANDLE();self._manual_once=manual_once
+  self.pid=int(os.environ.get('PETITPLANET_PID', pid if pid is not None else 0));self.target=None;self.snap=w.HANDLE();self.handle=w.HANDLE();self.mine=w.HANDLE();self.clone_pid=0;self._closed=False;self._manual_once=manual_once
   self.expected_identity=identity
   self.identity=None
  def __enter__(self):
@@ -73,28 +78,100 @@ class Snapshot:
   set_phase('pss_query')
   error=k.PssQuerySnapshot(self.snap,1,c.byref(self.handle),c.sizeof(self.handle))
   if error:self.__exit__(None,None,None);raise _pss_error(error,'PssQuerySnapshot')
+  # PssFreeSnapshot can invalidate self.handle before the kernel has finished
+  # reaping a long-lived VA clone. Keep our own process reference and PID
+  # while the query handle is still valid, so __exit__ can finish the job.
+  set_phase('pss_claim')
+  if not self._claim_clone():
+   error=c.get_last_error() or 6
+   self.__exit__(None,None,None)
+   raise OSError(error,'PssQuerySnapshot clone handle claim')
   set_phase('pss_ready')
   return self
- def __exit__(self,*args):
-  # PssQuerySnapshot returns a handle to the VA-clone snapshot process. It
-  # must be closed explicitly; otherwise each capture leaves an empty
-  # PetitPlanet.exe clone behind (0 threads, large private commit), eventually
-  # causing PSS 1450/1455 commitment-limit failures.
-  global LAST_RELEASE_ERROR
-  set_phase('pss_release')
-  if self.handle and self.handle.value:
-   k.CloseHandle(self.handle)
-   self.handle=w.HANDLE()
-  if self.snap.value:
-   err=k.PssFreeSnapshot(k.GetCurrentProcess(),self.snap)
-   if err:
-    set_phase('pss_release_failed')
-    print('Snapshot free error',err,flush=True)
-    _record_release_error(err)
+ def _claim_clone(self):
+  cur=k.GetCurrentProcess()
+  if not k.DuplicateHandle(cur,self.handle,cur,c.byref(self.mine),0,False,2):
+   return False
+  p=int(k.GetProcessId(self.mine) or 0)
+  if not p or p==self.pid:
+   k.CloseHandle(self.mine);self.mine=w.HANDLE()
+   return False
+  self.clone_pid=p
+  return True
+ def _reap(self):
+  # On this Windows build a VA clone held for more than about a second can
+  # survive PssFreeSnapshot AND worker exit while retaining its private
+  # commit. Reopen the saved PID explicitly and terminate that shadow
+  # process. self.mine stays open until this finishes so the PID cannot be
+  # reused by an unrelated process in between.
+  global LAST_CLONE_RECOVERY
+  p=int(self.clone_pid or 0)
+  r={'pid':p,'ok':False,'stage':'invalid','error':0,'wait':None}
+  LAST_CLONE_RECOVERY=r
+  if not p or p==int(self.pid):return r
+  h=k.OpenProcess(0x00100000|0x0001|0x1000,False,p)
+  if not h:
+   e=c.get_last_error();r.update(stage='open_failed',error=e)
+   print('[pss] clone',p,'reap open failed err',e,flush=True)
+   return r
+  try:
+   q=k.WaitForSingleObject(h,0)
+   if q==0:
+    r.update(ok=True,stage='already_exited',wait=q)
+    return r
+   if not k.TerminateProcess(h,0):
+    e=c.get_last_error()
+    # It may have exited between the wait above and TerminateProcess.
+    if k.WaitForSingleObject(h,0)==0:
+     r.update(ok=True,stage='already_exited',wait=0)
+     return r
+    r.update(stage='terminate_failed',error=e,wait=q)
+    print('[pss] clone',p,'terminate failed err',e,flush=True)
+    return r
+   q=k.WaitForSingleObject(h,3000);r.update(wait=q)
+   if q==0:
+    r.update(ok=True,stage='terminated')
+    print('[pss] clone',p,'terminated',flush=True)
    else:
+    r.update(stage='wait_timeout')
+    print('[pss] clone',p,'terminate wait result',q,flush=True)
+   return r
+  finally:k.CloseHandle(h)
+ def __exit__(self,*args):
+  # PssFreeSnapshot reports success but, for a clone held for several seconds,
+  # may leave the zero-thread VA clone alive with GB-scale private commit.
+  # Closing handles or exiting the worker alone is not a reliable reclaim.
+  # Free the snapshot, then explicitly terminate the owned clone by its saved
+ # PID. Clearing clone_pid makes this cleanup idempotent: callers may invoke
+ # __exit__ early and then again when their context manager unwinds.
+  if self._closed:return
+  self._closed=True
+  set_phase('pss_release')
+  err=0
+  try:
+   if self.handle and self.handle.value:
+    k.CloseHandle(self.handle)
+    self.handle=w.HANDLE()
+   if self.snap.value:
+    err=k.PssFreeSnapshot(k.GetCurrentProcess(),self.snap)
+    self.snap=w.HANDLE()
+    if err:
+     set_phase('pss_release_failed')
+     print('Snapshot free error',err,flush=True)
+     _record_release_error(err)
+   if self.clone_pid:
+    set_phase('pss_reap')
+    r=self._reap()
+    if not err:
+     set_phase('pss_reaped' if r.get('ok') else 'pss_reap_failed')
+   elif not err:
     set_phase('pss_released')
-   self.snap=w.HANDLE()
-  if self.target:k.CloseHandle(self.target);self.target=None
+  finally:
+   if self.mine.value:k.CloseHandle(self.mine)
+   self.mine=w.HANDLE()
+   self.clone_pid=0
+   if self.target:k.CloseHandle(self.target)
+   self.target=None
  def read(self,address,size):
   b=c.create_string_buffer(size);nread=c.c_size_t()
   ok=k.ReadProcessMemory(self.handle,c.c_void_p(int(address)),b,size,c.byref(nread))

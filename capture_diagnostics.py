@@ -16,7 +16,7 @@ import sys
 import time
 from ctypes import wintypes as w
 
-APP_VERSION = "v1.0.4"
+APP_VERSION = "v1.0.5"
 
 
 def is_windows():

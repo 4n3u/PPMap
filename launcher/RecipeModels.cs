@@ -27,24 +27,6 @@ namespace ResourceMapLauncher
         [DataMember(Name = "tastetype")] public string? tastetype { get; set; }
     }
 
-    [DataContract]
-    public class RecipeStateFile
-    {
-        [DataMember(Name = "captured_at")] public long captured_at { get; set; }
-        [DataMember(Name = "total")] public int total { get; set; }
-        [DataMember(Name = "learned_count")] public int learned_count { get; set; }
-        [DataMember(Name = "learned")] public List<int>? learned { get; set; }
-        [DataMember(Name = "all_ids")] public List<int>? all_ids { get; set; }
-    }
-
-    [DataContract]
-    public class RecipeCaptureResponse
-    {
-        [DataMember(Name = "ok")] public bool ok { get; set; }
-        [DataMember(Name = "total")] public int total { get; set; }
-        [DataMember(Name = "learned")] public int learned { get; set; }
-        [DataMember(Name = "error")] public string? error { get; set; }
-    }
 
     public class RecipeCard
     {
@@ -58,12 +40,9 @@ namespace ResourceMapLauncher
         public string Taste { get; set; } = "";
         public string Difficulty { get; set; } = "";
         public string Description { get; set; } = "";
-        public string Badge { get; set; } = "";
         public ImageSource? Icon { get; set; }
         public Brush QualityBrush { get; set; } = Brushes.Gray;
         public Brush CardBackground { get; set; } = Brushes.Transparent;
         public Brush CardBorder { get; set; } = Brushes.Transparent;
-        public Brush BadgeBackground { get; set; } = Brushes.Transparent;
-        public Brush BadgeForeground { get; set; } = Brushes.Gray;
     }
 }
