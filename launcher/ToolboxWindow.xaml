@@ -22,7 +22,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#EADCC2"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_EADCC2}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -59,7 +59,7 @@
 
     <Style x:Key="LinkStyle" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Foreground" Value="#8A7454"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_8A7454}"/>
       <Setter Property="FontSize" Value="10.5"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Background" Value="Transparent"/>
@@ -74,13 +74,13 @@
       </Setter>
       <Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Foreground" Value="#52733D"/>
+          <Setter Property="Foreground" Value="{DynamicResource T_52733D}"/>
         </Trigger>
       </Style.Triggers>
     </Style>
   </Window.Resources>
 
-  <Border x:Name="Root" CornerRadius="20" Background="#FFFCF6" BorderBrush="#DCC9A7" BorderThickness="1" ClipToBounds="True">
+  <Border x:Name="Root" CornerRadius="20" Background="{DynamicResource B_FFFCF6}" BorderBrush="{DynamicResource E_DCC9A7}" BorderThickness="1" ClipToBounds="True">
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
@@ -89,7 +89,7 @@
       </Grid.RowDefinitions>
 
       <!-- header -->
-      <Border Grid.Row="0" Background="#F7EFDE" BorderBrush="#EBDCC0" BorderThickness="0,0,0,1" Padding="22,17,16,14"
+      <Border Grid.Row="0" Background="{DynamicResource B_F7EFDE}" BorderBrush="{DynamicResource E_EBDCC0}" BorderThickness="0,0,0,1" Padding="22,17,16,14"
               MouseLeftButtonDown="Header_MouseLeftButtonDown">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -97,21 +97,21 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <Border Width="48" Height="48" CornerRadius="14" Background="#F1E3C5" BorderBrush="#E3D0AA" BorderThickness="1">
+          <Border Width="48" Height="48" CornerRadius="14" Background="{DynamicResource B_F1E3C5}" BorderBrush="{DynamicResource E_E3D0AA}" BorderThickness="1">
             <Image Source="pack://application:,,,/Assets/app_icon.png" Width="40" Height="40" Stretch="Uniform"/>
           </Border>
           <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="PETITPLANET TOOLBOX" FontSize="9.5" FontWeight="Bold" Foreground="#9A7D53"/>
-            <TextBlock Text="工具箱·设置" FontSize="19" FontWeight="Bold" Foreground="#3F2E1C" Margin="0,2,0,2"/>
+            <TextBlock Text="PETITPLANET TOOLBOX" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource T_9A7D53}"/>
+            <TextBlock Text="工具箱·设置" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}" Margin="0,2,0,2"/>
             <StackPanel Orientation="Horizontal">
-              <Border Background="#E9F1DC" BorderBrush="#C9DAB0" BorderThickness="1" CornerRadius="9" Padding="8,2">
-                <TextBlock Text="v1.0.5" FontSize="10" FontWeight="Bold" Foreground="#4D6D37"/>
+              <Border Background="{DynamicResource B_E9F1DC}" BorderBrush="{DynamicResource E_C9DAB0}" BorderThickness="1" CornerRadius="9" Padding="8,2">
+                <TextBlock Text="v1.0.6" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource T_4D6D37}"/>
               </Border>
-              <TextBlock Text="功能与设置" FontSize="10" Foreground="#8B7454" Margin="8,0,0,0" VerticalAlignment="Center"/>
+              <TextBlock Text="功能与设置" FontSize="10" Foreground="{DynamicResource T_8B7454}" Margin="8,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </StackPanel>
           <Button Grid.Column="2" Style="{StaticResource CloseStyle}" Click="Close_Click" VerticalAlignment="Top">
-            <TextBlock Text="×" FontSize="20" Foreground="#8B7454" Margin="0,-2,0,0"/>
+            <TextBlock Text="×" FontSize="20" Foreground="{DynamicResource T_8B7454}" Margin="0,-2,0,0"/>
           </Button>
         </Grid>
       </Border>
@@ -120,7 +120,7 @@
       <UniformGrid x:Name="ToolsGrid" Grid.Row="1" Columns="4" Margin="28,20,28,10" VerticalAlignment="Top">
           <Button Style="{StaticResource TileStyle}" Click="Codex_Click" ToolTip="查看生物图鉴与收集进度">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Border Width="88" Height="88" CornerRadius="22" Background="#F2E2C0" BorderBrush="#E4CDA4" BorderThickness="1">
+              <Border Width="88" Height="88" CornerRadius="22" Background="{DynamicResource B_F2E2C0}" BorderBrush="{DynamicResource E_E4CDA4}" BorderThickness="1">
                 <Viewbox Width="66" Height="66" Margin="0">
                   <Canvas Width="100" Height="100">
                     <Path Data="M50 19 C39 11 23 11 10 17 L10 82 C23 76 39 76 50 84 C61 76 77 76 90 82 L90 17 C77 11 61 11 50 19 Z"
@@ -133,12 +133,12 @@
                   </Canvas>
                 </Viewbox>
               </Border>
-              <TextBlock Text="图鉴" FontSize="15" FontWeight="Bold" Foreground="#3F2E1C" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+              <TextBlock Text="图鉴" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </StackPanel>
           </Button>
           <Button Style="{StaticResource TileStyle}" Click="Recipe_Click" ToolTip="菜谱">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-              <Border Width="88" Height="88" CornerRadius="22" Background="#F2E2C0" BorderBrush="#E4CDA4" BorderThickness="1">
+              <Border Width="88" Height="88" CornerRadius="22" Background="{DynamicResource B_F2E2C0}" BorderBrush="{DynamicResource E_E4CDA4}" BorderThickness="1">
                 <Viewbox Width="66" Height="66" Margin="0">
                   <Canvas Width="100" Height="100">
                     <Path Data="M30 66 C17 60 13 46 21 35 C26 27 36 23 44 27 C48 14 62 8 73 14 C81 8 92 12 96 22 C99 34 92 44 81 45 C82 57 76 63 67 66 Z"
@@ -149,19 +149,19 @@
                   </Canvas>
                 </Viewbox>
               </Border>
-              <TextBlock Text="菜谱" FontSize="15" FontWeight="Bold" Foreground="#3F2E1C" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+              <TextBlock Text="菜谱" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </StackPanel>
           </Button>
           <Button Style="{StaticResource TileStyle}" Click="Xingguang_Click" ToolTip="打开星光小站：星布谷地信息聚合（菜价、交易、互助、交友）">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
               <Image Source="pack://application:,,,/Assets/xingguang.png" Width="88" Height="88" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
-              <TextBlock Text="星光小站" FontSize="15" FontWeight="Bold" Foreground="#3F2E1C" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+              <TextBlock Text="星光小站" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </StackPanel>
           </Button>
           <Button Style="{StaticResource TileStyle}" Click="AutoFish_Click" ToolTip="打开 Petit Planet AutoFish 的 GitHub 页面（外部工具，不随本工具分发）">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
               <Image Source="pack://application:,,,/Assets/autofish.png" Width="88" Height="88" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
-              <TextBlock Text="自动钓鱼" FontSize="15" FontWeight="Bold" Foreground="#3F2E1C" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+              <TextBlock Text="自动钓鱼" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </StackPanel>
           </Button>
           <Border Height="148" Background="Transparent"/>
@@ -171,7 +171,7 @@
         </UniformGrid>
 
       <!-- footer -->
-      <Border Grid.Row="2" Background="#FFFAEE" BorderBrush="#EBDCC0" BorderThickness="0,1,0,0" Padding="24,10,24,12">
+      <Border Grid.Row="2" Background="{DynamicResource B_FFFAEE}" BorderBrush="{DynamicResource E_EBDCC0}" BorderThickness="0,1,0,0" Padding="24,10,24,12">
         <Grid>
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
@@ -180,18 +180,18 @@
           <Grid Grid.Row="0">
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <Button Style="{StaticResource LinkStyle}" Click="Announcement_Click" Content="使用公告"/>
-            <TextBlock Text="·" FontSize="10" Foreground="#C4B18F" Margin="6,0"/>
+            <TextBlock Text="·" FontSize="10" Foreground="{DynamicResource T_C4B18F}" Margin="6,0"/>
             <Button Style="{StaticResource LinkStyle}" Click="Update_Click" Content="检查更新"/>
-            <TextBlock Text="·" FontSize="10" Foreground="#C4B18F" Margin="6,0"/>
+            <TextBlock Text="·" FontSize="10" Foreground="{DynamicResource T_C4B18F}" Margin="6,0"/>
             <Button Style="{StaticResource LinkStyle}" Click="Hotkey_Click" Content="快捷键"/>
-            <TextBlock Text="·" FontSize="10" Foreground="#C4B18F" Margin="6,0"/>
+            <TextBlock Text="·" FontSize="10" Foreground="{DynamicResource T_C4B18F}" Margin="6,0"/>
             <Button Style="{StaticResource LinkStyle}" Click="Log_Click" Content="打开日志"/>
-            <TextBlock Text="·" FontSize="10" Foreground="#C4B18F" Margin="6,0"/>
+            <TextBlock Text="·" FontSize="10" Foreground="{DynamicResource T_C4B18F}" Margin="6,0"/>
             <Button Style="{StaticResource LinkStyle}" Click="Diagnostics_Click" Content="下载完整日志"/>
           </StackPanel>
-            <TextBlock Text="Windows 10/11 · 64 位" FontSize="10" Foreground="#A18A67" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+            <TextBlock Text="Windows 10/11 · 64 位" FontSize="10" Foreground="{DynamicResource T_A18A67}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </Grid>
-          <TextBlock Grid.Row="1" Margin="0,8,0,0" FontSize="10" Foreground="#8A7454" TextWrapping="Wrap"
+          <TextBlock Grid.Row="1" Margin="0,8,0,0" FontSize="10" Foreground="{DynamicResource T_8A7454}" TextWrapping="Wrap"
                      Text="工具箱内部分数据与工具功能可能来自他人或外部项目，与地图资源软件本身无关；请自行确认来源、授权与使用风险。"/>
         </Grid>
       </Border>

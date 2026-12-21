@@ -54,6 +54,34 @@ def current_game_pid():
     return current_game_identity()["pid"]
 
 
+def save_player_uid(uid):
+    """Remember the currently detected game account for the next capture."""
+    try:
+        uid = int(uid or 0)
+    except (TypeError, ValueError):
+        return
+    if uid <= 0:
+        return
+    try:
+        path = os.path.join(HERE, "state", "config.json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        current = {}
+        try:
+            with open(path, encoding="utf-8-sig") as f:
+                old = json.load(f)
+            if isinstance(old, dict):
+                current = old
+        except Exception:
+            pass
+        current["player_uid"] = uid
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf8") as f:
+            json.dump(current, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, path)
+    except Exception:
+        pass
+
+
 def configured_uid():
     """World discovery needs the player UID after a game restart. The server
     process may not inherit PP_PLAYER_UID, so fall back to state/config.json."""
@@ -219,10 +247,32 @@ def capture(pid=None, refresh_terrain=False):
             # when the content hash is unchanged.
             terrain_ok = False
             terrain_hash = ""
+            _probe = None
             try:
                 import world_ops
+                import codex_collector
                 from runtime_reader import Reader as _ProbeReader
                 _probe = _ProbeReader(snap)
+                # Reuse one heap scan for the classes needed by terrain, world
+                # discovery, codex and the collector. The snapshot is frozen,
+                # so cached hits are valid for this whole capture.
+                if hasattr(snap, "scan_heap_classes"):
+                    prewarm_indices = (
+                        world_ops.TGRID_CLASS_INDEX,
+                        world_ops.TYPE_INDEX["core"],
+                        world_ops.TYPE_INDEX["sync"],
+                        world_ops.TYPE_INDEX["entity"],
+                        world_ops.TYPE_INDEX["camera"],
+                        22648,
+                        1466,
+                        codex_collector.CODEX_CLASS,
+                    )
+                    try:
+                        snap.scan_heap_classes([
+                            p for p in (_probe.klass(i) for i in prewarm_indices) if p
+                        ])
+                    except Exception as pe:
+                        print("heap_prewarm_failed", type(pe).__name__, pe, flush=True)
                 terrain_ok = bool(world_ops.extract_terrain(snap, _probe))
                 if terrain_ok:
                     terrain_hash = _terrain_hash()
@@ -237,7 +287,7 @@ def capture(pid=None, refresh_terrain=False):
             with contextlib.redirect_stdout(_quiet):
                 col = live_collector.Collector(
                     rate=20.0, write_hz=1000.0, duration=0.35,
-                    uid=configured_uid() or None, skip_aux=True)
+                    uid=configured_uid() or None, skip_aux=True, reader=_probe)
                 # Same-map static data: reefs are replayed and mineral
                 # coordinates reused; only mineral hp/count/presence is live.
                 # Force/missing terrain, a map change, or a genuine terrain
@@ -277,7 +327,17 @@ def capture(pid=None, refresh_terrain=False):
             # addresses; every later capture re-reads their current maxStars.
             try:
                 import codex_collector
-                codex_collector.collect(snap, pid=pid, identity=game_identity, scan=True)
+                # The just-captured player is the authoritative account. The
+                # discovery file can be reused across a same-process account
+                # switch, so col.player_uid alone may still name the old one.
+                latest = getattr(col, "latest_state", None) or {}
+                pnow = latest.get("player") or {}
+                current_uid = int(pnow.get("uid") or pnow.get("player_uid")
+                                  or getattr(col, "player_uid", 0) or 0)
+                if current_uid > 0:
+                    save_player_uid(current_uid)
+                codex_collector.collect(snap, pid=pid, identity=game_identity, scan=True,
+                                        uid=current_uid, reader=_probe)
             except Exception as ce:
                 print("codex_refresh_failed", type(ce).__name__, ce, flush=True)
             # Rebuild only for a real terrain content change, a map change, a
@@ -398,7 +458,24 @@ def capture_codex(pid=None):
     from snapshot import Snapshot as _Snapshot
     with _Snapshot(pid=pid, manual_once=True, identity=game_identity) as snap:
         import codex_collector
-        stars = codex_collector.collect(snap, pid=pid, identity=game_identity, scan=True)
+        # Find the account that is actually loaded now. A configured UID can
+        # be stale after switching accounts; discovery falls back to the
+        # camera-closest PlayerSyncData. If discovery fails, use a fresh map
+        # rather than merging a possibly different account's history.
+        uid = configured_uid() or 0
+        try:
+            import world_ops
+            from runtime_reader import Reader as _ProbeReader
+            report = world_ops.discover_world(snap, _ProbeReader(snap), uid=uid or None)
+            detected = int(report.get("player_uid") or 0)
+            if detected > 0:
+                uid = detected
+                save_player_uid(uid)
+        except Exception as ue:
+            print("codex_uid_detect_failed", type(ue).__name__, ue, flush=True)
+            uid = 0
+        stars = codex_collector.collect(snap, pid=pid, identity=game_identity, scan=True,
+                                        uid=uid)
     return stars
 
 

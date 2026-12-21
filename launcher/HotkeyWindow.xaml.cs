@@ -12,6 +12,7 @@ namespace ResourceMapLauncher
         public HotkeyWindow(HotkeySettings current)
         {
             InitializeComponent();
+            WindowFrame.AddRoundedFrame(this, Root, "E_DCC9A7");
             CaptureBox.Text = current.capture ?? "";
             AutoBox.Text = current.toggleAuto ?? "";
             Result = new HotkeySettings { capture = CaptureBox.Text, toggleAuto = AutoBox.Text };

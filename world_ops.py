@@ -63,6 +63,8 @@ def dictionary(snap, p, stride):
 
 def scan_class(snap, target):
     """Find every heap word equal to the Il2CppClass pointer (4 MB bridge reads)."""
+    if hasattr(snap, "find_heap_class"):
+        return snap.find_heap_class(target)
     found = []
     for m in snap.regions():
         if not (0x70000000000 <= m["base"] < 0x80000000000):
@@ -101,31 +103,38 @@ def discover_world(snap, r, uid=None):
     report["gameassembly_base"] = hex(r.base)
     report["classes"] = {k: hex(v) for k, v in klass.items()}
 
-    regions = [m for m in snap.regions()
-               if 0x70000000000 <= m["base"] < 0x80000000000
-               and m["state"] == 0x1000 and not (m["protect"] & 0x100)
-               and (m["protect"] & 0xFF) in (2, 4, 8)]
     wanted = {klass["core"]: "core", klass["sync"]: "sync", klass["entity"]: "entity",
               klass["camera"]: "camera"}
     matches = {v: [] for v in wanted.values()}
     scanned = 0
     errors = 0
-    chunk = 4 * 1024 * 1024
-    for m in regions:
-        base, size = m["base"], m["size"]
-        for off in range(0, size, chunk):
-            n = min(chunk, size - off)
-            try:
-                data = snap.read(base + off, n)
-            except Exception:
-                errors += 1
-                continue
-            scanned += len(data)
-            words = np.frombuffer(data, dtype="<u8")
-            for kclass, name in wanted.items():
-                ix = np.flatnonzero(words == kclass)
-                for j in ix:
-                    matches[name].append(base + off + int(j) * 8)
+    if hasattr(snap, "scan_heap_classes"):
+        found_by_ptr, stats = snap.scan_heap_classes(list(wanted.keys()), return_stats=True)
+        for kclass, name in wanted.items():
+            matches[name] = found_by_ptr.get(int(kclass), [])
+        scanned = stats["bytes"]
+        errors = stats["errors"]
+    else:
+        regions = [m for m in snap.regions()
+                   if 0x70000000000 <= m["base"] < 0x80000000000
+                   and m["state"] == 0x1000 and not (m["protect"] & 0x100)
+                   and (m["protect"] & 0xFF) in (2, 4, 8)]
+        chunk = 4 * 1024 * 1024
+        for m in regions:
+            base, size = m["base"], m["size"]
+            for off in range(0, size, chunk):
+                n = min(chunk, size - off)
+                try:
+                    data = snap.read(base + off, n)
+                except Exception:
+                    errors += 1
+                    continue
+                scanned += len(data)
+                words = np.frombuffer(data, dtype="<u8")
+                for kclass, name in wanted.items():
+                    ix = np.flatnonzero(words == kclass)
+                    for j in ix:
+                        matches[name].append(base + off + int(j) * 8)
     report["scan"] = {"bytes": scanned, "errors": errors,
                       "seconds": round(time.perf_counter() - t0, 3),
                       "counts": {k: len(v) for k, v in matches.items()}}
@@ -164,7 +173,7 @@ def discover_world(snap, r, uid=None):
             count = snap.u32(val + fs["_count"])
             items = snap.u64(val + fs["_components"])
             ids = snap.u64(val + fs["_indexToId"])
-            stride = struct.unpack("<H", snap.read(snap.u64(items) + 0x116, 2))[0]
+            stride = struct.unpack("<H", snap.read(snap.u64(items) + r.element_size_offset, 2))[0]
             gp = struct.unpack("<" + str(count) + "Q", snap.read(ids + 32, count * 8))
             vp = struct.unpack("<" + str(count) + "Q", snap.read(items + 32, count * stride)) \
                 if stride == 8 else ()
@@ -293,7 +302,7 @@ def read_tarray2d(snap, r, obj):
     height = snap.u32(obj + fs["_height"])
     raw = snap.u64(obj + fs["rawData"])
     arr_k = snap.u64(raw)
-    stride = struct.unpack("<H", snap.read(arr_k + 0x116, 2))[0]
+    stride = struct.unpack("<H", snap.read(arr_k + r.element_size_offset, 2))[0]
     n = snap.u64(raw + 24)
     if n > 4_000_000 or stride not in (1, 2, 4, 8, 9, 12, 16):
         raise ValueError(f"unexpected array n={n} stride={stride}")

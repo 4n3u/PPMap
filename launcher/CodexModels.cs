@@ -57,8 +57,8 @@ namespace ResourceMapLauncher
 
         public string CategoryLabel => Category == "fish" ? "鱼类" : Category == "insect" ? "昆虫" : Category == "coast" ? "海岸生物" : Category;
         public string QualityLabel => Quality == "white" ? "白色品质" : Quality == "purple" ? "紫色品质" : Quality == "gold" ? "金色品质" : "品质未知";
-        public Color QualityColor => Quality == "gold" ? Color.FromRgb(0xB5, 0x83, 0x1D) : Quality == "purple" ? Color.FromRgb(0x8A, 0x4F, 0xA0) : Color.FromRgb(0x92, 0x7E, 0x5A);
-        public Color QualityTint => Quality == "gold" ? Color.FromRgb(0xFB, 0xF0, 0xD2) : Quality == "purple" ? Color.FromRgb(0xF1, 0xE5, 0xF5) : Color.FromRgb(0xF3, 0xEC, 0xDD);
+        public Color QualityColor => Quality == "gold" ? ThemeManager.Color(0xB5, 0x83, 0x1D) : Quality == "purple" ? ThemeManager.Color(0x8A, 0x4F, 0xA0) : ThemeManager.Color(0x92, 0x7E, 0x5A);
+        public Color QualityTint => Quality == "gold" ? ThemeManager.Color(0xFB, 0xF0, 0xD2) : Quality == "purple" ? ThemeManager.Color(0xF1, 0xE5, 0xF5) : ThemeManager.Color(0xF3, 0xEC, 0xDD);
     }
 
     public class CodexCard

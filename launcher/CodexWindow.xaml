@@ -22,7 +22,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#EADCC2"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_EADCC2}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -40,13 +40,13 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="14" Background="#FFF8EA" BorderBrush="#EAD7B4" BorderThickness="1" Padding="11,8">
+            <Border x:Name="Bd" CornerRadius="14" Background="{DynamicResource B_FFF8EA}" BorderBrush="{DynamicResource E_EAD7B4}" BorderThickness="1" Padding="11,8">
               <ContentPresenter/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#FFFDF6"/>
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#D8B77E"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_FFFDF6}"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource E_D8B77E}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -56,18 +56,18 @@
 
     <Style x:Key="PrimaryStyle" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Foreground" Value="#FFFDF4"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_FFFDF4}"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="12" Background="#6F9550" Padding="14,7">
+            <Border x:Name="Bd" CornerRadius="12" Background="{DynamicResource B_6F9550}" Padding="14,7">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#5F8443"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_5F8443}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -78,21 +78,21 @@
 
     <Style x:Key="SecondaryStyle" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Foreground" Value="#7C6648"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_7C6648}"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="12" Background="#FFFAF0" BorderBrush="#DDC8A5" BorderThickness="1" Padding="14,7">
+            <Border x:Name="Bd" CornerRadius="12" Background="{DynamicResource B_FFFAF0}" BorderBrush="{DynamicResource E_DDC8A5}" BorderThickness="1" Padding="14,7">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#F6ECD9"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_F6ECD9}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#EFE1C7"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_EFE1C7}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -101,7 +101,7 @@
     </Style>
     <Style x:Key="LinkStyle" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Foreground" Value="#8A7454"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_8A7454}"/>
       <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Background" Value="Transparent"/>
@@ -116,7 +116,7 @@
       </Setter>
       <Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Foreground" Value="#52733D"/>
+          <Setter Property="Foreground" Value="{DynamicResource T_52733D}"/>
         </Trigger>
       </Style.Triggers>
     </Style>
@@ -124,7 +124,7 @@
     <Style x:Key="FilterBoxStyle" TargetType="TextBox">
       <Setter Property="Height" Value="34"/>
       <Setter Property="FontSize" Value="12"/>
-      <Setter Property="Foreground" Value="#4A3521"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_4A3521}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="9,0"/>
@@ -133,17 +133,17 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="Bd" CornerRadius="11" Background="#FFFDF7" BorderBrush="#E0CDAA" BorderThickness="1">
+            <Border x:Name="Bd" CornerRadius="11" Background="{DynamicResource B_FFFDF7}" BorderBrush="{DynamicResource E_E0CDAA}" BorderThickness="1">
               <ScrollViewer x:Name="PART_ContentHost" Margin="9,0" VerticalAlignment="Center"
                             HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#D8B77E"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource E_D8B77E}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#B58A4F"/>
-                <Setter TargetName="Bd" Property="Background" Value="#FFF8E8"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource E_B58A4F}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_FFF8E8}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -152,7 +152,7 @@
     </Style>
 
     <Style x:Key="FilterComboItemStyle" TargetType="ComboBoxItem">
-      <Setter Property="Foreground" Value="#4A3521"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_4A3521}"/>
       <Setter Property="FontSize" Value="12"/>
       <Setter Property="Padding" Value="10,7"/>
       <Setter Property="Template">
@@ -163,10 +163,10 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsHighlighted" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#F3E7D0"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_F3E7D0}"/>
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#E8F0DC"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_E8F0DC}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -177,7 +177,7 @@
     <Style x:Key="FilterComboStyle" TargetType="ComboBox">
       <Setter Property="Height" Value="34"/>
       <Setter Property="FontSize" Value="12"/>
-      <Setter Property="Foreground" Value="#4A3521"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_4A3521}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="ItemContainerStyle" Value="{StaticResource FilterComboItemStyle}"/>
@@ -186,7 +186,7 @@
         <Setter.Value>
           <ControlTemplate TargetType="ComboBox">
             <Grid>
-              <Border x:Name="Bd" CornerRadius="11" Background="#FFFDF7" BorderBrush="#E0CDAA" BorderThickness="1"/>
+              <Border x:Name="Bd" CornerRadius="11" Background="{DynamicResource B_FFFDF7}" BorderBrush="{DynamicResource E_E0CDAA}" BorderThickness="1"/>
               <ToggleButton x:Name="ToggleButton" Focusable="False" ClickMode="Press"
                             IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                 <ToggleButton.Template>
@@ -200,11 +200,11 @@
                                 Content="{TemplateBinding SelectionBoxItem}"
                                 ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
                                 ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"/>
-              <TextBlock Text="⌄" FontSize="14" Foreground="#8A6B43" HorizontalAlignment="Right"
+              <TextBlock Text="⌄" FontSize="14" Foreground="{DynamicResource T_8A6B43}" HorizontalAlignment="Right"
                          VerticalAlignment="Center" Margin="0,0,11,0" IsHitTestVisible="False"/>
               <Popup x:Name="Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                      AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
-                <Border CornerRadius="11" Background="#FFFCF6" BorderBrush="#DCC9A7" BorderThickness="1"
+                <Border CornerRadius="11" Background="{DynamicResource B_FFFCF6}" BorderBrush="{DynamicResource E_DCC9A7}" BorderThickness="1"
                         Padding="4" Margin="0,4,0,0" MinWidth="126">
                   <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
                     <ItemsPresenter/>
@@ -214,10 +214,10 @@
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#D8B77E"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource E_D8B77E}"/>
               </Trigger>
               <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#B58A4F"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource E_B58A4F}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -226,7 +226,7 @@
     </Style>
   </Window.Resources>
 
-  <Border x:Name="Root" CornerRadius="20" Background="#FFFCF6" BorderBrush="#DCC9A7" BorderThickness="1" ClipToBounds="True">
+  <Border x:Name="Root" CornerRadius="20" Background="{DynamicResource B_FFFCF6}" BorderBrush="{DynamicResource E_DCC9A7}" BorderThickness="1" ClipToBounds="True">
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
@@ -234,7 +234,7 @@
       </Grid.RowDefinitions>
 
       <!-- header -->
-      <Border Grid.Row="0" Background="#F7EFDE" BorderBrush="#EBDCC0" BorderThickness="0,0,0,1" Padding="22,17,16,14"
+      <Border Grid.Row="0" Background="{DynamicResource B_F7EFDE}" BorderBrush="{DynamicResource E_EBDCC0}" BorderThickness="0,0,0,1" Padding="22,17,16,14"
               MouseLeftButtonDown="Header_MouseLeftButtonDown">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -242,21 +242,21 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <Border Width="48" Height="48" CornerRadius="14" Background="#F1E3C5" BorderBrush="#E3D0AA" BorderThickness="1">
+          <Border Width="48" Height="48" CornerRadius="14" Background="{DynamicResource B_F1E3C5}" BorderBrush="{DynamicResource E_E3D0AA}" BorderThickness="1">
             <Image Source="pack://application:,,,/Assets/app_icon.png" Width="40" Height="40" Stretch="Uniform"/>
           </Border>
           <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="生物收集进度" FontSize="9.5" FontWeight="Bold" Foreground="#9A7D53"/>
-            <TextBlock Text="图鉴" FontSize="19" FontWeight="Bold" Foreground="#3F2E1C" Margin="0,2,0,2"/>
+            <TextBlock Text="生物收集进度" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource T_9A7D53}"/>
+            <TextBlock Text="图鉴" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}" Margin="0,2,0,2"/>
             <StackPanel Orientation="Horizontal">
-              <Border Background="#E9F1DC" BorderBrush="#C9DAB0" BorderThickness="1" CornerRadius="9" Padding="8,2">
-                <TextBlock Text="v1.0.5" FontSize="10" FontWeight="Bold" Foreground="#4D6D37"/>
+              <Border Background="{DynamicResource B_E9F1DC}" BorderBrush="{DynamicResource E_C9DAB0}" BorderThickness="1" CornerRadius="9" Padding="8,2">
+                <TextBlock Text="v1.0.6" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource T_4D6D37}"/>
               </Border>
-              <TextBlock x:Name="HeaderCount" Text="共 317 种" FontSize="10" Foreground="#8B7454" Margin="8,0,0,0" VerticalAlignment="Center"/>
+              <TextBlock x:Name="HeaderCount" Text="共 317 种" FontSize="10" Foreground="{DynamicResource T_8B7454}" Margin="8,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </StackPanel>
           <Button Grid.Column="2" Style="{StaticResource CloseStyle}" Click="Close_Click" VerticalAlignment="Top">
-            <TextBlock Text="×" FontSize="20" Foreground="#8B7454" Margin="0,-2,0,0"/>
+            <TextBlock Text="×" FontSize="20" Foreground="{DynamicResource T_8B7454}" Margin="0,-2,0,0"/>
           </Button>
         </Grid>
       </Border>
@@ -273,7 +273,7 @@
 
         <WrapPanel x:Name="StatsPanel" Grid.Row="0" Margin="0,0,-10,5"/>
 
-        <Border Grid.Row="1" CornerRadius="14" Background="#FFF8EA" BorderBrush="#EAD7B4" BorderThickness="1" Padding="11,10" Margin="0,0,0,10">
+        <Border Grid.Row="1" CornerRadius="14" Background="{DynamicResource B_FFF8EA}" BorderBrush="{DynamicResource E_EAD7B4}" BorderThickness="1" Padding="11,10" Margin="0,0,0,10">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="180"/>
@@ -287,7 +287,7 @@
             <Grid Grid.Column="0" Margin="0,0,9,0">
               <TextBox x:Name="SearchBox" Style="{StaticResource FilterBoxStyle}" ToolTip="按名称搜索"
                        TextChanged="Filter_Changed"/>
-              <TextBlock x:Name="SearchPlaceholder" Text="搜索名称..." FontSize="12" Foreground="#B4A080"
+              <TextBlock x:Name="SearchPlaceholder" Text="搜索名称..." FontSize="12" Foreground="{DynamicResource T_B4A080}"
                          Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
             </Grid>
             <ComboBox x:Name="CategoryBox" Style="{StaticResource FilterComboStyle}" Grid.Column="1" Height="34" FontSize="12" SelectedValuePath="Tag"
@@ -324,24 +324,24 @@
                       Click="ClearCodexCache_Click" ToolTip="只清除图鉴进度缓存；下次抓取会重新建立缓存，不影响壁纸目录和其他数据"/>
             </StackPanel>
             <TextBlock x:Name="ResultCount" Grid.Column="6" HorizontalAlignment="Right" VerticalAlignment="Center"
-                       FontSize="11" Foreground="#8A7454"/>
+                       FontSize="11" Foreground="{DynamicResource T_8A7454}"/>
           </Grid>
         </Border>
 
-        <Border Grid.Row="2" CornerRadius="11" Background="#F7EFDF" BorderBrush="#E6D3B0" BorderThickness="1" Padding="11,8" Margin="0,0,0,8">
+        <Border Grid.Row="2" CornerRadius="11" Background="{DynamicResource B_F7EFDF}" BorderBrush="{DynamicResource E_E6D3B0}" BorderThickness="1" Padding="11,8" Margin="0,0,0,8">
           <StackPanel>
-            <TextBlock FontSize="11" Foreground="#7E6542" TextWrapping="Wrap">
-              <Run FontWeight="Bold" Foreground="#5C4529">星级说明：</Run><Run Text="每项显示 3 颗星。亮星 = 游戏图鉴记录的最高星级，暗星 = 尚未解锁；先选择某一星级，再选择“未解锁”，即可查看还缺哪些该星级的生物。"/><Run Text="图鉴记录 1–3 星，炫彩是个体表现，不是图鉴星级。"/>
+            <TextBlock FontSize="11" Foreground="{DynamicResource T_7E6542}" TextWrapping="Wrap">
+              <Run FontWeight="Bold" Foreground="{DynamicResource T_5C4529}">星级说明：</Run><Run Text="每项显示 3 颗星。亮星 = 游戏图鉴记录的最高星级，暗星 = 尚未解锁；先选择某一星级，再选择“未解锁”，即可查看还缺哪些该星级的生物。"/><Run Text="图鉴记录 1–3 星，炫彩是个体表现，不是图鉴星级。"/>
             </TextBlock>
-            <TextBlock FontSize="11" Foreground="#7E6542" TextWrapping="Wrap" Margin="0,3,0,0">
-              <Run FontWeight="Bold" Foreground="#5C4529">品质说明：</Run><Run Text="白 / 紫 / 金来自游戏品质数据；选择品质 + “未解锁”可查看该品质还差哪些生物。点击上方品质或星级卡片可直接查看缺口。"/>
+            <TextBlock FontSize="11" Foreground="{DynamicResource T_7E6542}" TextWrapping="Wrap" Margin="0,3,0,0">
+              <Run FontWeight="Bold" Foreground="{DynamicResource T_5C4529}">品质说明：</Run><Run Text="白 / 紫 / 金来自游戏品质数据；选择品质 + “未解锁”可查看该品质还差哪些生物。点击上方品质或星级卡片可直接查看缺口。"/>
             </TextBlock>
           </StackPanel>
         </Border>
 
         <Grid Grid.Row="3" Margin="2,0,2,7">
-          <TextBlock x:Name="DataNotice" FontSize="11" Foreground="#A56C2E" VerticalAlignment="Center"/>
-          <TextBlock x:Name="FilterSummary" FontSize="11" Foreground="#8A7454" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+          <TextBlock x:Name="DataNotice" FontSize="11" Foreground="{DynamicResource T_A56C2E}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="FilterSummary" FontSize="11" Foreground="{DynamicResource T_8A7454}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         </Grid>
 
         <Grid Grid.Row="4">
@@ -373,20 +373,20 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                           </Grid.ColumnDefinitions>
-                          <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="Bold" Foreground="#3F2E1C"
+                          <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}"
                                      TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                           <Border Grid.Column="1" CornerRadius="8" Background="{Binding BadgeBackground}" Padding="6,2" Margin="5,0,0,0">
                             <TextBlock Text="{Binding StateBadge}" FontSize="9.5" FontWeight="Bold" Foreground="{Binding BadgeForeground}"/>
                           </Border>
                         </Grid>
                         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                          <TextBlock Text="{Binding CategoryLabel}" FontSize="10.5" Foreground="#8A7454"/>
-                          <TextBlock Text=" · " FontSize="10.5" Foreground="#C0AA86"/>
+                          <TextBlock Text="{Binding CategoryLabel}" FontSize="10.5" Foreground="{DynamicResource T_8A7454}"/>
+                          <TextBlock Text=" · " FontSize="10.5" Foreground="{DynamicResource T_C0AA86}"/>
                           <TextBlock Text="{Binding QualityLabel}" FontSize="10.5" FontWeight="Bold" Foreground="{Binding QualityBrush}"/>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                          <TextBlock Text="{Binding StarText}" FontSize="15" FontFamily="Segoe UI Symbol" Foreground="#C99A3B" VerticalAlignment="Center"/>
-                          <TextBlock Text="{Binding StarLabel}" FontSize="10" Foreground="#8A7454" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding StarText}" FontSize="15" FontFamily="Segoe UI Symbol" Foreground="{DynamicResource T_C99A3B}" VerticalAlignment="Center"/>
+                          <TextBlock Text="{Binding StarLabel}" FontSize="10" Foreground="{DynamicResource T_8A7454}" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </StackPanel>
                       </StackPanel>
                     </Grid>
@@ -395,7 +395,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </ScrollViewer>
-          <TextBlock x:Name="EmptyHint" Text="没有符合条件的图鉴项" FontSize="13" Foreground="#9A805A"
+          <TextBlock x:Name="EmptyHint" Text="没有符合条件的图鉴项" FontSize="13" Foreground="{DynamicResource T_9A805A}"
                      HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
         </Grid>
       </Grid>

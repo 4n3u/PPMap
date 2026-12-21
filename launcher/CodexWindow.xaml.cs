@@ -28,6 +28,7 @@ namespace ResourceMapLauncher
         public CodexWindow(string root)
         {
             InitializeComponent();
+            WindowFrame.AddRoundedFrame(this, Root, "E_DCC9A7");
             _root = root;
             _initializing = true;
             CategoryBox.SelectedValue = "all";
@@ -37,10 +38,18 @@ namespace ResourceMapLauncher
             _initializing = false;
             UpdateSearchPlaceholder();
             LoadCodex();
+            ThemeManager.ThemeChanged += OnThemeChanged;
             _starsTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _starsTimer.Tick += (_, __) => RefreshStarsIfChanged();
             _starsTimer.Start();
-            Closed += (_, __) => _starsTimer.Stop();
+            Closed += (_, __) => { _starsTimer.Stop(); ThemeManager.ThemeChanged -= OnThemeChanged; };
+        }
+
+        private void OnThemeChanged()
+        {
+            if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(OnThemeChanged)); return; }
+            if (!IsLoaded) return;
+            LoadCodex();
         }
 
         protected override void OnActivated(EventArgs e)
@@ -291,17 +300,17 @@ namespace ResourceMapLauncher
             });
             titleRow.Children.Add(new TextBlock
             {
-                Text = title, FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(0x49, 0x35, 0x1F))
+                Text = title, FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(ThemeManager.Color(0x49, 0x35, 0x1F))
             });
             panel.Children.Add(titleRow);
             panel.Children.Add(new TextBlock
             {
-                Text = first, FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromRgb(0x7E, 0x65, 0x42)), Margin = new Thickness(0, 4, 0, 0)
+                Text = first, FontSize = 10.5, Foreground = new SolidColorBrush(ThemeManager.Color(0x7E, 0x65, 0x42)), Margin = new Thickness(0, 4, 0, 0)
             });
             panel.Children.Add(new TextBlock
             {
                 Text = second, FontSize = 10.5, FontWeight = FontWeights.Bold,
-                Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(secondColor)), Margin = new Thickness(0, 2, 0, 0)
+                Foreground = new SolidColorBrush(ThemeManager.ColorFromHex(secondColor)), Margin = new Thickness(0, 2, 0, 0)
             });
             btn.Content = panel;
             btn.Click += StatCard_Click;
@@ -317,9 +326,9 @@ namespace ResourceMapLauncher
 
             var qualityDefs = new[]
             {
-                (key: "white", title: "白色品质", color: Color.FromRgb(0x92, 0x7E, 0x5A)),
-                (key: "purple", title: "紫色品质", color: Color.FromRgb(0x8A, 0x4F, 0xA0)),
-                (key: "gold", title: "金色品质", color: Color.FromRgb(0xB5, 0x83, 0x1D))
+                (key: "white", title: "白色品质", color: ThemeManager.Color(0x92, 0x7E, 0x5A)),
+                (key: "purple", title: "紫色品质", color: ThemeManager.Color(0x8A, 0x4F, 0xA0)),
+                (key: "gold", title: "金色品质", color: ThemeManager.Color(0xB5, 0x83, 0x1D))
             };
             foreach (var q in qualityDefs)
             {
@@ -332,7 +341,7 @@ namespace ResourceMapLauncher
             {
                 int u = _items.Count(i => i.MaxStars >= star);
                 int missing = total - u;
-                StatsPanel.Children.Add(MakeStatCard("star:" + star, star + " 星", Color.FromRgb(0xC9, 0x9A, 0x3B),
+                StatsPanel.Children.Add(MakeStatCard("star:" + star, star + " 星", ThemeManager.Color(0xC9, 0x9A, 0x3B),
                     $"已解锁 {u} / {total}", $"还差 {missing} 种未解锁", "#B44A32"));
             }
         }
@@ -399,32 +408,32 @@ namespace ResourceMapLauncher
                 if (ok)
                 {
                     badge = star == 0 ? "已解锁" : $"{star}星已解锁";
-                    badgeBg = Color.FromRgb(0xE8, 0xF0, 0xDC);
-                    badgeFg = Color.FromRgb(0x54, 0x73, 0x3B);
+                    badgeBg = ThemeManager.Color(0xE8, 0xF0, 0xDC);
+                    badgeFg = ThemeManager.Color(0x54, 0x73, 0x3B);
                 }
                 else
                 {
                     badge = star == 0 ? "未解锁" : $"缺{star}星";
-                    badgeBg = Color.FromRgb(0xFB, 0xEA, 0xE3);
-                    badgeFg = Color.FromRgb(0xA9, 0x53, 0x3B);
+                    badgeBg = ThemeManager.Color(0xFB, 0xEA, 0xE3);
+                    badgeFg = ThemeManager.Color(0xA9, 0x53, 0x3B);
                 }
                 Color cardBg, border;
                 if (item.Quality == "gold")
                 {
-                    cardBg = Color.FromRgb(0xFB, 0xEC, 0xBE);
-                    border = Color.FromRgb(0xD2, 0xA8, 0x4C);
+                    cardBg = ThemeManager.Color(0xFB, 0xEC, 0xBE);
+                    border = ThemeManager.Color(0xD2, 0xA8, 0x4C);
                 }
                 else if (item.Quality == "purple")
                 {
-                    cardBg = Color.FromRgb(0xF0, 0xDF, 0xF7);
-                    border = Color.FromRgb(0xB7, 0x7A, 0xC8);
+                    cardBg = ThemeManager.Color(0xF0, 0xDF, 0xF7);
+                    border = ThemeManager.Color(0xB7, 0x7A, 0xC8);
                 }
                 else
                 {
-                    cardBg = Color.FromRgb(0xF3, 0xEB, 0xDD);
-                    border = Color.FromRgb(0xBF, 0xAE, 0x92);
+                    cardBg = ThemeManager.Color(0xF3, 0xEB, 0xDD);
+                    border = ThemeManager.Color(0xBF, 0xAE, 0x92);
                 }
-                if (!ok) border = Color.FromRgb(0xD8, 0xA8, 0x98);
+                if (!ok) border = ThemeManager.Color(0xD8, 0xA8, 0x98);
 
                 cards.Add(new CodexCard
                 {
@@ -445,7 +454,7 @@ namespace ResourceMapLauncher
                     StarLabel = item.MaxStars == 0 ? "未解锁" : $"最高 {item.MaxStars} 星",
                     StateBadge = badge,
                     QualityBrush = qBrush,
-                    IconBackground = new SolidColorBrush(Color.FromRgb(0xFF, 0xFD, 0xF7)),
+                    IconBackground = new SolidColorBrush(ThemeManager.Color(0xFF, 0xFD, 0xF7)),
                     BadgeBackground = new SolidColorBrush(badgeBg),
                     BadgeForeground = new SolidColorBrush(badgeFg),
                     CardBackground = new SolidColorBrush(cardBg),

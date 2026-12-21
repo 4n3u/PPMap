@@ -26,6 +26,7 @@ namespace ResourceMapLauncher
         public UpdateWindow(ReleaseInfo info)
         {
             InitializeComponent();
+            WindowFrame.AddRoundedFrame(this, Root, "E_D9C7A5");
             _info = info;
             Loaded += (_, __) => Dispatcher.BeginInvoke(new Action(() => { FitWindow(); ClipRoundedRoot(); }), DispatcherPriority.Loaded);
             SizeChanged += (_, __) => ClipRoundedRoot();
@@ -38,16 +39,16 @@ namespace ResourceMapLauncher
 
             if (string.IsNullOrWhiteSpace(info.LanzouUrl))
             {
-                LanzouButton.Visibility = Visibility.Collapsed;
-                LanzouHint.Text = "";
+                LanzouChoicePanel.Visibility = Visibility.Collapsed;
+                LanzouCaption.Text = "";
             }
             else if (!string.IsNullOrWhiteSpace(info.LanzouPassword))
             {
-                LanzouHint.Text = "点击蓝奏云下载时会自动复制密码到剪贴板";
+                LanzouCaption.Text = "点击自动复制提取码";
             }
             else
             {
-                LanzouHint.Text = "蓝奏云备用下载";
+                LanzouCaption.Text = "蓝奏云备用下载";
             }
 
             if (string.IsNullOrWhiteSpace(_downloadUrl))

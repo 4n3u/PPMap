@@ -9,6 +9,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import glob
 import field_audit
 import capture_diagnostics as diag
 
@@ -17,6 +18,7 @@ STATE = os.path.join(HERE, "state")
 LIVE = os.path.join(STATE, "live-latest.json")
 TERRAIN = os.path.join(STATE, "terrain.json")
 STARS = os.path.join(STATE, "star_map.json")
+THEME = os.path.join(STATE, "theme.json")
 QUALITY = os.path.join(STATE, "quality_by_name.json")
 QUALITY_CONFIG = os.path.join(STATE, "quality_by_config.json")
 PAGE = os.path.join(HERE, "snapshot_view.html")
@@ -91,6 +93,26 @@ def clear_all_caches():
     _last_error_kind = ""
     _last_error_category = ""
     _last_error_code = None
+
+
+def read_theme():
+    try:
+        with open(THEME, encoding="utf-8-sig") as f:
+            theme = str(json.load(f).get("theme") or "")
+        return theme if theme in ("light", "dark") else None
+    except Exception:
+        return None
+
+
+def write_theme(theme):
+    theme = "dark" if theme == "dark" else "light" if theme == "light" else None
+    if theme is None:
+        return False
+    tmp = THEME + ".tmp"
+    with open(tmp, "w", encoding="utf8") as f:
+        json.dump({"theme": theme}, f, separators=(",", ":"))
+    os.replace(tmp, THEME)
+    return True
 
 
 def get_player_uid():
@@ -309,9 +331,14 @@ def clear_codex_cache():
             return {"ok": False, "error": "service_stopping"}
         if _busy or _codex_busy:
             return {"ok": False, "error": "capture_in_progress"}
-        for name in ("star_map.json", "codex_objects.json"):
+        for name in ("star_map.json", "star_map_owner.json", "codex_objects.json"):
             try:
                 os.remove(os.path.join(STATE, name))
+            except OSError:
+                pass
+        for path in glob.glob(os.path.join(STATE, "star_map_*.json")):
+            try:
+                os.remove(path)
             except OSError:
                 pass
     return {"ok": True, "cleared": True, "kind": "codex"}
@@ -634,6 +661,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/stars":
                 self._file(STARS, "application/json; charset=utf-8")
                 return
+            if path == "/api/theme":
+                self._json(200, {"theme": read_theme()})
+                return
             if path == "/api/quality":
                 self._file(QUALITY, "application/json; charset=utf-8")
                 return
@@ -704,6 +734,19 @@ class Handler(BaseHTTPRequestHandler):
                     _capture_requests_by_trigger[trigger] = _capture_requests_by_trigger.get(trigger, 0) + 1
                 r = capture_now(refresh_terrain=refresh, trigger=trigger)
                 self._json(200 if r.get("ok") else 500, r)
+                return
+            if path == "/api/theme":
+                n = int(self.headers.get("Content-Length") or 0)
+                raw = self.rfile.read(n) if 0 < n < 4096 else b"{}"
+                try:
+                    body = json.loads(raw.decode("utf8") or "{}")
+                except Exception:
+                    self._json(400, {"ok": False, "error": "bad_json"})
+                    return
+                if not write_theme(body.get("theme")):
+                    self._json(400, {"ok": False, "error": "invalid_theme"})
+                    return
+                self._json(200, {"ok": True, "theme": body.get("theme")})
                 return
             if path == "/api/codex/capture":
                 self._json(200, codex_capture_now())

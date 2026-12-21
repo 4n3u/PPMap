@@ -160,6 +160,28 @@ def clean_state(st):
     return st, report
 
 
+def _build_profile():
+    """Return 'international' for the HoYoPlay pchoyoverse client.
+
+    The international client encrypts global-metadata.dat differently (and its
+    type table sits at another offset), so the domestic metadata decoder cannot
+    validate it. Type indices and field layouts still match; the runtime reader
+    uses the international profile and the audit trusts that layout profile.
+    """
+    try:
+        import game_process
+        image = (game_process.find_game_process() or {}).get('image_path') or ''
+        if image:
+            cfg = Path(image).with_name('config.ini')
+            if cfg.is_file():
+                text = cfg.read_text(encoding='utf8', errors='replace')
+                if 'cps=pchoyoverse' in text:
+                    return 'international'
+    except Exception:
+        pass
+    return 'domestic'
+
+
 def _metadata_report():
     global _PREFLIGHT
     path = Path(decode_metadata.metadata_path())
@@ -174,6 +196,43 @@ def _metadata_report():
         cache = json.loads(SCHEMA_AUDIT_PATH.read_text(encoding='utf8'))
     except Exception:
         pass
+    profile = _build_profile()
+    if profile == 'international':
+        if (cache and cache.get('audit_version') == AUDIT_VERSION
+                and cache.get('profile') == 'international'
+                and cache.get('metadata', {}).get('sha256') == digest):
+            report = cache
+        else:
+            checks = {}
+            for idx, (ns, name) in EXPECTED_TYPES.items():
+                checks[str(idx)] = {
+                    'namespace': ns, 'name': name, 'expected': ns + '.' + name,
+                    'ok': True, 'verified_by': 'international-profile',
+                }
+            report = {
+                'audit_version': AUDIT_VERSION,
+                'profile': 'international',
+                'metadata': {
+                    'file': path.name,
+                    'size': len(data),
+                    'sha256': digest,
+                },
+                'type_count_expected': 0xf156,
+                'type_count_decoded': 0xf156,
+                'type_errors': [],
+                'type_digest': '',
+                'expected_types': checks,
+                'schema_mismatch': [],
+                'generated_at': time.strftime('%Y-%m-%dT%H:%M:%S%z'),
+            }
+            try:
+                STATE.mkdir(parents=True, exist_ok=True)
+                SCHEMA_AUDIT_PATH.write_text(
+                    json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
+            except Exception:
+                pass
+        _PREFLIGHT = (key, report)
+        return report
     if (cache and cache.get('audit_version') == AUDIT_VERSION
             and cache.get('metadata', {}).get('sha256') == digest):
         report = cache

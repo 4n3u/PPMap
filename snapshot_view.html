@@ -60,6 +60,11 @@
     .announce-foot small { color:#9a805a; font-size:11.5px; line-height:1.5; }
     .announce-enter { border:1px solid #577b3d; background:#6f9550; color:#fffdf5; border-radius:999px; padding:9px 20px; font:700 13px "Microsoft YaHei UI","Trebuchet MS",sans-serif; cursor:pointer; white-space:nowrap; box-shadow:0 4px 12px rgba(86,113,62,.22); }
     .announce-enter:hover { background:#5f8443; }
+    .announce-links { display:flex; justify-content:flex-end; align-items:flex-start; gap:16px; padding:4px 4px 12px; }
+    .announce-link { display:flex; flex-direction:column; align-items:center; gap:5px; width:62px; color:#7b6548; text-decoration:none; font-size:11px; font-weight:700; line-height:1.2; }
+    .announce-link img { width:42px; height:42px; border-radius:50%; object-fit:contain; background:transparent; box-shadow:0 3px 9px rgba(96,72,38,.16); transition:transform .12s ease, box-shadow .12s ease; }
+    .announce-link:hover { color:#3f2e1c; }
+    .announce-link:hover img { transform:translateY(-1px); box-shadow:0 5px 13px rgba(96,72,38,.24); }
     @media (max-width:640px) { .announce-overlay { padding:12px; } .announce-head, .announce-body, .announce-foot { padding-left:16px; padding-right:16px; } .announce-notes { grid-template-columns:1fr; } .announce-foot { align-items:flex-start; flex-direction:column; } }
     button.monitor { font:inherit; cursor:pointer; }
     button.monitor.on { color:#fff; background:#4f9a4b; border-color:#3f863f; box-shadow:0 2px 8px rgba(58,120,58,.25); }
@@ -88,8 +93,9 @@
     .map-tools button { width:34px; height:34px; padding:0; border-radius:50%; border:2px solid #d8b57e; background:rgba(255,249,234,.96); color:#5a4024; cursor:pointer; font-family:"Trebuchet MS",system-ui,sans-serif; font-size:17px; line-height:1; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 10px rgba(94,68,35,.15); transition:transform .12s ease,background .12s ease,border-color .12s ease; }
     .map-tools button:hover { background:#fff6e2; border-color:#b9803c; transform:translateY(-1px); }
     .map-tools button:active { transform:translateY(0) scale(.97); }
-    .map-hint { flex:1 1 auto; min-width:0; font-size:11px; color:#6e573a; background:transparent; border:0; padding:0 4px; border-radius:0; pointer-events:none; box-shadow:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .bottom-bar { position:fixed; left:16px; right:356px; bottom:14px; z-index:25; display:flex; align-items:center; gap:10px; min-height:58px; padding:9px 12px; background:rgba(255,250,238,.92); border:1px solid #ead7ae; border-radius:22px; box-shadow:0 14px 36px rgba(84,60,27,.16); backdrop-filter:blur(5px); }
+    .map-hint { flex:1 1 auto; min-width:0; font-size:10.5px; line-height:1.55; letter-spacing:.15px; color:#6e573a; background:transparent; border:0; padding:0 6px; border-radius:0; pointer-events:none; box-shadow:none; white-space:normal; overflow:hidden; }
+    .map-hint b { font-weight:700; }
+                .bottom-bar { position:fixed; left:16px; right:356px; bottom:14px; z-index:25; display:flex; align-items:center; gap:10px; min-height:58px; padding:9px 12px; background:rgba(255,250,238,.92); border:1px solid #ead7ae; border-radius:22px; box-shadow:0 14px 36px rgba(84,60,27,.16); backdrop-filter:blur(5px); }
     .map-label { paint-order:stroke; stroke:#fffdf6; stroke-width:2.4px; stroke-linejoin:round; font-weight:700; fill:#3e3528; pointer-events:none; font-family:"Microsoft YaHei UI","Trebuchet MS",sans-serif; }
     .map-label.mineral { fill:#4b4d35; }
     .map-label.player { fill:#b23b2b; }
@@ -209,24 +215,115 @@
     .rainbow-banner.flash { animation:rainbowBannerFlash 1.15s ease-out 2; }
     @media (max-width:760px) { .rainbow-banner { top:72px; } }
     /* Compass: promoted to a proper top-left map rose. */
-    .map-compass { position:fixed; left:16px; top:92px; z-index:24; width:96px; height:96px; pointer-events:none; filter:drop-shadow(0 7px 14px rgba(58,42,18,.18)); }
+    .map-compass { position:fixed; left:26px; top:92px; z-index:24; width:96px; height:96px; pointer-events:none; filter:drop-shadow(0 7px 14px rgba(58,42,18,.18)); }
     .map-compass svg { width:100%; height:100%; display:block; overflow:visible; }
 .map-compass { pointer-events:auto; }
 .map-compass.locked { filter:drop-shadow(0 0 8px rgba(173,96,35,.55)); }
 .map-compass [data-dir] { cursor:pointer; }
 .map-compass circle.compass-hit { fill:transparent; pointer-events:all; }
-.compass-hint { position:fixed; top:190px; left:64px; transform:translateX(-50%); z-index:23; pointer-events:none; white-space:nowrap; padding:2px 8px; border-radius:999px; border:1px solid rgba(214,185,138,.55); background:rgba(255,249,235,.82); color:#755e3d; font:600 10px/1.45 "Microsoft YaHei UI","Trebuchet MS",sans-serif; letter-spacing:.2px; box-shadow:0 3px 8px rgba(70,50,20,.12); text-shadow:0 1px 0 rgba(255,255,255,.65); }
-.view-unlock { position:fixed; left:118px; top:94px; z-index:26; width:43px; height:28px; border-radius:999px;
+.compass-hint { position:fixed; top:190px; left:26px; transform:none; z-index:23; pointer-events:none; white-space:nowrap; padding:2px 8px; border-radius:999px; border:1px solid rgba(214,185,138,.55); background:rgba(255,249,235,.82); color:#755e3d; font:600 10px/1.45 "Microsoft YaHei UI","Trebuchet MS",sans-serif; letter-spacing:.2px; box-shadow:0 3px 8px rgba(70,50,20,.12); text-shadow:0 1px 0 rgba(255,255,255,.65); }
+.view-unlock { position:fixed; left:128px; top:94px; z-index:26; width:43px; height:28px; border-radius:999px;
   border:1px solid #d8b57e; background:rgba(255,250,238,.97); color:#6b4a27; font:700 11px/1 "Microsoft YaHei UI",sans-serif;
   cursor:pointer; box-shadow:0 4px 10px rgba(70,48,20,.16); }
 .view-unlock:hover { background:#fff; }
 .map-tools button:disabled { opacity:.38; cursor:not-allowed; }
-    @media (max-width:1100px) { .notice-panel { right:10px; width:280px; } .map-compass { left:12px; top:84px; width:86px; height:86px; } .compass-hint { left:55px; top:174px; } }
-    @media (max-width:760px) { .notice-panel { right:10px; bottom:10px; width:min(300px,calc(100vw - 20px)); } .map-compass { left:10px; top:74px; width:78px; height:78px; } .compass-hint { left:49px; top:154px; font-size:9px; } }
+    @media (max-width:1100px) { .notice-panel { right:10px; width:280px; } .map-compass { left:18px; top:84px; width:86px; height:86px; } .compass-hint { left:18px; top:174px; } }
+    @media (max-width:760px) { .notice-panel { right:10px; bottom:10px; width:min(300px,calc(100vw - 20px)); } .map-compass { left:14px; top:74px; width:78px; height:78px; } .compass-hint { left:14px; top:154px; font-size:9px; } }
     .ent { cursor:pointer; }
     @media (max-width:1100px) { .head { padding:10px 12px 14px; } h1 { font-size:23px; } .brand-ico { width:42px; height:38px; } .map-who { top:72px; } aside { width:280px; top:72px; right:10px; bottom:86px; } .bottom-bar { left:10px; right:318px; } .bottom-bar .map-hint { display:none; } }
     @media (max-width:760px) { aside { display:none; } .bottom-bar { right:320px; } .map-who { display:none; } }
 
+
+    /* Day/night theme. Light is the original cream map; dark keeps terrain
+       resource colours but uses the requested deep-sea colour #1D6378. */
+    .theme-btn { cursor:pointer; }
+    .theme-btn:hover { background:#fff7e8; border-color:#d8b57e; color:#5a4024; }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg:#0b1e25; --panel:#102a33; --text:#e7f1f2; --muted:#9db6ba; --line:#294d57; --soft:#173942; --red:#ff8f7b; --green:#90c47a; --blue:#84c6df; --gold:#e6be6d; --shadow:0 12px 32px rgba(0,0,0,.35);
+    }
+    html[data-theme="dark"] body { background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px); }
+    html[data-theme="dark"] .head { background:linear-gradient(180deg,rgba(9,27,34,.98) 0%,rgba(9,27,34,.90) 58%,rgba(9,27,34,0) 100%); }
+    html[data-theme="dark"] h1 { color:#e8f2f2; }
+    html[data-theme="dark"] h1 .title-version { color:#cfe5e7; background:#193942; border-color:#32616e; }
+    html[data-theme="dark"] .sub { color:var(--muted); }
+    html[data-theme="dark"] .pill { color:#bdd3d7; background:rgba(17,43,52,.94); border-color:#2b505c; box-shadow:0 2px 7px rgba(0,0,0,.22); }
+    html[data-theme="dark"] .pill.live { color:#b9e4ae; border-color:#3f6d43; background:#1b3a2b; }
+    html[data-theme="dark"] .pill.warn { color:#f1d391; border-color:#735a2b; background:#3a2f18; }
+    html[data-theme="dark"] .pill.stop { color:#ffb3a4; border-color:#7b4036; background:#3c211d; }
+    html[data-theme="dark"] .pill.stop:hover { background:#5a2b23; }
+    html[data-theme="dark"] select { background:rgba(16,42,51,.96); color:var(--text); border-color:var(--line); }
+    html[data-theme="dark"] .check, html[data-theme="dark"] .view-switch { color:var(--muted); }
+    html[data-theme="dark"] .view-switch .switch { background:#3d5458; box-shadow:inset 0 1px 2px rgba(0,0,0,.4); }
+    html[data-theme="dark"] .view-switch input:checked + .switch { background:#538a60; }
+    html[data-theme="dark"] .card { background:rgba(15,39,47,.94); border-color:#284b56; box-shadow:0 9px 26px rgba(0,0,0,.25); }
+    html[data-theme="dark"] .card h2, html[data-theme="dark"] .pcard .p-name, html[data-theme="dark"] .detail-name b { color:#e9f2f2; }
+    html[data-theme="dark"] .h-ico, html[data-theme="dark"] .pcard .p-icon { color:#86b96d; }
+    html[data-theme="dark"] .pcard .p-icon { background:#1a3b42; }
+    html[data-theme="dark"] .legend-reset, html[data-theme="dark"] .bio-chip, html[data-theme="dark"] .privacy-eye { background:#18363f; border-color:#315866; color:#d5e5e7; }
+    html[data-theme="dark"] .legend-reset:hover, html[data-theme="dark"] .bio-chip:hover, html[data-theme="dark"] .privacy-eye:hover { background:#224c57; border-color:#4c7b88; }
+    html[data-theme="dark"] .bio-chip.active { background:#4d8c61; border-color:#6bb07e; color:#f4fff4; }
+    html[data-theme="dark"] .legend-slider { background:#3c555a; border-color:#60777b; }
+    html[data-theme="dark"] .legend-slider::after { background:#e8f3f3; }
+    html[data-theme="dark"] .legend-switch input:checked + .legend-slider { background:#4c8a61; border-color:#6aae7d; }
+    html[data-theme="dark"] .other-player { background:rgba(20,48,57,.8); border-color:#2b505c; color:#e3eeee; }
+    html[data-theme="dark"] .other-player:hover { background:#1d4550; border-color:#4a7581; }
+    html[data-theme="dark"] .other-player .op-sub { color:var(--muted); }
+    html[data-theme="dark"] .bar { background:#23424b; }
+    html[data-theme="dark"] .detail-row { border-bottom-color:#284b55; }
+    html[data-theme="dark"] .note { background:rgba(15,39,47,.8); color:#c5d6d9; }
+    html[data-theme="dark"] .note b { color:#e4f0f0; }
+    html[data-theme="dark"] .tip.card, html[data-theme="dark"] .notice { background:rgba(16,39,48,.97); border-color:#2f5662; color:#e7f0f0; box-shadow:0 10px 26px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08); }
+    html[data-theme="dark"] .tip-art, html[data-theme="dark"] .notice-art { background:linear-gradient(180deg,#17343d,#102a33); border-color:#315864; }
+    html[data-theme="dark"] .tip-name, html[data-theme="dark"] .notice-name { color:#edf5f5; }
+    html[data-theme="dark"] .tip-meta, html[data-theme="dark"] .notice-label { color:#9fb8bd; }
+    html[data-theme="dark"] .notice:hover { border-color:#4b7c88; }
+    html[data-theme="dark"] .notice-toggle { background:rgba(16,39,48,.95); border-color:#315864; color:#bcd4d7; }
+    html[data-theme="dark"] .notice-toggle:hover { background:#1c4651; color:#e6f1f1; }
+    html[data-theme="dark"] .rainbow-banner { background:linear-gradient(135deg,#102a33 0%,#1d344a 100%); border-color:#4d4368; color:#e9f2f2; box-shadow:0 10px 28px rgba(0,0,0,.35); }
+    html[data-theme="dark"] .rainbow-name { color:#edf5f5; }
+    html[data-theme="dark"] .rainbow-kicker { color:#d18ae8; }
+    html[data-theme="dark"] .compass-hint { background:rgba(16,39,48,.86); border-color:#315864; color:#c6d9dc; text-shadow:none; }
+    html[data-theme="dark"] .view-unlock { background:rgba(16,39,48,.97); border-color:#315864; color:#d5e5e7; }
+    html[data-theme="dark"] .bottom-bar { background:rgba(13,34,42,.94); border-color:#2a4f5a; box-shadow:0 14px 36px rgba(0,0,0,.35); }
+    html[data-theme="dark"] .map-hint { color:#b5c8cc; }
+    html[data-theme="dark"] .map-tools button { background:rgba(17,43,52,.96); border-color:#3a6673; color:#e1edef; box-shadow:0 4px 10px rgba(0,0,0,.3); }
+    html[data-theme="dark"] .map-tools button:hover { background:#1d4b57; border-color:#5f8e9a; }
+    html[data-theme="dark"] .map-label { fill:#f2f8f8; stroke:#08181e; }
+    html[data-theme="dark"] .announce-overlay { background:rgba(2,12,16,.62); }
+    html[data-theme="dark"] .announce-card { background:#0f2730; border-color:#2c4e59; }
+    html[data-theme="dark"] .announce-head { background:linear-gradient(135deg,#132e38 0%,#0d232b 100%); border-bottom-color:#2a4b55; }
+    html[data-theme="dark"] .announce-head h2, html[data-theme="dark"] .announce-item .ai-title, html[data-theme="dark"] .announce-note b { color:#e9f2f2; }
+    html[data-theme="dark"] .announce-body { background:#0f2730; }
+    html[data-theme="dark"] .announce-item { background:#132f38; border-color:#2d505b; }
+    html[data-theme="dark"] .announce-item p, html[data-theme="dark"] .announce-note, html[data-theme="dark"] .announce-foot small { color:#b8ccd0; }
+    html[data-theme="dark"] .announce-foot { background:#0f2730; border-top-color:#2a4b55; }
+    html[data-theme="dark"] .announce-github { background:#16343d; border-color:#315864; color:#b9cdd1; }
+    html[data-theme="dark"] .announce-kicker, html[data-theme="dark"] .announce-meta { color:#9db6ba; }
+    html[data-theme="dark"] .announce-mark { background:#1a3b42; border-color:#315864; }
+    html[data-theme="dark"] .announce-link { color:#b8ccd0; }
+    html[data-theme="dark"] .announce-link:hover { color:#edf5f5; }
+    html[data-theme="dark"] .announce-link img { background:transparent; }
+    html[data-theme="dark"] .rainbow-banner { color:#e9f2f2; }
+    html[data-theme="dark"] aside *,
+    html[data-theme="dark"] aside *::before,
+    html[data-theme="dark"] aside *::after,
+    html[data-theme="dark"] .notice-panel *,
+    html[data-theme="dark"] .notice-panel *::before,
+    html[data-theme="dark"] .notice-panel *::after,
+    html[data-theme="dark"] .bottom-bar *,
+    html[data-theme="dark"] .bottom-bar *::before,
+    html[data-theme="dark"] .bottom-bar *::after,
+    html[data-theme="dark"] .bottom-bar,
+    html[data-theme="dark"] .card,
+    html[data-theme="dark"] .pill,
+    html[data-theme="dark"] select,
+    html[data-theme="dark"] .map-compass,
+    html[data-theme="dark"] .compass-hint,
+    html[data-theme="dark"] .view-unlock,
+    html[data-theme="dark"] .tip.card,
+    html[data-theme="dark"] .rainbow-banner { box-shadow:none !important; }
+    html[data-theme="dark"] .map-compass { filter:none !important; }
   </style>
 </head>
 <body>
@@ -421,8 +518,8 @@
       <div class="brand">
         <svg class="brand-ico" viewBox="0 0 64 58" aria-hidden="true"><use href="#ui-brand"/></svg>
         <div>
-          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.5</span></h1>
-          <p class="sub" id="subtitle">北京时间 — | — 个有效实体</p>
+          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.6</span></h1>
+          <p class="sub" id="subtitle">北京时间 — | — 个有效实体 | — 个有效生物</p>
         </div>
       </div>
       <div class="controls">
@@ -440,6 +537,7 @@
         </select>
         <label class="check"><input id="labelToggle" type="checkbox" checked>矿体/玩家标注</label>
         <label class="view-switch" title="透视 / 正交投影切换"><span>透视</span><input id="orthoToggle" type="checkbox"><span class="switch" aria-hidden="true"></span><span>正交</span></label>
+        <button type="button" id="themeToggle" class="pill theme-btn" title="切换日间/夜间主题" aria-pressed="false">☾ 夜间</button>
       </div>
     </header>
     <div id="rainbowBanner" class="rainbow-banner hidden" role="status" aria-live="polite">
@@ -523,7 +621,7 @@
         <div>
           <div class="announce-kicker">使用前请阅读</div>
           <h2 id="announceTitle">星布谷地 · 资源地图</h2>
-          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.5</span><span>本地快照版</span></div>
+          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.6</span><span>本地快照版</span></div>
         </div>
       </div>
       <div class="announce-body">
@@ -547,6 +645,16 @@
           <div class="announce-note"><b>开发中声明</b>：本软件仍在持续完善中，可能存在任何形式的 Bug、卡顿或数据识别错误；欢迎反馈或提交问题，敬请谅解。</div>
           <div class="announce-note"><b>非官方工具</b>：与游戏官方无关联；图标、模型等素材的权利归各自权利人所有。</div>
         </div>
+        <div class="announce-links" aria-label="项目链接">
+          <a class="announce-link" href="https://afdian.com/a/WNF074" target="_blank" rel="noopener" aria-label="爱发电">
+            <img src="/map-assets/afdian.png" alt="">
+            <span>爱发电</span>
+          </a>
+          <a class="announce-link" href="https://github.com/WeskNissenFOX/petitplanet-resource-map" target="_blank" rel="noopener" aria-label="GitHub 项目主页">
+            <img src="/map-assets/github.png" alt="">
+            <span>GitHub</span>
+          </a>
+        </div>
       </div>
       <div class="announce-foot">
         <small>点击“进入地图”继续使用；每次打开页面都会显示本公告。</small>
@@ -557,7 +665,7 @@
 
   <script src="/map-assets/vendor/three.min.js"></script>
   <script>
-const APP_VERSION="v1.0.5";
+const APP_VERSION="v1.0.6";
 const GITHUB_URL="https://github.com/WeskNissenFOX/petitplanet-resource-map";
 const KIND_ICON = { tree:"ic-tree", bush:"ic-bush", grass:"ic-grass", flower:"ic-flower", crop:"ic-crop", mushroom:"ic-mushroom", seaplant:"ic-seaplant", coral:"ic-seaplant", duckweed:"ic-duckweed", reef:"ic-reef", reefhole:"ic-reef-hole", shell:"ic-shell", mineral:"ic-ore", item:"ic-item", collectible:"ic-collectible", facility:"ic-gameplay", snowball:"ic-snowball", snowman:"ic-snowman", soilpile:"ic-soilpile", fish:"ic-fish", insect:"ic-insect", beach:"ic-beach", creature:"ic-creature", building:"ic-building", furniture:"ic-furniture", chest:"ic-chest", signpost:"ic-signpost", gameplay:"ic-gameplay", boat:"ic-boat", npc:"ic-npc", otherplayer:"ic-player", scene:"ic-scene", mesh:"ic-mesh", other:"ic-other", unknown:"ic-other", player:"ic-player" };
 const KIND_LABEL = { tree:"树木", bush:"灌木", grass:"草丛", flower:"花卉", crop:"农作物", mushroom:"菌类", seaplant:"海生植物", coral:"海底珊瑚", duckweed:"浮水植物", reef:"大礁石", reefhole:"礁石洞", shell:"贝壳", mineral:"矿物", item:"物品", collectible:"收集物", facility:"设施", fish:"鱼类", insect:"昆虫", beach:"海滩生物", creature:"其他生物", building:"建筑", furniture:"家具", chest:"箱子", gameplay:"玩法设施", boat:"船只", npc:"NPC/角色", otherplayer:"其他玩家", scene:"场景", mesh:"模型", other:"其他", unknown:"未知", player:"玩家" };
@@ -568,6 +676,20 @@ const SIZES = { tree:5.4, bush:4.0, grass:3.0, flower:3.5, crop:3.5, mushroom:3.
 const HEIGHT_COLORS = ["#a7cf6a","#97c851","#5fb734","#4ea92a","#409a22","#358c1c","#2b7d17","#236f12","#1c620e"];
 const TYPE_COLORS = { "River":"#3a9caf", "Sea":"#2a849b", "Beach":"#e8cf95", "TidalFlat":"#418f87", "Chasm":"#8c82b5" };
 const TYPE_NAMES = { 0:"Land", 1:"River", 2:"Sea", 3:"Beach", 4:"TidalFlat", 5:"Chasm" };
+// Elevation palette (catalog elevation[0..9], water, beach). The style
+// toggle switches only the map's colour/lighting language; terrain data and
+// entity logic stay untouched.
+const PM_ELEVATION = ["#b1e291","#a3d070","#93c956","#79c440","#5cb837","#4ca42a","#3e941d","#298c19","#1b7511","#0e640d"];
+const PM_WATER = "#97e1ff";
+const PM_SHALLOW = "#2f7f8f";
+const PM_BEACH = "#ffe793";
+const PM_BACKGROUND_TOP = "#cfe9fb";
+const PM_BACKGROUND_BOTTOM = "#dfeede";
+const PM_SEA_DARK = "#1D6378";
+let theme = "light";
+try { theme = localStorage.getItem("pp-theme") === "dark" ? "dark" : "light"; } catch(_) {}
+document.documentElement.dataset.theme = theme;
+function isDarkTheme(){ return theme === "dark"; }
 const HIDDEN_BY_DEFAULT = new Set(["unknown","mesh","scene","other"]);
 // These scene/unknown buckets are removed from the legend and map entirely.
 const IGNORED_KINDS = new Set(["unknown","mesh","scene","other"]);
@@ -580,7 +702,7 @@ function facilityEnabled(){ return state.enabled.has("furniture") || state.enabl
 const DECORATION_KINDS = new Set(["coral","duckweed","seaplant"]);
 // Names verified from the live map/station tooltips (config id -> Chinese).
 // User-confirmed wording fixes (site catalog: 格连商店小屋).
-const NAME_OVERRIDES = { "43080":"海螯虾", "43091":"普通黄道蟹", "50130":"香菇", "50131":"金针菇", "50132":"平菇", "80039":"格连商店", "80065":"格连商店", "80046":"友邻中心广场", "80047":"友邻中心", "20070":"星球树", "80005":"码头", "1450":"络米购物机", "2601":"魔发星河画框", "30274":"雪人", "30275":"雪人", "30276":"雪人", "30277":"雪人", "10202":"土包", "25037":"漂流星", "25038":"漂流星", "10261":"烹饪台", "1101":"制作台", "30001":"石英矿", "30050":"贝壳", "30051":"珊瑚枝", "30106":"银杏木", "30107":"杉木", "30111":"热木", "30114":"仙人掌纤维", "30131":"流金石", "30136":"陨星矿石", "52070":"白冰凌花", "120180":"火龙果", "39000":"石英矿", "151001":"奇迹花车主播摊位", "151002":"奇迹花车主播摊位" };
+const NAME_OVERRIDES = { "43080":"海螯虾", "43091":"普通黄道蟹", "50130":"香菇", "50131":"金针菇", "50132":"平菇", "80039":"格连商店", "80065":"格连商店", "80046":"友邻中心广场", "80047":"友邻中心", "20070":"星球树", "80005":"码头", "1450":"络米购物机", "2601":"魔发星河画框", "30274":"雪人", "30275":"雪人", "30276":"雪人", "30277":"雪人", "10202":"土包", "25037":"漂流星", "25038":"漂流星", "10261":"烹饪台", "10241":"制作台", "1101":"制作台", "30001":"石英矿", "30050":"贝壳", "30051":"珊瑚枝", "30106":"银杏木", "30107":"杉木", "30111":"热木", "30114":"仙人掌纤维", "30131":"流金石", "30136":"陨星矿石", "52070":"白冰凌花", "120180":"火龙果", "39000":"石英矿", "151001":"奇迹花车主播摊位", "151002":"奇迹花车主播摊位" };
 
 // Some scene entities expose config_id=0; keep the item name by asset stem.
 const ASSET_NAME_OVERRIDES = { "50130_Scene_107mogu_banyuanxingjun":"香菇", "50131_Scene_107mogu_banqiuxingjun":"金针菇", "50132_Scene_107mogu_bianyuanxingjun":"平菇" };
@@ -698,7 +820,7 @@ const cam = { tx:DEFAULT_ISLAND.cx, tz:DEFAULT_ISLAND.cy, yaw:32*DEG, pitch:58*D
 let viewLock = null;
 const VIEW_LOCK_YAW = { N:0*DEG, E:270*DEG, S:180*DEG, W:90*DEG };
 const VIEW_LOCK_LOOK = { N:"从北向南看", E:"从东向西看", S:"从南向北看", W:"从西向东看" };
-const BASE_MAP_HINT = "左键拖动：以视角中心旋转 · 滚轮：缩放 · 右键或 Shift+左键：平移";
+const BASE_MAP_HINT = "<b>鼠标</b> 左键拖动旋转 · 右键拖动移动<br><b>键盘</b> WASD 移动 · QE 旋转 · FC 俯仰 · ZX 缩放 · ↑↓←→ 锁定视角";
 function updateViewLockUI(){
   const unlock=$("viewUnlock");
   if(unlock){
@@ -715,7 +837,7 @@ function updateViewLockUI(){
     const b=$(id); if(b){ b.disabled=!!viewLock; b.title=viewLock?"视角已锁定；请点击指南针方向或解锁":"旋转视角（以视角中心为轴）"; }
   }
   const hint=document.querySelector(".map-hint");
-  if(hint) hint.textContent=viewLock?("视角已锁定："+VIEW_LOCK_LOOK[viewLock.dir]+" · 滚轮缩放 · 上下拖动 / ⌃⌄ 调整俯仰 · 右键平移 · 点击指南针切换方向"):BASE_MAP_HINT;
+  if(hint) hint.innerHTML=viewLock?("<b>视角已锁定</b>："+VIEW_LOCK_LOOK[viewLock.dir]+"<br>滚轮缩放 · 上下拖动 / ⌃⌄ 调整俯仰 · 右键平移 · 键盘 WASD/FC/ZX · 方向键/指南针切换方向"):BASE_MAP_HINT;
 }
 function lockViewDirection(dir){
   if(isPlanMode()) return;
@@ -1002,10 +1124,20 @@ const models3dGeometries = new Map();
 // 3D models behind cliffs/terraces are hidden instead of showing through.
 function buildTerrainDepthMesh(){
   if(!models3D) return;
+  const catcherOffset=0.02;
   if(models3D.terrainMesh){
     models3D.scene.remove(models3D.terrainMesh);
     models3D.terrainMesh.geometry.dispose();
     models3D.terrainMesh=null;
+  }
+  if(models3D.shadowCatcher){
+    models3D.scene.remove(models3D.shadowCatcher);
+    models3D.shadowCatcher=null;
+  }
+  if(models3D.seaShadow){
+    models3D.scene.remove(models3D.seaShadow);
+    models3D.seaShadow.geometry.dispose();
+    models3D.seaShadow=null;
   }
   const pos=[];
   const quad=(a,b,c,d)=>{ pos.push(a[0],a[1],a[2], b[0],b[1],b[2], c[0],c[1],c[2], a[0],a[1],a[2], c[0],c[1],c[2], d[0],d[1],d[2]); };
@@ -1026,6 +1158,7 @@ function buildTerrainDepthMesh(){
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  geo.computeVertexNormals();
   const material=models3D.terrainMaterial;
   const mesh=new THREE.Mesh(geo,material);
   mesh.frustumCulled=false;
@@ -1033,6 +1166,38 @@ function buildTerrainDepthMesh(){
   mesh.visible=true;
   models3D.scene.add(mesh);
   models3D.terrainMesh=mesh;
+  // The terrain3d renderer casts terrain's own shadows; this transparent
+  // ShadowMaterial copy lets the model renderer cast resource-model shadows
+  // onto the same ground without replacing the visible terrain.
+  if(models3D.shadowCatcherMaterial){
+    const catcher=new THREE.Mesh(geo,models3D.shadowCatcherMaterial);
+    catcher.frustumCulled=false;
+    catcher.renderOrder=-5;
+    catcher.position.y=0.02;
+    catcher.receiveShadow=true;
+    catcher.castShadow=false;
+    catcher.visible=!isPlanMode();
+    models3D.scene.add(catcher);
+    models3D.shadowCatcher=catcher;
+  }
+  // Sea plane catcher: models over the sea (fish shadows, player) still cast
+  // a ground shadow when the resource model's footprint overlaps water.
+  const seaH=-RIVER_DROP*unitH;
+  const half=Math.max(1200,Math.max(terrainCells.length?state.meta.grid_region[2]:0,terrainCells.length?state.meta.grid_region[3]:0)*7);
+  const cx=state.meta.grid_region[0]+state.meta.grid_region[2]/2;
+  const cz=-(state.meta.grid_region[1]+state.meta.grid_region[3]/2);
+  const sg=new THREE.BufferGeometry();
+  sg.setAttribute("position",new THREE.Float32BufferAttribute([
+    cx-half,seaH,cz-half, cx+half,seaH,cz-half, cx+half,seaH,cz+half,
+    cx-half,seaH,cz-half, cx+half,seaH,cz+half, cx-half,seaH,cz+half
+  ],3));
+  const seaShadow=new THREE.Mesh(sg,models3D.shadowCatcherMaterial);
+  seaShadow.frustumCulled=false; seaShadow.renderOrder=-5; seaShadow.receiveShadow=true; seaShadow.visible=!isPlanMode();
+  // Lift the transparent shadow receiver just above the depth-only terrain and
+  // sea planes, otherwise equal-depth fragments fail the depth test.
+  seaShadow.position.y=catcherOffset;
+  models3D.scene.add(seaShadow); models3D.seaShadow=seaShadow;
+  if(models3D.renderer) models3D.renderer.shadowMap.needsUpdate=true;
 }
 
 function isStoneCell(x,y){ return false; }
@@ -1133,9 +1298,15 @@ function initModels3D(){
   const renderer=new THREE.WebGLRenderer({canvas:c3d,alpha:true,antialias:true});
   renderer.setClearColor(0x000000,0);
   renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;
   const scene=new THREE.Scene();
-  scene.add(new THREE.AmbientLight(0xffffff,0.95));
-  const dl=new THREE.DirectionalLight(0xffffff,1.35); dl.position.set(2.4,5,4); scene.add(dl);
+  const ambient=new THREE.AmbientLight(0xffffff,0.95); scene.add(ambient);
+  const dl=new THREE.DirectionalLight(0xfff6e6,1.35); dl.castShadow=true;
+  dl.shadow.mapSize.set(2048,2048);
+  dl.shadow.bias=-4e-4; dl.shadow.normalBias=.03;
+  dl.position.set(2.4,5,4); scene.add(dl,dl.target);
   const fill=new THREE.DirectionalLight(0xffffff,0.5); fill.position.set(-3,2,-2); scene.add(fill);
   const camera=new THREE.Camera();
   camera.matrixAutoUpdate=false;
@@ -1152,6 +1323,8 @@ function initModels3D(){
   const terrainMaterial=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:true,depthTest:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
   const stoneMaterial=new THREE.MeshBasicMaterial({color:0xcfc9b3,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   const grassMaterial=new THREE.MeshBasicMaterial({color:0x8fbf73,side:THREE.DoubleSide});
+  const shadowCatcherMaterial=new THREE.ShadowMaterial({color:0x000000,opacity:.55,transparent:true});
+  shadowCatcherMaterial.depthWrite=false;
   const texLoader=new THREE.TextureLoader();
   texLoader.load("/map-assets/textures/stone-path.png", tex=>{
     tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
@@ -1160,7 +1333,8 @@ function initModels3D(){
     tex.needsUpdate=true;
     stoneMaterial.map=tex; stoneMaterial.color.set(0xffffff); stoneMaterial.needsUpdate=true;
   });
-  models3D={renderer,scene,camera,material,stationMaterial,terrainMaterial,stoneMaterial,grassMaterial,terrainMesh:null,stoneMesh:null,grassMesh:null,terrainKey:"",stoneKey:"",instancesKey:-1,meshes:new Map(),data:null,ready:false,c3d,sizeKey:""};
+  models3D={renderer,scene,camera,material,stationMaterial,terrainMaterial,stoneMaterial,grassMaterial,shadowCatcherMaterial,ambient,sun:dl,fill,terrainMesh:null,shadowCatcher:null,seaShadow:null,stoneMesh:null,grassMesh:null,terrainKey:"",stoneKey:"",instancesKey:-1,meshes:new Map(),data:null,ready:false,c3d,sizeKey:""};
+  applyThemeLighting();
   fetch("/map-assets/models-3d.json").then(r=>r.json()).then(data=>{
     models3D.data=data; models3D.ready=true; scheduleIconRedraw();
   }).catch(()=>{});
@@ -1400,6 +1574,7 @@ function renderModels3D(instances){
       }
       const mesh=new THREE.InstancedMesh(geo,key==="custom/station-dock"?models3D.stationMaterial:material,Math.max(1,arr.length));
       mesh.frustumCulled=false;
+      mesh.castShadow=true; mesh.receiveShadow=true;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       scene.add(mesh);
       info={mesh,capacity:mesh.instanceMatrix.count};
@@ -1434,7 +1609,20 @@ function renderModels3D(instances){
    for(const [key,info] of models3D.meshes){
     if(!groups.has(key)) info.mesh.count=0;
    }
+   models3D.renderer.shadowMap.needsUpdate=true;
   }
+  if(models3D.sun && state.meta && state.meta.grid_region){
+    const [gx0,gy0,gw,gh]=state.meta.grid_region;
+    const cx=gx0+gw/2, cz=-(gy0+gh/2), r=Math.max(gw,gh)*0.625+8;
+    const maxH=(state.maxHeight||0)*unitH;
+    const sun=models3D.sun;
+    sun.position.set(cx+r*.7,r*1.6+maxH,cz-r*.55);
+    sun.target.position.set(cx,0,cz); sun.target.updateMatrixWorld();
+    const sc=sun.shadow.camera;
+    sc.left=-r; sc.right=r; sc.top=r; sc.bottom=-r; sc.near=.5; sc.far=r*4+maxH*2; sc.updateProjectionMatrix();
+  }
+  if(models3D.shadowCatcher) models3D.shadowCatcher.visible=!planMode;
+  if(models3D.seaShadow) models3D.seaShadow.visible=!planMode;
   if(models3D.terrainMesh) models3D.terrainMesh.visible=!planMode;
   if(models3D.stoneMesh) models3D.stoneMesh.visible=!planMode;
   if(models3D.grassMesh) models3D.grassMesh.visible=!planMode;
@@ -1882,10 +2070,22 @@ function decodeTerrain(meta){
     const t=types[j*w+i]; if(t===2) continue;
     const lv=heights[j*w+i];
     if(lv>maxHeight) maxHeight=lv;
-    const color = t===0 ? HEIGHT_COLORS[Math.min(lv,HEIGHT_COLORS.length-1)] : (TYPE_COLORS[TYPE_NAMES[t]]||TYPE_COLORS.TidalFlat);
-    // River surface sits a quarter level below the bank plane (bank stays at lv).
-    const h=(lv-(t===1?RIVER_DROP:0))*unitH;
-    terrainCells.push({x:x0+i, y:y0+j, t, lv, h, color, sx:shade(color,0.78), sz:shade(color,0.64)});
+    const pm=true;
+    const color = t===0
+      ? (pm ? PM_ELEVATION[Math.min(lv,PM_ELEVATION.length-1)] : HEIGHT_COLORS[Math.min(lv,HEIGHT_COLORS.length-1)])
+      : (t===3 && pm ? PM_BEACH : (t!==3 && pm && (t===1||t===4) ? (t===4?PM_SHALLOW:PM_WATER) : (TYPE_COLORS[TYPE_NAMES[t]]||TYPE_COLORS.TidalFlat)));
+    // River and inland tidal/lake water sit a quarter
+    // level below the bank plane; the bank stays at lv.
+    // Shallow (tidal) water sits half-way up the exposed sea cliff, so the
+    // beach cliff shows roughly half of its previous height.
+    const h=(lv-(t===1 ? RIVER_DROP : (pm&&t===4 ? RIVER_DROP*0.5 : 0)))*unitH;
+    // Directional sun: +x and +z (toward the camera/north side) are lit, the
+    // opposite sides fall into shade. Side order matches terrainGL: W,E,N,S.
+    const sideBase = (t===0 && lv>0) ? PM_ELEVATION[Math.max(0,Math.min(lv-1,PM_ELEVATION.length-1))] : color;
+    const pmSides = pm ? [shade(sideBase,0.72), shade(sideBase,0.94), shade(sideBase,0.86), shade(sideBase,0.62)] : null;
+    const sx = pm ? pmSides[0] : shade(color,0.78);
+    const sz = pm ? pmSides[3] : shade(color,0.64);
+    terrainCells.push({x:x0+i, y:y0+j, t, lv, h, color, pmTop:color, pmSides, sx, sz});
   }
   // Cache all camera-independent neighbor/wall data once. This keeps the full
   // terrain (all cliff sides, labels, full DPR) while removing per-frame
@@ -1900,8 +2100,8 @@ function decodeTerrain(meta){
             c.t===1 && typeAt(x+1,y)===1 && (c.h-c.nXp)>=unitH*2-1e-6,
             c.t===1 && typeAt(x,y-1)===1 && (c.h-c.nYm)>=unitH*2-1e-6,
             c.t===1 && typeAt(x,y+1)===1 && (c.h-c.nYp)>=unitH*2-1e-6];
-    c.wallSoilX=c.t===0?WALL_SOIL_X:c.sx; c.wallTopX=shade(c.color,0.94);
-    c.wallSoilZ=c.t===0?WALL_SOIL_Z:c.sz; c.wallTopZ=shade(c.color,0.90);
+    c.wallSoilX=c.sx; c.wallTopX=shade(c.color,0.94);
+    c.wallSoilZ=c.sz; c.wallTopZ=shade(c.color,0.90);
   }
   state.maxHeight = maxHeight;
   state.terrainReady = true;
@@ -2162,17 +2362,37 @@ function stoneTop(p0,p1,p2,p3,x,y,cellPx){
   }
   ctx.restore();
 }
+const _darkTerrainCssCache=new Map();
+function darkTerrainCss(css){
+  if(!css) return css;
+  const hit=_darkTerrainCssCache.get(css); if(hit) return hit;
+  let r,g,b;
+  if(css[0]==="#"){
+    const n=parseInt(css.slice(1),16);
+    r=(n>>16)&255; g=(n>>8)&255; b=n&255;
+  } else {
+    const m=/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(css);
+    if(!m) return css;
+    r=Number(m[1]); g=Number(m[2]); b=Number(m[3]);
+  }
+  const out=`rgb(${clamp(Math.round(r*0.46),0,255)},${clamp(Math.round(g*0.535),0,255)},${clamp(Math.round(b*0.63),0,255)})`;
+  _darkTerrainCssCache.set(css,out);
+  return out;
+}
 function drawTerrain(force=false){
   if(!VW||!VH) return;
   const key=[VW,VH,cam.yaw.toFixed(5),cam.pitch.toFixed(5),cam.zoom.toFixed(4),cam.tx.toFixed(3),cam.tz.toFixed(3),cam.panX.toFixed(2),cam.panY.toFixed(2),(cam.dist||0).toFixed(1),cam.ortho?1:0].join("|");
   if(!force && key===terrainKey) return;
   terrainKey=key;
+  const darkTerrain=isDarkTheme();
+  const dc=css=>darkTerrain?darkTerrainCss(css):css;
   // Keep the terrain crisp; corners are rounded geometrically by the
   // boundary round-cap strokes below, not by a whole-layer blur.
   canvas.style.filter="none";
   ctx.setTransform(DPR,0,0,DPR,0,0);
   const grad=ctx.createLinearGradient(0,0,0,VH);
-  grad.addColorStop(0,"#1a586c"); grad.addColorStop(1,"#247f96");
+  if(isDarkTheme()){ grad.addColorStop(0,"#0b2a34"); grad.addColorStop(1,PM_SEA_DARK); }
+  else { grad.addColorStop(0,PM_BACKGROUND_TOP); grad.addColorStop(1,PM_BACKGROUND_BOTTOM); }
   ctx.fillStyle=grad; ctx.fillRect(0,0,VW,VH);
   // GPU terrain (terrain3d) draws all land/cliff surfaces. The 2D canvas is
   // only the ocean background, so panning/rotating does not re-rasterize 26k
@@ -2199,7 +2419,7 @@ function drawTerrain(force=false){
   // drop to a lower River cell; land cells and river banks keep shaded sides.
   const side=(quad, topA, topB, botA, botB, wallSoil, wallGrass, isRiver)=>{
     if(isRiver){
-      poly(quad, WATERFALL_COLOR);
+      poly(quad, dc(WATERFALL_COLOR));
       ctx.strokeStyle="rgba(255,255,255,.6)"; ctx.lineWidth=1.1;
       for(const f of [0.5, 0.72]){
         ctx.beginPath();
@@ -2209,11 +2429,11 @@ function drawTerrain(force=false){
       }
     } else {
       // Light soil vertical face, with a narrow green turf lip at the top.
-      polySeam(quad, wallSoil, .85);
+      polySeam(quad, dc(wallSoil), .85);
       const f=WALL_GRASS_FRAC;
       const midA=[topA[0]+(botA[0]-topA[0])*f, topA[1]+(botA[1]-topA[1])*f];
       const midB=[topB[0]+(botB[0]-topB[0])*f, topB[1]+(botB[1]-topB[1])*f];
-      polySeam([topA,topB,midB,midA], wallGrass, .85);
+      polySeam([topA,topB,midB,midA], dc(wallGrass), .85);
     }
   };
   for(const cell of cells){
@@ -2222,9 +2442,9 @@ function drawTerrain(force=false){
     // We do not have a reliable mapping from the TGrid overlay to surface
     // material, so no guessed pavement is drawn at all. Land is grass, crop
     // cells are soil, water/beach/tidal keep their own palette.
-    const topColor=isSoil ? SOIL_TOP : cell.color;
-    const sideX=isSoil ? shade(SOIL_TOP,0.78) : cell.sx;
-    const sideZ=isSoil ? shade(SOIL_TOP,0.64) : cell.sz;
+    const topColor=dc(isSoil ? SOIL_TOP : cell.color);
+    const sideX=dc(isSoil ? shade(SOIL_TOP,0.78) : cell.sx);
+    const sideZ=dc(isSoil ? shade(SOIL_TOP,0.64) : cell.sz);
     const m=pj(x,y,h*0.5); if(m[0]<-90||m[0]>VW+90||m[1]<-90||m[1]>VH+90) continue;
     const nXm=cell.nXm, nXp=cell.nXp, nYm=cell.nYm, nYp=cell.nYp;
     const drops=cell.drops;
@@ -2280,58 +2500,115 @@ function _tgWall(pos,col,topA,topB,botA,botB,soilColor,grassColor,fracTop){
   _tgQuad(pos,col,midA,midB,botB,botA,soilColor);
   _tgQuad(pos,col,topA,topB,midB,midA,grassColor);
 }
+
+// PM terrain side: land is a stack of 1-level bands at the elevation palette
+// levels; down to y=0 uses the grass base, and below 0 (shore) uses the base
+// colour too. The terrain uses the same layered top/side construction
+// screenshots (dark green bands, lighter tops).
+function _tgLandSide(pos,col,xa,za,xb,zb,botH,topH,baseColor){
+  if(botH<0){
+    const y1=Math.min(topH,0);
+    if(y1>botH+1e-6) _tgQuad(pos,col,[xa,y1,za],[xb,y1,zb],[xb,botH,zb],[xa,botH,za],baseColor);
+  }
+  const lv=Math.max(0,Math.min(9,Math.round(topH/unitH)));
+  for(let k=1;k<=lv;k++){
+    const y0=Math.max(botH,(k-1)*unitH), y1=Math.min(topH,k*unitH);
+    if(y1>y0+1e-6) _tgQuad(pos,col,[xa,y1,za],[xb,y1,zb],[xb,y0,zb],[xa,y0,za],PM_ELEVATION[Math.min(k,PM_ELEVATION.length-1)]);
+  }
+}
 function buildTerrainGL(){
   if(!terrainGL) return;
-  const pos=[], col=[], linePos=[];
-  const f=WALL_GRASS_FRAC;
+  const landPos=[],landCol=[],waterPos=[],waterCol=[],linePos=[];
+  const seaH=-RIVER_DROP*unitH;
+  const [gx0,gy0,gw,gh]=state.meta.grid_region;
+  const cx=gx0+gw/2, cz=-(gy0+gh/2), maxH=state.maxHeight*unitH;
+  // Actual terrain height including the lower river/lake water surface.
+  // The precomputed cell.drops are based on bank heights only, so they miss
+  // land sides where TidalFlat (lake) or sea water is the neighbour.
+  const pmH=(gx,gy)=>{
+    const ty=typeAt(gx,gy);
+    if(ty===2) return seaH;
+    const lv=levelAt(gx,gy);
+    return (lv-(ty===1 ? RIVER_DROP : (ty===4 ? RIVER_DROP*0.5 : 0)))*unitH;
+  };
   for(const cell of terrainCells){
     const x=cell.x, y=cell.y, h=cell.h;
-    const isSoil=soilCells.has(x+","+y);
-    const topColor=isSoil ? SOIL_TOP : cell.color;
+    const t=cell.t, lv=cell.lv;
+    const water=(t===1||t===4);
+    const land=(t===0||t===5);
+    const pos=water?waterPos:landPos, col=water?waterCol:landCol;
+    const topColor=water?(t===4?PM_SHALLOW:PM_WATER):(t===3?PM_BEACH:(land?PM_ELEVATION[Math.min(lv,PM_ELEVATION.length-1)]:(cell.color||PM_ELEVATION[0])));
     _tgQuad(pos,col,[x-.5,h,-(y-.5)],[x+.5,h,-(y-.5)],[x+.5,h,-(y+.5)],[x-.5,h,-(y+.5)],topColor);
-    // Side faces. Same colors/grass lip/waterfall layout as drawTerrain().
     const sides=[
-      {drop:cell.drops[0], bottom:cell.nXm, rain:cell.rain[0], soil:cell.wallSoilX, top:cell.wallTopX, normal:[-1,0,0],
-       topA:[x-.5,h,-(y-.5)], topB:[x-.5,h,-(y+.5)], botA:[x-.5,cell.nXm,-(y-.5)], botB:[x-.5,cell.nXm,-(y+.5)]},
-      {drop:cell.drops[1], bottom:cell.nXp, rain:cell.rain[1], soil:cell.wallSoilX, top:cell.wallTopX, normal:[1,0,0],
-       topA:[x+.5,h,-(y-.5)], topB:[x+.5,h,-(y+.5)], botA:[x+.5,cell.nXp,-(y-.5)], botB:[x+.5,cell.nXp,-(y+.5)]},
-      {drop:cell.drops[2], bottom:cell.nYm, rain:cell.rain[2], soil:cell.wallSoilZ, top:cell.wallTopZ, normal:[0,0,1],
-       topA:[x-.5,h,-(y-.5)], topB:[x+.5,h,-(y-.5)], botA:[x-.5,cell.nYm,-(y-.5)], botB:[x+.5,cell.nYm,-(y-.5)]},
-      {drop:cell.drops[3], bottom:cell.nYp, rain:cell.rain[3], soil:cell.wallSoilZ, top:cell.wallTopZ, normal:[0,0,-1],
-       topA:[x-.5,h,-(y+.5)], topB:[x+.5,h,-(y+.5)], botA:[x-.5,cell.nYp,-(y+.5)], botB:[x+.5,cell.nYp,-(y+.5)]}
+      {dx:-1,dy:0, topA:[x-.5,h,-(y-.5)], topB:[x-.5,h,-(y+.5)]},
+      {dx:1,dy:0,  topA:[x+.5,h,-(y-.5)], topB:[x+.5,h,-(y+.5)]},
+      {dx:0,dy:-1, topA:[x-.5,h,-(y-.5)], topB:[x+.5,h,-(y-.5)]},
+      {dx:0,dy:1,  topA:[x-.5,h,-(y+.5)], topB:[x+.5,h,-(y+.5)]}
     ];
     for(const sd of sides){
-      if(!sd.drop || !(h>1e-6)) continue;
-      if(sd.rain){
-        _tgQuad(pos,col,sd.topA,sd.topB,sd.botB,sd.botA,WATERFALL_COLOR);
-        const no=sd.normal; const off=0.035;
-        for(const q of [0.5,0.72]){
-          const ta=[sd.topA[0]*(1-q)+sd.topB[0]*q+no[0]*off,sd.topA[1]*(1-q)+sd.topB[1]*q+no[1]*off,sd.topA[2]*(1-q)+sd.topB[2]*q+no[2]*off];
-          const ba=[sd.botA[0]*(1-q)+sd.botB[0]*q+no[0]*off,sd.botA[1]*(1-q)+sd.botB[1]*q+no[1]*off,sd.botA[2]*(1-q)+sd.botB[2]*q+no[2]*off];
-          linePos.push(ta[0],ta[1],ta[2],ba[0],ba[1],ba[2]);
+      const nh=pmH(x+sd.dx,y+sd.dy);
+      if(!(h>nh+1e-6)) continue;
+      if(land){
+        _tgLandSide(pos,col,sd.topA[0],sd.topA[2],sd.topB[0],sd.topB[2],nh,h,PM_ELEVATION[0]);
+      } else if(water){
+        _tgQuad(pos,col,sd.topA,sd.topB,[sd.topB[0],nh,sd.topB[2]],[sd.topA[0],nh,sd.topA[2]],topColor);
+        // White waterfall streaks when the water drops to a lower water/tidal
+        // cell (including river -> lower lake, not only river -> river).
+        if(nh<h-1e-4) for(const q of [0.5,0.72]){
+          linePos.push(sd.topA[0]*(1-q)+sd.topB[0]*q,sd.topA[1]*(1-q)+sd.topB[1]*q,sd.topA[2]*(1-q)+sd.topB[2]*q,
+                       sd.topA[0]*(1-q)+sd.topB[0]*q,nh,sd.topA[2]*(1-q)+sd.topB[2]*q);
         }
       } else {
-        _tgWall(pos,col,sd.topA,sd.topB,sd.botA,sd.botB,sd.soil,sd.top,f);
+        _tgQuad(pos,col,sd.topA,sd.topB,[sd.topB[0],nh,sd.topB[2]],[sd.topA[0],nh,sd.topA[2]],topColor);
       }
     }
   }
-  const old=terrainGL.mesh;
-  if(old){ terrainGL.scene.remove(old); old.geometry.dispose(); }
-  const oldLines=terrainGL.lines;
-  if(oldLines){ terrainGL.scene.remove(oldLines); oldLines.geometry.dispose(); }
-  const geo=new THREE.BufferGeometry();
-  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
-  geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
-  const mesh=new THREE.Mesh(geo,terrainGL.material);
-  mesh.frustumCulled=false; mesh.renderOrder=-10;
-  terrainGL.scene.add(mesh); terrainGL.mesh=mesh;
+  // Remove previous PM/classic meshes.
+  for(const key of ['mesh','waterMesh','seaMesh','lines']){
+    const old=terrainGL[key];
+    if(old){ terrainGL.scene.remove(old); old.geometry.dispose(); terrainGL[key]=null; }
+  }
+  const make=(positions,colors,material,order,shadow)=>{
+    if(!positions.length) return null;
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+    geo.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));
+    geo.computeVertexNormals();
+    const mesh=new THREE.Mesh(geo,material);
+    mesh.frustumCulled=false; mesh.renderOrder=order;
+    mesh.castShadow=!!shadow; mesh.receiveShadow=true;
+    terrainGL.scene.add(mesh); return mesh;
+  };
+  terrainGL.mesh=make(landPos,landCol,terrainGL.petitMaterial,-10,true);
+  terrainGL.waterMesh=make(waterPos,waterCol,terrainGL.petitWaterMaterial,1,false);
+  const half=Math.max(1200,Math.max(gw,gh)*7);
+  const sg=new THREE.BufferGeometry();
+  sg.setAttribute("position",new THREE.Float32BufferAttribute([
+    cx-half,seaH,cz-half, cx+half,seaH,cz-half, cx+half,seaH,cz+half,
+    cx-half,seaH,cz-half, cx+half,seaH,cz+half, cx-half,seaH,cz+half
+  ],3));
+  sg.computeVertexNormals();
+  const sm=new THREE.Mesh(sg,terrainGL.seaMaterial);
+  sm.frustumCulled=false; sm.renderOrder=-20; sm.receiveShadow=true;
+  // River top and sea plane both sit at seaH in the altitude model. Drop the
+  // big sea plane a hair so overlapping river cells cannot z-fight/flicker.
+  sm.position.y=-.02;
+  terrainGL.scene.add(sm); terrainGL.seaMesh=sm;
   if(linePos.length){
     const lg=new THREE.BufferGeometry();
     lg.setAttribute("position",new THREE.Float32BufferAttribute(linePos,3));
     const lines=new THREE.LineSegments(lg,terrainGL.lineMaterial);
     lines.frustumCulled=false; lines.renderOrder=-9;
     terrainGL.scene.add(lines); terrainGL.lines=lines;
-  } else terrainGL.lines=null;
+  }
+  // PM sun/shadow: position relative to the bounding box, target map centre.
+  const r=Math.max(gw,gh)*0.625+8;
+  const sun=terrainGL.sun;
+  sun.position.set(cx+r*.7, r*1.6+maxH, cz-r*.55);
+  sun.target.position.set(cx,0,cz); sun.target.updateMatrixWorld();
+  const sc=sun.shadow.camera;
+  sc.left=-r; sc.right=r; sc.top=r; sc.bottom=-r; sc.near=.5; sc.far=r*4+maxH*2; sc.updateProjectionMatrix();
+  terrainGL.renderer.shadowMap.needsUpdate=true;
 }
 function renderTerrainGL(){
   if(!terrainGL || !terrainGL.ready || !terrainCells.length) return false;
@@ -2362,9 +2639,23 @@ function initTerrainGL(){
     const camera=new THREE.Camera();
     camera.matrixAutoUpdate=false; camera.matrixWorldAutoUpdate=false;
     camera.matrixWorld.identity(); camera.matrixWorldInverse.identity();
-    const material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide,depthTest:true,depthWrite:true,toneMapped:false});
+    const petitMaterial=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,flatShading:true});
+    const petitWaterMaterial=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,flatShading:true,transparent:true,opacity:.8});
+    const seaMaterial=new THREE.MeshLambertMaterial({color:isDarkTheme()?0x000000:PM_WATER,emissive:isDarkTheme()?PM_SEA_DARK:0x000000,side:THREE.DoubleSide});
     const lineMaterial=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.6,depthTest:true,depthWrite:false});
-    terrainGL={renderer,scene,camera,material,lineMaterial,mesh:null,lines:null,key:"",sizeKey:"",ready:true};
+    renderer.shadowMap.enabled=true;
+    renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate=false;
+    renderer.toneMapping=THREE.NoToneMapping;
+    const hemi=new THREE.HemisphereLight(0xffffff,new THREE.Color().setRGB(0.1145,0.1288,0.0989),0.696);
+    const sun=new THREE.DirectionalLight(0xfff6e6,2.632);
+    sun.castShadow=true;
+    sun.shadow.mapSize.set(2048,2048);
+    sun.shadow.bias=-4e-4;
+    sun.shadow.normalBias=.03;
+    scene.add(hemi,sun,sun.target);
+    terrainGL={renderer,scene,camera,petitMaterial,petitWaterMaterial,seaMaterial,lineMaterial,hemi,sun,mesh:null,waterMesh:null,seaMesh:null,lines:null,key:"",sizeKey:"",ready:true};
+  applyThemeLighting();
   }catch(e){
     c.style.display="none";
     terrainGL=null;
@@ -2859,10 +3150,8 @@ function bioQuality(e){
   const fishInfo=state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid);
   if(fishInfo && fishInfo.fish_config) return fishQuality(fishInfo);
   if(/shadow/i.test(e.asset_path||"")) return "";
-  // A rainbow/colour variant is its own per-entity field (EntityData.colorId_),
-  // NOT inferred from the player's codex maxStars.
-  if(Number(e.color_id ?? e.colorId ?? 0) > 0) return "rainbow";
-  if(e.quality==="rainbow" || e.quality==="彩" || e.is_iridescent) return "rainbow";
+  // Rainbow/color is a separate star category, not a quality. Quality always
+  // falls through to the species/base quality (white/purple/gold).
   if(e.quality==="gold" || e.quality==="purple" || e.quality==="white") return e.quality;
   // Config ID quality is authoritative: the displayed Chinese name can be
   // traditional/simplified or slightly different from the site name table
@@ -2887,7 +3176,7 @@ function bioQuality(e){
 }
 function bioGlowColor(q){
   // Saturated enough to read against green grass/teal water at map scale.
-  return q==="uncollected" ? "#ff4a2c" : q==="gold" ? "#ff9a00" : q==="purple" ? "#c23cff" : q==="rainbow" ? "#ff56d8" : "#fff0b8";
+  return q==="uncollected" ? "#ff4a2c" : q==="gold" ? "#ff9a00" : q==="purple" ? "#c23cff" : q==="rainbow" ? "#ff56d8" : q==="white" ? "#c7cbd0" : "#fff0b8";
 }
 // Player codex: star_map values are player maxStars; 0/missing = not unlocked.
 function bioUncollected(e){
@@ -2908,26 +3197,55 @@ function bioUncollected(e){
   }
   return !(Number(m[cfg]) > 0);
 }
+function starFromScale(v){
+  const sz=Number(v || 0);
+  if(!Number.isFinite(sz) || sz<=0) return 0;
+  // EntityData.sizeScale_: roughly 1 / 50 / 99, but tolerate intermediate
+  // values instead of requiring exact 1/50/99 (fish data occasionally does).
+  if(sz>=90) return 3;
+  if(sz>=30) return 2;
+  return 1;
+}
+function fishStar(fishInfo){
+  if(!fishInfo) return 0;
+  if(fishInfo.star!=null){
+    const n=Math.round(Number(fishInfo.star)||0);
+    if(n>0) return Math.max(1, Math.min(4, n));
+  }
+  return starFromScale(fishInfo.size_scale);
+}
 function starCount(e){
   if(!e) return 0;
   const fishInfo=state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid);
-  if(fishInfo && fishInfo.star!=null) return Math.max(1, Math.min(4, Math.round(Number(fishInfo.star)||1)));
+  if(fishInfo) return fishStar(fishInfo);
   if(e.virtual && e.virtual_stars!=null) return Math.max(1, Math.min(4, Math.round(Number(e.virtual_stars)||1)));
   // Individual creature star is encoded in EntityData.sizeScale_ (also
-  // exposed by the game as the model size): 1.0 => 1 star, 50 => 2 stars,
-  // 99 => 3 stars. Rainbow creatures use the same 99 size with a glow and a
-  // non-zero color_id. The codex's maxStars_ is the account's historical
-  // maximum and must NOT be used as this wild entity's star.
-  if(/shadow/i.test(e.asset_path||"")) return 0; // fish shadow species/star unknown
-  const sz=Number(e.size_scale ?? e.sizeScale ?? 0);
-  if(Number.isFinite(sz) && sz>0){
-    if(sz>=90) return 3;
-    if(sz>=30) return 2;
-    return 1;
-  }
-  return 0; // unknown, never invent stars
+  // exposed by the game as the model size). The codex's maxStars_ is the
+  // account's historical maximum and must NOT be used as this wild entity's star.
+  if(/shadow/i.test(e.asset_path||"")) return 0; // unmatched fish shadow
+  return starFromScale(e.size_scale ?? e.sizeScale);
 }
-function bioIsRainbow(e){ return bioQuality(e)==="rainbow"; }
+function fishIsRainbow(fg){ return !!(fg && (fg.rainbow || Number(fg.color_id||0)>0)); }
+function bioIsRainbow(e){
+  if(!e) return false;
+  const fishInfo=state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid);
+  if(fishInfo && fishInfo.fish_config) return fishIsRainbow(fishInfo);
+  if(Number(e.color_id ?? e.colorId ?? 0) > 0) return true;
+  if(e.quality==="rainbow" || e.quality==="彩" || e.is_iridescent) return true;
+  if(/shadow/i.test(e.asset_path||"")){ const f=relatedFish(e); return f?bioIsRainbow(f):false; }
+  return false;
+}
+function bioVisualQuality(e){ return bioIsRainbow(e) ? "rainbow" : bioQuality(e); }
+function bioStarLabel(e){
+  if(bioIsRainbow(e)) return "炫彩";
+  const n=starCount(e);
+  return n>0 ? starText(n) : "未知";
+}
+function fishStarLabel(fg){
+  if(fishIsRainbow(fg)) return "炫彩";
+  const n=fishStar(fg);
+  return n>0 ? starText(n) : "未知";
+}
 function bioPass(e){
   // "Only uncollected" is a deliberate exclusive view inside the creature
   // layer: type/star/quality filters are ignored while it is active, so the
@@ -2937,17 +3255,17 @@ function bioPass(e){
   if(!type || !state.bioTypes.has(type)) return false;
   const rainbow=bioIsRainbow(e);
   if(rainbow){
-    // Rainbow is its own star category; 白/紫/金品质只筛选普通品质生物。
+    // Rainbow is its own star category.
     if(!state.bioStars.has("rainbow")) return false;
   } else {
     const st=starCount(e);
-    // Unknown-star entries (rare unmatched shadows) are part of the default
-    // "all stars" view; once stars are narrowed they are hidden.
+    // Unknown-star entries are part of the default "all stars" view; once
+    // stars are narrowed they are hidden.
     if(st===0){ if(state.bioStars.size<BIO_STAR_DEFS.length) return false; }
     else if(!state.bioStars.has(String(st))) return false;
-    if(!state.bioQualities.has(bioQuality(e))) return false;
   }
-  return true;
+  // Quality is always the base quality (white/purple/gold), even for rainbow.
+  return state.bioQualities.has(bioQuality(e));
 }
 function drawStarPip(g,cx,cy,r){
   // Five-point gold star with a soft gradient, dark outline and specular dot.
@@ -3016,8 +3334,8 @@ function bioSpriteFor(img, href, quality, uncollected=false){
   // Scale the rim/glow with the icon's native size so it stays visible when
   // the map shrinks a 200px icon down to 20-40px. Gold needs a bright pale
   // outer rim because pure yellow/gold disappears against green grass.
-  const rim=uncollected?Math.max(7,base*0.065):(quality==="rainbow"?Math.max(9,base*0.078):Math.max(5, base*(quality==="purple"?0.055:quality==="gold"?0.065:0.045)));
-  const blur=uncollected?Math.max(36,base*0.27):(quality==="purple"?Math.max(30,base*0.22):quality==="gold"?Math.max(34,base*0.26):quality==="rainbow"?Math.max(40,base*0.30):Math.max(12,base*0.09));
+  const rim=uncollected?Math.max(7,base*0.065):(quality==="white"?Math.max(3,base*0.028):(quality==="rainbow"?Math.max(9,base*0.078):Math.max(5, base*(quality==="purple"?0.055:quality==="gold"?0.065:0.045))));
+  const blur=uncollected?Math.max(36,base*0.27):(quality==="purple"?Math.max(30,base*0.22):quality==="gold"?Math.max(34,base*0.26):quality==="rainbow"?Math.max(40,base*0.30):quality==="white"?Math.max(8,base*0.055):Math.max(12,base*0.09));
   const makeSil=(color)=>{
     const t=document.createElement("canvas"); t.width=w; t.height=h;
     const tx=t.getContext("2d");
@@ -3100,7 +3418,7 @@ function drawIconItem(it, order){
   const img=realImg || fallbackIconFor(iconKindFor(e,kind),color);
   let iconH=size;
   // Fish (shadows/actual) are intentionally not processed yet.
-  const quality=(bio && kind!=="fish")?bioQuality(e):"";
+  const quality=(bio && kind!=="fish")?bioVisualQuality(e):"";
   const href=bio?iconHrefFor(e):"";
   let hitShape=null;
   if(img){
@@ -3208,8 +3526,15 @@ function fishOutlineFor(img,color){
   fishOutlineCache.set(key,c);
   return c;
 }
-function fishGroupInfoFor(cls,gx,gy){
+function fishGroupInfoFor(cls,gx,gy,guid){
   const want=cls==="small"?1:(cls==="medium"?2:3);
+  // Prefer the exact entity-to-group mapping. The old class+grid-only match
+  // could return another species when two fish groups shared a cell.
+  if(guid!=null){
+    for(const fg of (state.fishGroups||[])){
+      if((fg.shadow_guids||[]).some(g=>String(g)===String(guid))) return fg;
+    }
+  }
   for(const fg of (state.fishGroups||[])){
     if(Number(fg.shadow_config)!==want) continue;
     const g=fg.shadow_grid||[];
@@ -3227,7 +3552,7 @@ function fishDisplayIcon(fg){
 }
 function fishQuality(fg){
   if(!fg || !fg.fish_config) return "white";
-  if(fg.rainbow || Number(fg.color_id||0)>0) return "rainbow";
+  // Rainbow is a star category; quality is the species' base quality.
   const cfg=String(fg.fish_config);
   let q=(state.qualityByConfig && state.qualityByConfig[cfg]) || "";
   if(!q && state.qualityByName) q=state.qualityByName[fishDisplayName(fg)] || "";
@@ -3243,16 +3568,19 @@ function drawFishGroup(it,order){
       // Preserve the native fish icon aspect ratio (64x34 etc.) and make the
       // marker large enough to read on the isometric map.
       const fishScale=fishIconScaleValue();
-      const h=clamp(26.0+cam.zoom*1.05*it.persp,34.0,54.0)*0.90*fishScale;
+      // Fish icons scale with the camera like the other creature markers. The
+      // 1.25 factor keeps the old default-size look while removing the fixed
+      // 26+zoom screen-size anchor that made fish look frozen while zooming.
+      const h=clamp(SIZES.fish*1.25*cam.zoom*0.85*(it.persp||1),11,44)*fishScale;
       const ar=(img.naturalWidth||1)/(img.naturalHeight||1);
       const w=Math.min(76*fishScale, h*ar);
-      const q=(finfo.rainbow || Number(finfo.color_id||0)>0) ? "rainbow" : fishQuality(finfo);
+      const q=fishIsRainbow(finfo) ? "rainbow" : fishQuality(finfo);
       const unc=bioUncollected(it.e);
       ectx.beginPath(); ectx.ellipse(it.x,it.y+h*.36,w*.42,h*.13,0,0,Math.PI*2);
       ectx.fillStyle="rgba(6,28,40,.20)"; ectx.fill();
       // Fish-silhouette quality outline (not a rectangular box).
       const qc=bioGlowColor(q);
-      const d=Math.max(2.0,h*0.065);
+      const d=Math.max(2.0,h*(q==="white"?0.035:0.065));
       const offs=[[-d,0],[d,0],[0,-d],[0,d],[-d,-d],[d,-d],[-d,d],[d,d]];
       if(q==="rainbow"){
         const cols=["#ff3d8d","#ff9a3d","#ffe45c","#4fe3ff","#7f63ff","#55f29b"];
@@ -3288,7 +3616,7 @@ function drawFishGroup(it,order){
   const quality=it.e.quality || "";
   // Fish were too small to read (especially the school); keep them clearly
   // visible at every zoom, while medium/large still step by 1/3 each.
-  const base=clamp(6.0+cam.zoom*0.48*it.persp,8.0,17.0);
+  const base=clamp(1.6*cam.zoom*0.85*(it.persp||1),6.0,22.0);
   // Large is still visibly bigger than medium, but no longer dominates the
   // map; keep the school readable rather than cartoonishly large.
   const s=(cls==="big"?base*1.33*1.30:(cls==="medium"?base*1.33:base))*fishIconScaleValue();
@@ -3515,10 +3843,22 @@ function renderMap(){
       const cls=(a.includes("bigshadow")||a.includes("_big"))?"big":(a.includes("mediumshadow")?"medium":(a.includes("smallshadow")?"small":"medium"));
       // Small schools are represented by 5-6 fish entities at the same grid;
       // merge them into one marker so we draw one clean school, not five
-      // stacked identical icons.
-      const key=cls+"|"+gx.toFixed(2)+"|"+gy.toFixed(2);
+      // stacked identical icons. Keep different fish groups at the same grid
+      // separate: two species can share a cell, and matching by class/grid
+      // alone made the map use the other species' icon (e.g. 巨骨舌鱼 -> 草鱼).
+      const fi=state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid);
+      // A direct fish entity (with its own config id) is not part of the
+      // shadow group map. Never merge it with a shadow school at the same
+      // cell, otherwise the marker may use the other species' icon.
+      const directInfo=!fi && e.config_id ? {
+        fish_config:e.config_id, star:starCount(e), rainbow:bioIsRainbow(e),
+        color_id:e.color_id, is_fish_king:e.is_fish_king, virtual:e.virtual
+      } : null;
+      const fid=fi ? (String(fi.fish_config||"")+"|"+String((fi.shadow_guids||[])[0]||""))
+        : (directInfo ? "direct|"+String(e.guid) : "");
+      const key=cls+"|"+gx.toFixed(2)+"|"+gy.toFixed(2)+"|"+fid;
       let fg=fishGroups.get(key);
-      if(!fg){ fg={e,gx,gy,baseH,cls,count:0,info:fishGroupInfoFor(cls,gx,gy)}; fishGroups.set(key,fg); }
+      if(!fg){ fg={e,gx,gy,baseH,cls,count:0,info:fi||directInfo||fishGroupInfoFor(cls,gx,gy,e.guid)}; fishGroups.set(key,fg); }
       fg.count++;
       continue;
     }
@@ -3814,7 +4154,7 @@ function renderBioControls(){
   } else {
     if(!state.bioTypes.size) hint="未选择生物类型。";
     if(!state.bioStars.size) hint+=(hint?" ":"")+"未选择星级。";
-    if(!state.bioQualities.size) hint+=(hint?" ":"")+"未选择品质（炫彩不受品质筛选影响）。";
+    if(!state.bioQualities.size) hint+=(hint?" ":"")+"未选择品质。";
   }
   if(hintEl) hintEl.textContent=hint;
 }
@@ -3934,7 +4274,7 @@ function renderDetail(){
     const tb=document.createElement("b"); tb.textContent=fishDisplayName(fishInfo);
     const ts=document.createElement("small"); ts.textContent="鱼类"+(fishInfo.virtual?" · 虚拟测试":"");
     const wrap=document.createElement("div"); wrap.append(tb,ts); head.append(wrap); body.append(head);
-    body.append(row("星级", starText(fishInfo.star)));
+    body.append(row("星级", fishStarLabel(fishInfo)));
     body.append(row("品质", qualityLabel(fishQuality(fishInfo))));
     return;
   }
@@ -3963,7 +4303,7 @@ function renderDetail(){
   }
   if(BIO_KINDS.has(kind)){
     body.append(row("品质", qualityLabel(bioQuality(e))));
-    body.append(row("星级", starText(starCount(e))));
+    body.append(row("星级", bioStarLabel(e)));
     return;
   }
   if(kind==="reef"){
@@ -3988,7 +4328,7 @@ function renderDetail(){
 }
 const HARVEST_KINDS=new Set(["tree","mineral","crop","flower","mushroom","grass","bush"]);
 const NO_DETAIL_KINDS=new Set(["fish","reef","reefhole","flower","grass","bush","furniture","gameplay","building"]);
-function qualityLabel(q){ return q==="gold"?"金色品质":q==="purple"?"紫色品质":q==="rainbow"?"彩色品质":"白色品质"; }
+function qualityLabel(q){ return q==="gold"?"金色品质":q==="purple"?"紫色品质":"白色品质"; }
 function starText(n){ const k=Number(n)||0; if(k<=0) return "未知"; return "★".repeat(Math.max(1,Math.min(4,Math.round(k)))); }
 function showTip(guid, x, y, el){
   const tip=el||$("tip"), d=state.data||{}, p=d.player||{};
@@ -4041,8 +4381,8 @@ function showTip(guid, x, y, el){
       mode="card";
       art=iconMarkup(e, artKind, colorFor(e,kind));
       meta=`${KIND_LABEL[kind]||kind} · ${qualityLabel(bioQuality(e))}`;
-      const unc=bioUncollected(e), rainbow=bioQuality(e)==="rainbow";
-      const starLabel=starText(starCount(e));
+      const unc=bioUncollected(e), rainbow=bioIsRainbow(e);
+      const starLabel=bioStarLabel(e);
       sub=`星级 ${starLabel}${rainbow?" · 幻彩生物":""}${unc?" · 图鉴未收集":""}`;
       subWarn=unc; subRainbow=rainbow;
     } else if(BIO_KINDS.has(kind) && bioUncollected(e)){
@@ -4064,8 +4404,8 @@ function showTip(guid, x, y, el){
     name=fishDisplayName(fishInfo);
     art=iconMarkup(fe,"fish",KIND_COLOR.fish);
     meta="鱼类"+(fishInfo.virtual?" · 虚拟测试":"");
-    sub="星级 "+starText(fishInfo.star)+" · "+qualityLabel(fishQuality(fishInfo));
-    subWarn=false; subRainbow=!!fishInfo.rainbow;
+    sub="星级 "+fishStarLabel(fishInfo)+" · "+qualityLabel(fishQuality(fishInfo));
+    subWarn=false; subRainbow=fishIsRainbow(fishInfo);
   }
   const virtualEntity=state.byGuid && state.byGuid.get(guid);
   if(virtualEntity && virtualEntity.virtual && !fishInfo && meta) meta+=" · 虚拟测试";
@@ -4129,7 +4469,7 @@ function noticeEntries(d){
     if(k!=="insect" && k!=="beach" && k!=="fish") continue;
     const fi=k==="fish" ? (state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid)) : null;
     if(k==="fish" && !fi) continue;
-    const unc=bioUncollected(e), rb=bioQuality(e)==="rainbow";
+    const unc=bioUncollected(e), rb=bioIsRainbow(e);
     if(!unc && !rb) continue;
     const cfg=String(k==="fish" ? fi.fish_config : (e.config_id??""));
     const key=cfg+"|"+(k==="fish" ? (rb?"rainbow":"normal") : "land");
@@ -4197,7 +4537,7 @@ function rainbowCreatureNames(){
     if(!BIO_KINDS.has(kindOf(e))) continue;
     // Fish shadows are already represented by their fish-group species name.
     if(kindOf(e)==="fish" && state.fishInfoByGuid && state.fishInfoByGuid.has(e.guid)) continue;
-    if(bioQuality(e)==="rainbow") add(nameOf(e) || "幻彩生物");
+    if(bioIsRainbow(e)) add(nameOf(e) || "幻彩生物");
   }
   return names;
 }
@@ -4213,10 +4553,26 @@ function renderRainbowBanner(){
     el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
   }
 }
+function filterOutOfIslandEntities(d){
+  // The live table can contain event staging entities far outside the current
+  // island (Star Friend / Star Santa). They are not part of the map, and
+  // should not appear as stray "玩法设施" markers in empty ocean.
+  const b=state.meta && state.meta.island_bounds;
+  if(!Array.isArray(b) || b.length<4) return 0;
+  const margin=20;
+  const before=d.entities ? d.entities.length : 0;
+  d.entities=(d.entities||[]).filter(e=>{
+    const g=e && e.grid_xy;
+    if(!g || g[0]==null || g[1]==null) return true;
+    return g[0]>=b[0]-margin && g[0]<=b[2]+margin && g[1]>=b[1]-margin && g[1]<=b[3]+margin;
+  });
+  return before-d.entities.length;
+}
 function render(){
   if(!state.data) return;
   const d=state.data, p=d.player||{}, s=d.summary||{}, t=d.timing||{};
   mergeSnowmanParts(d);
+  const removedOutOfIsland=filterOutOfIslandEntities(d);
   state.byGuid=new Map((d.entities||[]).map(e=>[e.guid,e]));
   state.fishGroups=d.fish_groups||[];
   state.fishInfoByGuid=new Map();
@@ -4232,9 +4588,10 @@ function render(){
   const rawCount=Number(s.with_transform);
   const fishStats=fishShadowCounts(d.entities||[]);
   const visibleCount=Number.isFinite(rawCount)
-    ? Math.max(0,rawCount-(fishStats.entityCount-fishStats.groupCount))
+    ? Math.max(0,rawCount-(fishStats.entityCount-fishStats.groupCount)-removedOutOfIsland)
     : null;
-  $("subtitle").textContent=`北京时间 ${time} | ${visibleCount==null ? "—" : visibleCount} 个有效实体`;
+  const bioCount=bioItemsForCount().length;
+  $("subtitle").textContent=`北京时间 ${time} | ${visibleCount==null ? "—" : visibleCount} 个有效实体 | ${bioCount} 个有效生物`;
   const age=(Date.now()-state.lastOk)/1000;
   renderPlayer(); renderLegend(); renderBioControls(); renderRainbowBanner(); drawTerrain();
   const mapKey=currentMapKey(d);
@@ -4314,7 +4671,7 @@ document.addEventListener("click", ev=>{
   if(state.data) render();
 });
 document.addEventListener("mouseleave", ()=>{ state.pointer.inside=false; state.hoverGuid=null; hideTip(); });
-document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ state.pointer.inside=false; state.hoverGuid=null; hideTip(); } });
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden){ navHeld.clear(); state.pointer.inside=false; state.hoverGuid=null; hideTip(); } });
 window.addEventListener("scroll", ()=>{ state.pointer.inside=false; state.hoverGuid=null; hideTip(); }, true);
 stage.addEventListener("pointerdown", ev=>{
   if(ev.target.closest && ev.target.closest(".map-tools")) return;
@@ -4358,13 +4715,83 @@ function endDrag(ev){
 stage.addEventListener("pointerup", endDrag);
 stage.addEventListener("pointercancel", endDrag);
 stage.addEventListener("pointerleave", ()=>{ state.pointer.inside=false; state.hoverGuid=null; hideTip(); });
-window.addEventListener("blur", ()=>{ state.pointer.inside=false; state.hoverGuid=null; hideTip(); });
+window.addEventListener("blur", ()=>{ navHeld.clear(); state.pointer.inside=false; state.hoverGuid=null; hideTip(); });
 stage.addEventListener("contextmenu", e=>e.preventDefault());
 stage.addEventListener("wheel", ev=>{
   ev.preventDefault();
   cam.zoom = clamp(cam.zoom*Math.exp(-ev.deltaY*0.0012), 1.2, 42);
   scheduleRedraw();
 }, {passive:false});
+
+// Keyboard camera navigation: Q/E rotate, W/A/S/D pan, F/C pitch, Z/X zoom.
+// Physical key codes are used so the shortcuts still work with Chinese IMEs.
+const NAV_CODES = { KeyQ:"q", KeyE:"e", KeyW:"w", KeyA:"a", KeyS:"s", KeyD:"d", KeyF:"f", KeyC:"c", KeyZ:"z", KeyX:"x" };
+const navHeld = new Set();
+let navFrame = 0, navLastTime = 0;
+function navKeyFromEvent(ev){
+  if(ev && NAV_CODES[ev.code]) return NAV_CODES[ev.code];
+  const k=String((ev && ev.key)||"").toLowerCase();
+  return k.length===1 && "qewasdfczx".includes(k) ? k : "";
+}
+function navBlocked(ev){
+  if(document.body.classList.contains("announce-open")) return true;
+  const t=ev && ev.target;
+  if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName||""))) return true;
+  return false;
+}
+function navTick(now){
+  navFrame=0;
+  if(!navHeld.size){ navLastTime=0; return; }
+  const dt=navLastTime ? Math.min(0.05,(now-navLastTime)/1000) : 0.016;
+  navLastTime=now;
+  let changed=false;
+  const rot=1.5*dt, tilt=0.9*dt;
+  if(!isPlanMode()){
+    if(!viewLock && navHeld.has("q")){ rotateAroundViewCenter(-rot,0); changed=true; }
+    if(!viewLock && navHeld.has("e")){ rotateAroundViewCenter(rot,0); changed=true; }
+    if(navHeld.has("f")){ rotateAroundViewCenter(0,tilt); changed=true; }
+    if(navHeld.has("c")){ rotateAroundViewCenter(0,-tilt); changed=true; }
+  }
+  let dx=0, dy=0;
+  const pan=520*dt;
+  if(navHeld.has("w")) dy+=pan;
+  if(navHeld.has("s")) dy-=pan;
+  if(navHeld.has("a")) dx+=pan;
+  if(navHeld.has("d")) dx-=pan;
+  if(dx || dy){ cam.panX+=dx; cam.panY+=dy; changed=true; }
+  let zoom=1;
+  if(navHeld.has("z")) zoom*=Math.exp(1.6*dt);
+  if(navHeld.has("x")) zoom/=Math.exp(1.6*dt);
+  if(zoom!==1){ cam.zoom=clamp(cam.zoom*zoom,1.2,42); changed=true; }
+  if(changed) scheduleRedraw();
+  if(navHeld.size) navFrame=requestAnimationFrame(navTick);
+  else navLastTime=0;
+}
+function startNavLoop(){
+  if(navFrame) return;
+  navLastTime=0;
+  navFrame=requestAnimationFrame(navTick);
+}
+document.addEventListener("keydown", ev=>{
+  if(ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if(navBlocked(ev)) return;
+  const arrow=({ArrowUp:"N",ArrowDown:"S",ArrowLeft:"W",ArrowRight:"E"})[ev.code]
+    || ({ArrowUp:"N",ArrowDown:"S",ArrowLeft:"W",ArrowRight:"E"})[ev.key];
+  if(arrow){
+    if(!ev.repeat) lockViewDirection(arrow);
+    ev.preventDefault();
+    return;
+  }
+  const k=navKeyFromEvent(ev);
+  if(!k) return;
+  navHeld.add(k);
+  ev.preventDefault();
+  startNavLoop();
+});
+document.addEventListener("keyup", ev=>{
+  const k=navKeyFromEvent(ev);
+  if(k) navHeld.delete(k);
+});
 $("rotLeft").addEventListener("click", ()=>{ rotateAroundViewCenter(-10*DEG,0); redraw(); });
 $("rotRight").addEventListener("click", ()=>{ rotateAroundViewCenter(10*DEG,0); redraw(); });
 $("tiltUp").addEventListener("click", ()=>{ rotateAroundViewCenter(0,6*DEG); redraw(); });
@@ -4385,6 +4812,73 @@ $("orthoToggle").addEventListener("change", e=>{
   terrainKey="";
   redraw(true);
 });
+function applyThemeLighting(){
+  const dark=isDarkTheme();
+  // Day: warm sun. Night: blue moonlight + much weaker ambient; the hillshade
+  // stays readable but no longer looks sunlit.
+  if(terrainGL){
+    if(terrainGL.hemi){
+      terrainGL.hemi.color.set(dark ? 0x9dbbe8 : 0xffffff);
+      if(dark) terrainGL.hemi.groundColor.setRGB(.018,.026,.035);
+      else terrainGL.hemi.groundColor.setRGB(.1145,.1288,.0989);
+      terrainGL.hemi.intensity = dark ? .55 : .696;
+    }
+    if(terrainGL.sun){
+      terrainGL.sun.color.set(dark ? 0xc3d8ff : 0xfff6e6);
+      terrainGL.sun.intensity = dark ? .85 : 2.632;
+    }
+    if(terrainGL.seaMaterial){
+      if(dark){ terrainGL.seaMaterial.color.setRGB(0,0,0); terrainGL.seaMaterial.emissive.set(PM_SEA_DARK); }
+      else { terrainGL.seaMaterial.color.set(PM_WATER); terrainGL.seaMaterial.emissive.setRGB(0,0,0); }
+    }
+  }
+  if(models3D){
+    if(models3D.ambient){ models3D.ambient.color.set(dark ? 0xa8c0e8 : 0xffffff); models3D.ambient.intensity = dark ? .42 : .95; }
+    if(models3D.sun){ models3D.sun.color.set(dark ? 0xc3d8ff : 0xfff6e6); models3D.sun.intensity = dark ? .60 : 1.35; }
+    if(models3D.fill){ models3D.fill.color.set(dark ? 0x93aed6 : 0xffffff); models3D.fill.intensity = dark ? .16 : .5; }
+  }
+}
+let themePushSeq=0, themeSyncCreated=false;
+function postTheme(themeValue){
+  try{
+    fetch("/api/theme",{method:"POST",headers:{"Content-Type":"application/json","X-PetitPlanet-Action":"1"},body:JSON.stringify({theme:themeValue})}).catch(()=>{});
+  }catch(_){}
+}
+function applyTheme(next, persist=true, notify=true){
+  theme = next === "dark" ? "dark" : "light";
+  if(persist){ try{ localStorage.setItem("pp-theme", theme); }catch(_){} }
+  if(notify) postTheme(theme);
+  document.documentElement.dataset.theme = theme;
+  const btn=$("themeToggle");
+  if(btn){
+    btn.textContent = theme === "dark" ? "☀ 日间" : "☾ 夜间";
+    btn.setAttribute("aria-pressed", theme === "dark" ? "true" : "false");
+    btn.title = theme === "dark" ? "切换到日间主题" : "切换到夜间主题";
+  }
+  applyThemeLighting();
+  terrainKey="";
+  if(state.meta) drawTerrain(true);
+  if(state.data) render();
+  else if(terrainGL && terrainGL.ready) renderTerrainGL();
+}
+const themeToggle=$("themeToggle");
+if(themeToggle){
+  themeToggle.addEventListener("click", ()=>applyTheme(theme === "dark" ? "light" : "dark", true, true));
+}
+applyTheme(theme,false,false);
+async function syncThemeFromServer(){
+  try{
+    const r=await fetch("/api/theme?ts="+Date.now(),{cache:"no-store"});
+    if(!r.ok) return;
+    const m=await r.json();
+    const t=m && (m.theme==="dark"||m.theme==="light") ? m.theme : null;
+    if(!t){ if(!themeSyncCreated){ themeSyncCreated=true; postTheme(theme); } return; }
+    themeSyncCreated=true;
+    if(t!==theme) applyTheme(t,true,false);
+  }catch(_){}
+}
+syncThemeFromServer();
+setInterval(syncThemeFromServer,1500);
 
 const params=new URLSearchParams(location.search);
 if(params.has("yaw")) cam.yaw=Number(params.get("yaw"))*DEG;

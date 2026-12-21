@@ -2,7 +2,7 @@
 
 ## 代码
 
-本项目原创代码采用 PolyForm Noncommercial License 1.0.0（非商业源码公开许可）；代码许可证不适用于游戏素材、第三方模型或参考站内容。
+本项目原创代码采用 PolyForm Noncommercial License 1.0.0（非商业源码公开许可）；代码许可证不适用于游戏素材、第三方模型或第三方内容。
 
 ## 游戏素材
 

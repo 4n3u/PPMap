@@ -29,6 +29,7 @@ namespace ResourceMapLauncher
                     Shutdown();
                     return;
                 }
+                ThemeManager.Initialize();
                 base.OnStartup(e);
             }
             catch (Exception ex)

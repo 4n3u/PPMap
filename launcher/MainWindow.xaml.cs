@@ -72,6 +72,7 @@ namespace ResourceMapLauncher
         private bool _exiting;
         private bool _restartingAsAdmin;
         private bool _allowClose;
+        private bool _syncingTheme;
         private bool? _lastGameFound;
         private const int WM_HOTKEY = 0x0312;
         private const int HOTKEY_CAPTURE_ID = 0x5101;
@@ -85,17 +86,34 @@ namespace ResourceMapLauncher
         private ToolboxWindow? _toolbox;
         private bool _updateChecking;
         private string _lastPromptedUpdate = "";
+        private bool _installWarningShown;
+        // Core files every package must carry. A ZIP downloaded from GitHub can
+        // be incomplete, or the user may have copied only the EXE; without these
+        // the service would silently fail to start. Check before spawning Python.
+        private static readonly string[] RequiredInstallFiles =
+        {
+            "snapshot_server.py", "snapshot_view.html", "snapshot_collect.py",
+            "snapshot.py", "game_process.py", "capture_worker.py",
+            "capture_diagnostics.py", "fish_shadow_info.py",
+            "live_collector.py", "runtime_reader.py", "decode_metadata.py",
+            "entity_extract.py", "codex_collector.py", "world_ops.py",
+            "build_terrain_height.py", "field_audit.py",
+            "runtime\\python.exe"
+        };
+        private static readonly string[] RequiredInstallDirs = { "runtime", "map-assets", "icons" };
 
         public MainWindow()
         {
             InitializeComponent();
+            WindowFrame.AddRoundedFrame(this, Root, "E_D9C7A5");
             _root = FindRoot();
-            AppendLog("启动器启动 root=" + _root + " version=v1.0.5");
+            AppendLog("启动器启动 root=" + _root + " version=v1.0.6");
             _http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(1.5) };
             _hotkeyHttp = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(180) };
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += Timer_Tick;
             _timer.Start();
+            ThemeManager.ThemeChanged += OnThemeChanged;
             SetState(ServiceState.Starting);
             UpdateGameStatus();
         }
@@ -123,6 +141,58 @@ namespace ResourceMapLauncher
             var bundled = Path.Combine(_root, "runtime", "python.exe");
             if (File.Exists(bundled)) return bundled;
             return "python.exe";
+        }
+
+        private List<string> MissingInstallFiles()
+        {
+            var missing = new List<string>();
+            foreach (var rel in RequiredInstallFiles)
+            {
+                if (!File.Exists(Path.Combine(_root, rel))) missing.Add(rel.Replace("\\\\", "\\"));
+            }
+            foreach (var dir in RequiredInstallDirs)
+            {
+                if (!Directory.Exists(Path.Combine(_root, dir))) missing.Add(dir + "\\");
+            }
+            return missing;
+        }
+
+        private bool CheckInstallComplete()
+        {
+            var missing = MissingInstallFiles();
+            if (missing.Count == 0) return true;
+
+            AppendLog("启动前检查失败：安装文件不完整，缺少 " + string.Join("、", missing));
+            SetState(ServiceState.Failed);
+            ServiceHint.Text = "安装文件不完整，请重新下载完整 ZIP 并重新解压后再试。";
+            if (!_installWarningShown)
+            {
+                _installWarningShown = true;
+                var detail = string.Join("\n", missing.Take(12).Select(m => "  · " + m));
+                if (missing.Count > 12) detail += "\n  · 等共 " + missing.Count + " 项";
+                var nested = "";
+                try
+                {
+                    var child = Directory.Exists(_root)
+                        ? Directory.GetDirectories(_root).FirstOrDefault(d => File.Exists(Path.Combine(d, "snapshot_server.py")))
+                        : null;
+                    if (child != null)
+                        nested = "\n\n检测到文件实际位于子目录：\n" + child +
+                                 "\n请进入该子目录运行程序，或重新完整解压到当前目录。";
+                }
+                catch { }
+                MessageBox.Show(this,
+                    "安装文件不完整，无法启动本地服务。\n\n缺少：\n" + detail + nested +
+                    "\n\n请重新下载完整的 Release ZIP，并完整解压后再运行。\n" +
+                    "不要只复制 EXE，也不要使用 GitHub 上的 “Source code” 源码压缩包。\n" +
+                    "如果已经重新下载，请先删除旧目录再重新解压，避免旧文件混入。\n\n" +
+                    "当前目录：" + _root + "\n" +
+                    "日志：" + Path.Combine(_root, "state", "launcher.log"),
+                    "安装文件不完整",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            DisposeServerProcess();
+            return false;
         }
 
         private static bool IsAdministrator()
@@ -460,6 +530,7 @@ namespace ResourceMapLauncher
                 }
             }
             var startTask = StartServiceAsync();
+            UpdateThemeButton();
             ShowAnnouncement();
             await startTask;
             await Task.Delay(1200);
@@ -521,14 +592,20 @@ namespace ResourceMapLauncher
                 if (Directory.Exists(extract)) Directory.Delete(extract, true);
                 Directory.CreateDirectory(extract);
                 ZipFile.ExtractToDirectory(zipPath, extract);
-                var newExe = Path.Combine(extract, "星布谷地资源地图.exe");
+                var newExe = Path.Combine(extract, "PetitPlanetMap.exe");
+                if (!File.Exists(newExe))
+                    newExe = Path.Combine(extract, "星布谷地资源地图.exe");
                 if (!File.Exists(newExe))
                     throw new InvalidOperationException("更新包内没有找到启动器，无法自动安装");
 
                 if (_serviceState != ServiceState.Stopped || _serverProcess != null)
                     await StopServiceAsync(force: true);
 
-                var exe = Process.GetCurrentProcess().MainModule!.FileName;
+                // Prefer the ASCII entry executable after the update. A Chinese
+                // exe filename can fail to start on some Windows 11 machines.
+                var exe = Path.Combine(_root, "PetitPlanetMap.exe");
+                if (!File.Exists(exe) && !File.Exists(Path.Combine(extract, "PetitPlanetMap.exe")))
+                    exe = Process.GetCurrentProcess().MainModule!.FileName;
                 var oldPid = Process.GetCurrentProcess().Id;
                 var script = Path.Combine(tempRoot, "apply-update.ps1");
                 File.WriteAllText(script,
@@ -850,8 +927,45 @@ namespace ResourceMapLauncher
             catch { return false; }
         }
 
+        private void OnThemeChanged()
+        {
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                UpdateThemeButton();
+                // Codex/recipe windows rebuild their code-created cards when
+                // the theme changes. Detail rows are tiny and recreated on open,
+                // so close just that popup if it is currently visible.
+                foreach (var w in Application.Current.Windows.Cast<Window>()
+                    .Where(w => w is DetailWindow).ToList())
+                {
+                    try { w.Close(); } catch { }
+                }
+                SetState(_serviceState);
+            }));
+        }
+
+        private void UpdateThemeButton()
+        {
+            if (ThemeSwitch == null) return;
+            _syncingTheme = true;
+            try
+            {
+                ThemeSwitch.IsChecked = ThemeManager.IsDark;
+                ThemeSwitch.ToolTip = ThemeManager.IsDark ? "切换到浅色模式" : "切换到深色模式";
+            }
+            finally { _syncingTheme = false; }
+        }
+
+        private void ThemeSwitch_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_syncingTheme) return;
+            ThemeManager.SetTheme(ThemeSwitch.IsChecked == true);
+        }
+
         private async void Timer_Tick(object? sender, EventArgs e)
         {
+            ThemeManager.SyncFromDisk();
+            UpdateThemeButton();
             UpdateGameStatus();
             if (_busy) return;
             var healthy = await IsHealthyAsync();
@@ -891,6 +1005,12 @@ namespace ResourceMapLauncher
                 {
                     _busy = false;
                     SetState(ServiceState.Running);
+                    return;
+                }
+
+                if (!CheckInstallComplete())
+                {
+                    _busy = false;
                     return;
                 }
 
@@ -1115,7 +1235,7 @@ namespace ResourceMapLauncher
 
         private static SolidColorBrush Brush(string hex)
         {
-            return new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex));
+            return ThemeManager.Brush(hex);
         }
 
         private void AppendLog(string line)

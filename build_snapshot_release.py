@@ -133,6 +133,11 @@ if (ROOT / 'RELEASE_NOTES.md').exists():
     OUT.joinpath('RELEASE_NOTES.md').write_text(package_doc((ROOT / 'RELEASE_NOTES.md').read_text(encoding='utf8')), encoding='utf8')
 launcher_exe = ROOT / 'launcher' / 'bin' / 'Release' / 'net48' / 'ResourceMapLauncher.exe'
 if launcher_exe.exists():
+    # The WPF entry executable must have an ASCII filename. On some Windows 11
+    # machines a non-ASCII output exe name makes the launcher fail before the
+    # main window is created; keep the Chinese filename only as a legacy alias
+    # so the 1.0.5 auto-updater can still find and extract it.
+    shutil.copy2(launcher_exe, OUT / 'PetitPlanetMap.exe')
     shutil.copy2(launcher_exe, OUT / '星布谷地资源地图.exe')
 else:
     print('warning: launcher not built; run dotnet build launcher/ResourceMapLauncher.csproj -c Release')
@@ -146,6 +151,21 @@ with zipfile.ZipFile(ZIP, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as z:
             z.write(fp, fp.relative_to(OUT))
 print('output', OUT)
 print('zip', ZIP, round(ZIP.stat().st_size / 1048576, 1), 'MB')
+
+# Refuse to publish a package that a normal user cannot start from. GitHub
+# downloads occasionally arrived with a missing script or runtime; the launcher
+# also shows a clear missing-file prompt, but a bad ZIP should never be built.
+PACKAGE_REQUIRED = list(CODE) + [
+    'runtime/python.exe', 'runtime/Lib/site-packages/PIL/__init__.py',
+    'map-assets/models-3d.json', 'icons/manifest.json',
+    'PetitPlanetMap.exe', '星布谷地资源地图.exe',
+]
+with zipfile.ZipFile(ZIP) as z:
+    names = {n.replace('\\', '/') for n in z.namelist()}
+    missing = [n for n in PACKAGE_REQUIRED if n not in names]
+    if missing:
+        raise SystemExit('packaging incomplete; missing: ' + ', '.join(missing))
+print('package check ok', len(PACKAGE_REQUIRED), 'required entries')
 print('icons', len(list((OUT / 'icons').glob('*.png'))))
 print('models', len(json.load(open(OUT / 'map-assets' / 'models-3d.json', encoding='utf8'))))
 sha256 = hashlib.sha256(ZIP.read_bytes()).hexdigest()

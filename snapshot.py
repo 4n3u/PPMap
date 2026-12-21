@@ -1,4 +1,4 @@
-import ctypes as c,struct,os,json
+import ctypes as c,struct,os,json,time
 from game_process import identity_from_handle, identity_matches
 from ctypes import wintypes as w
 k=c.WinDLL('kernel32',use_last_error=True);n=c.WinDLL('ntdll')
@@ -58,6 +58,7 @@ class Snapshot:
   self.pid=int(os.environ.get('PETITPLANET_PID', pid if pid is not None else 0));self.target=None;self.snap=w.HANDLE();self.handle=w.HANDLE();self.mine=w.HANDLE();self.clone_pid=0;self._closed=False;self._manual_once=manual_once
   self.expected_identity=identity
   self.identity=None
+  self._heap_scan_cache={}
  def __enter__(self):
   if not self._manual_once:require_pss_enabled()
   self._manual_once=False
@@ -172,6 +173,7 @@ class Snapshot:
    self.clone_pid=0
    if self.target:k.CloseHandle(self.target)
    self.target=None
+   self._heap_scan_cache={}
  def read(self,address,size):
   b=c.create_string_buffer(size);nread=c.c_size_t()
   ok=k.ReadProcessMemory(self.handle,c.c_void_p(int(address)),b,size,c.byref(nread))
@@ -196,6 +198,100 @@ class Snapshot:
    if not size or base+size<=addr:break
    yield dict(base=base,size=size,state=m.State,protect=m.Protect,type=m.Type)
    addr=base+size
+ def scan_heap_classes(self,class_ptrs,chunk_size=4*1024*1024,return_stats=False):
+  """Single-pass scan of a frozen PSS clone for several class pointers.
+
+  The result is cached only when every heap block was read completely; a
+  partial scan is returned to the caller but never poisons later calls."""
+  t0=time.perf_counter()
+  unique=[]
+  seen=set()
+  for p in class_ptrs:
+   if not p:continue
+   ip=int(p)
+   if ip and ip not in seen:
+    seen.add(ip);unique.append(ip)
+  missing=[p for p in unique if p not in self._heap_scan_cache]
+  scanned=0;errors=0
+  hits={p:[] for p in missing}
+  if missing:
+   try:import numpy as np
+   except Exception:np=None
+   if np is not None:
+    lo_u=np.uint64(min(missing))
+    hi_u=np.uint64(max(missing))
+    target_arr=np.array(missing,dtype='<u8')
+    single_target=missing[0] if len(missing)==1 else None
+   else:
+    needles=[(p,struct.pack('<Q',p)) for p in missing]
+   buf=c.create_string_buffer(chunk_size)
+   nread=c.c_size_t()
+   for m in self.regions():
+    if not (0x70000000000<=m['base']<0x80000000000):continue
+    if m['state']!=0x1000 or (m['protect']&0x100):continue
+    if (m['protect']&0xFF) not in (2,4,8):continue
+    base,size=m['base'],m['size']
+    for off in range(0,size,chunk_size):
+     addr=base+off
+     n=min(chunk_size,size-off)
+     # Retry just this block once. Never scan stale bytes after a short read.
+     for attempt in range(2):
+      nread.value=0
+      ok=k.ReadProcessMemory(self.handle,c.c_void_p(addr),buf,n,c.byref(nread))
+      if ok and nread.value==n:break
+     else:
+      errors+=1
+      continue
+     got=nread.value
+     scanned+=got
+     if got<8:continue
+     if np is not None:
+      align=(8-(addr&7))&7
+      usable=got-align
+      if usable<8:continue
+      words=np.frombuffer(buf,dtype='<u8',count=usable//8,offset=align)
+      idxs=np.flatnonzero((words>=lo_u)&(words<=hi_u))
+      if idxs.size:
+       base_a=addr+align
+       if single_target is not None:
+        hits[single_target].extend(base_a+i*8 for i in idxs.tolist())
+       else:
+        vals=words[idxs]
+        sub=np.flatnonzero(np.isin(vals,target_arr))
+        if sub.size:
+         for val,idx in zip(vals[sub].tolist(),idxs[sub].tolist()):
+          hits[val].append(base_a+idx*8)
+     else:
+      data=buf.raw if got==chunk_size else buf.raw[:got]
+      for ptr,needle in needles:
+       pos=0
+       target_hits=hits[ptr]
+       while True:
+        i=data.find(needle,pos)
+        if i<0:break
+        p=addr+i
+        if (p&7)==0:
+         target_hits.append(p)
+         pos=i+8
+        else:
+         pos=i+(8-(p&7))
+   # Incomplete hits are useful to this caller only. Let later calls retry.
+   if errors:
+    if not return_stats:print("heap_scan_incomplete", "failed_blocks", errors, flush=True)
+   else:
+    self._heap_scan_cache.update(hits)
+  out={p:list(self._heap_scan_cache[p] if p in self._heap_scan_cache else hits[p]) for p in unique}
+  if return_stats:
+   return out,{'bytes':scanned,'errors':errors,'seconds':round(time.perf_counter()-t0,3)}
+  return out
+ def find_heap_class(self,class_ptr,limit=None):
+  if not class_ptr:return []
+  p=int(class_ptr)
+  if p not in self._heap_scan_cache:
+   res=self.scan_heap_classes([p])[p]
+  else:
+   res=self._heap_scan_cache[p]
+  return list(res[:limit]) if limit is not None else list(res)
 if __name__=='__main__':
  with Snapshot() as s:
   mods=s.modules();base=next(m['base'] for m in mods if m['path'].lower().endswith('gameassembly.dll'))

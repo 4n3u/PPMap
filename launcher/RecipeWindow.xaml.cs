@@ -21,6 +21,7 @@ namespace ResourceMapLauncher
         public RecipeWindow(string root)
         {
             InitializeComponent();
+            WindowFrame.AddRoundedFrame(this, Root, "E_DCC9A7");
             _root = root;
             _initializing = true;
             MethodBox.SelectedValue = "all";
@@ -28,6 +29,15 @@ namespace ResourceMapLauncher
             DifficultyBox.SelectedValue = "all";
             _initializing = false;
             UpdateSearchPlaceholder();
+            LoadData();
+            ThemeManager.ThemeChanged += OnThemeChanged;
+            Closed += (_, __) => ThemeManager.ThemeChanged -= OnThemeChanged;
+        }
+
+        private void OnThemeChanged()
+        {
+            if (!Dispatcher.CheckAccess()) { Dispatcher.BeginInvoke(new Action(OnThemeChanged)); return; }
+            if (!IsLoaded) return;
             LoadData();
         }
 
@@ -117,9 +127,9 @@ namespace ResourceMapLauncher
                 Width = 8, Height = 8, CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(accent),
                 Margin = new Thickness(0, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center
             });
-            titleRow.Children.Add(new TextBlock { Text = title, FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(Color.FromRgb(0x49, 0x35, 0x1F)) });
+            titleRow.Children.Add(new TextBlock { Text = title, FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = new SolidColorBrush(ThemeManager.Color(0x49, 0x35, 0x1F)) });
             panel.Children.Add(titleRow);
-            panel.Children.Add(new TextBlock { Text = value, FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(0x7E, 0x65, 0x42)), Margin = new Thickness(0, 4, 0, 0) });
+            panel.Children.Add(new TextBlock { Text = value, FontSize = 11, Foreground = new SolidColorBrush(ThemeManager.Color(0x7E, 0x65, 0x42)), Margin = new Thickness(0, 4, 0, 0) });
             btn.Content = panel;
             btn.Click += (_, __) => onClick();
             return btn;
@@ -129,7 +139,7 @@ namespace ResourceMapLauncher
         {
             StatsPanel.Children.Clear();
             int total = _catalog.Count;
-            StatsPanel.Children.Add(MakeStat("全部菜谱", $"{total} 道", Color.FromRgb(0x7D, 0x9B, 0x4E), () =>
+            StatsPanel.Children.Add(MakeStat("全部菜谱", $"{total} 道", ThemeManager.Color(0x7D, 0x9B, 0x4E), () =>
             {
                 _initializing = true;
                 MethodBox.SelectedValue = "all";
@@ -138,15 +148,15 @@ namespace ResourceMapLauncher
                 _initializing = false;
                 ApplyFilters();
             }));
-            StatsPanel.Children.Add(MakeStat("煮锅", $"{_catalog.Count(e => e.method == "煮锅")} 道", Color.FromRgb(0x7D, 0x9B, 0x4E), () =>
+            StatsPanel.Children.Add(MakeStat("煮锅", $"{_catalog.Count(e => e.method == "煮锅")} 道", ThemeManager.Color(0x7D, 0x9B, 0x4E), () =>
             {
                 _initializing = true; MethodBox.SelectedValue = "煮锅"; _initializing = false; ApplyFilters();
             }));
-            StatsPanel.Children.Add(MakeStat("烤箱", $"{_catalog.Count(e => e.method == "烤箱")} 道", Color.FromRgb(0x8A, 0x4F, 0xA0), () =>
+            StatsPanel.Children.Add(MakeStat("烤箱", $"{_catalog.Count(e => e.method == "烤箱")} 道", ThemeManager.Color(0x8A, 0x4F, 0xA0), () =>
             {
                 _initializing = true; MethodBox.SelectedValue = "烤箱"; _initializing = false; ApplyFilters();
             }));
-            StatsPanel.Children.Add(MakeStat("榨汁机", $"{_catalog.Count(e => e.method == "榨汁机")} 道", Color.FromRgb(0xB5, 0x83, 0x1D), () =>
+            StatsPanel.Children.Add(MakeStat("榨汁机", $"{_catalog.Count(e => e.method == "榨汁机")} 道", ThemeManager.Color(0xB5, 0x83, 0x1D), () =>
             {
                 _initializing = true; MethodBox.SelectedValue = "榨汁机"; _initializing = false; ApplyFilters();
             }));
@@ -179,12 +189,12 @@ namespace ResourceMapLauncher
         }
 
         private static Brush Brush(Color c) => new SolidColorBrush(c);
-        private static readonly Color GreenBg = Color.FromRgb(0xED, 0xF3, 0xE3);
-        private static readonly Color GreenBorder = Color.FromRgb(0xA9, 0xBF, 0x86);
-        private static readonly Color PurpleBg = Color.FromRgb(0xF0, 0xDF, 0xF7);
-        private static readonly Color PurpleBorder = Color.FromRgb(0xB7, 0x7A, 0xC8);
-        private static readonly Color GoldBg = Color.FromRgb(0xFB, 0xEC, 0xBE);
-        private static readonly Color GoldBorder = Color.FromRgb(0xD2, 0xA8, 0x4C);
+        private static Color GreenBg => ThemeManager.Color(0xED, 0xF3, 0xE3);
+        private static Color GreenBorder => ThemeManager.Color(0xA9, 0xBF, 0x86);
+        private static Color PurpleBg => ThemeManager.Color(0xF0, 0xDF, 0xF7);
+        private static Color PurpleBorder => ThemeManager.Color(0xB7, 0x7A, 0xC8);
+        private static Color GoldBg => ThemeManager.Color(0xFB, 0xEC, 0xBE);
+        private static Color GoldBorder => ThemeManager.Color(0xD2, 0xA8, 0x4C);
 
         private void ApplyFilters()
         {
@@ -202,9 +212,9 @@ namespace ResourceMapLauncher
                 if (quality != "all" && e.quality != quality) continue;
                 if (difficulty != "all" && e.difficulty != difficulty) continue;
                 Color bg, border, qcolor;
-                if (e.quality == "gold") { bg = GoldBg; border = GoldBorder; qcolor = Color.FromRgb(0xB5, 0x83, 0x1D); }
-                else if (e.quality == "purple") { bg = PurpleBg; border = PurpleBorder; qcolor = Color.FromRgb(0x8A, 0x4F, 0xA0); }
-                else { bg = GreenBg; border = GreenBorder; qcolor = Color.FromRgb(0x6F, 0x8E, 0x46); }
+                if (e.quality == "gold") { bg = GoldBg; border = GoldBorder; qcolor = ThemeManager.Color(0xB5, 0x83, 0x1D); }
+                else if (e.quality == "purple") { bg = PurpleBg; border = PurpleBorder; qcolor = ThemeManager.Color(0x8A, 0x4F, 0xA0); }
+                else { bg = GreenBg; border = GreenBorder; qcolor = ThemeManager.Color(0x6F, 0x8E, 0x46); }
                 cards.Add(new RecipeCard
                 {
                     Name = e.name ?? "",

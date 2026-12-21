@@ -22,7 +22,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#EADCC2"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_EADCC2}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -36,7 +36,7 @@
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FontSize" Value="14"/>
       <Setter Property="FontWeight" Value="Bold"/>
-      <Setter Property="Foreground" Value="#3F2E1C"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_3F2E1C}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Padding" Value="9,0"/>
@@ -46,10 +46,10 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TextBox">
-            <Border x:Name="Bd" CornerRadius="10" Background="#FFFDF7" BorderBrush="#E2CEAA" BorderThickness="1">
+            <Border x:Name="Bd" CornerRadius="10" Background="{DynamicResource B_FFFDF7}" BorderBrush="{DynamicResource E_E2CEAA}" BorderThickness="1">
               <Grid>
                 <TextBlock x:Name="Placeholder" Text="点击后按下组合键" FontSize="11.5" FontWeight="Normal"
-                           Foreground="#B4A080" HorizontalAlignment="Center" VerticalAlignment="Center"
+                           Foreground="{DynamicResource T_B4A080}" HorizontalAlignment="Center" VerticalAlignment="Center"
                            IsHitTestVisible="False" Visibility="Collapsed"/>
                 <ScrollViewer x:Name="PART_ContentHost" Margin="3,0" VerticalAlignment="Center"
                               HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
@@ -60,8 +60,8 @@
                 <Setter TargetName="Placeholder" Property="Visibility" Value="Visible"/>
               </DataTrigger>
               <Trigger Property="IsKeyboardFocused" Value="True">
-                <Setter TargetName="Bd" Property="BorderBrush" Value="#B58A4F"/>
-                <Setter TargetName="Bd" Property="Background" Value="#FFF8E8"/>
+                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource E_B58A4F}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_FFF8E8}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -71,7 +71,7 @@
 
     <Style x:Key="ClearStyle" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Foreground" Value="#9A805A"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_9A805A}"/>
       <Setter Property="FontSize" Value="11"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Background" Value="Transparent"/>
@@ -85,8 +85,8 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#F1E5CE"/>
-                <Setter Property="Foreground" Value="#6F5637"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_F1E5CE}"/>
+                <Setter Property="Foreground" Value="{DynamicResource T_6F5637}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -96,21 +96,21 @@
 
     <Style x:Key="PrimaryStyle" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Foreground" Value="#FFFDF4"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_FFFDF4}"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="17" Background="#6F9550" Padding="20,9">
+            <Border x:Name="Bd" CornerRadius="17" Background="{DynamicResource B_6F9550}" Padding="20,9">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#5F8443"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_5F8443}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#52763A"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_52763A}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -120,21 +120,21 @@
 
     <Style x:Key="SecondaryStyle" TargetType="Button">
       <Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="Foreground" Value="#7C6648"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_7C6648}"/>
       <Setter Property="FontSize" Value="13"/>
       <Setter Property="FontWeight" Value="Bold"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="Bd" CornerRadius="17" Background="#FFFAF0" BorderBrush="#DDC8A5" BorderThickness="1" Padding="20,9">
+            <Border x:Name="Bd" CornerRadius="17" Background="{DynamicResource B_FFFAF0}" BorderBrush="{DynamicResource E_DDC8A5}" BorderThickness="1" Padding="20,9">
               <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#F6ECD9"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_F6ECD9}"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#EFE1C7"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_EFE1C7}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -143,7 +143,7 @@
     </Style>
   </Window.Resources>
 
-  <Border x:Name="Root" CornerRadius="20" Background="#FFFCF6" BorderBrush="#DCC9A7" BorderThickness="1" ClipToBounds="True">
+  <Border x:Name="Root" CornerRadius="20" Background="{DynamicResource B_FFFCF6}" BorderBrush="{DynamicResource E_DCC9A7}" BorderThickness="1" ClipToBounds="True">
     <Grid>
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
@@ -152,7 +152,7 @@
       </Grid.RowDefinitions>
 
       <!-- header -->
-      <Border Grid.Row="0" Background="#F7EFDE" BorderBrush="#EBDCC0" BorderThickness="0,0,0,1" Padding="22,18,16,15"
+      <Border Grid.Row="0" Background="{DynamicResource B_F7EFDE}" BorderBrush="{DynamicResource E_EBDCC0}" BorderThickness="0,0,0,1" Padding="22,18,16,15"
               MouseLeftButtonDown="Header_MouseLeftButtonDown">
         <Grid>
           <Grid.ColumnDefinitions>
@@ -160,44 +160,44 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <Border Width="48" Height="48" CornerRadius="14" Background="#F1E3C5" BorderBrush="#E3D0AA" BorderThickness="1">
+          <Border Width="48" Height="48" CornerRadius="14" Background="{DynamicResource B_F1E3C5}" BorderBrush="{DynamicResource E_E3D0AA}" BorderThickness="1">
             <Image Source="pack://application:,,,/Assets/app_icon.png" Width="40" Height="40" Stretch="Uniform"/>
           </Border>
           <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="按键与操作" FontSize="9.5" FontWeight="Bold" Foreground="#9A7D53"/>
-            <TextBlock Text="快捷键设置" FontSize="19" FontWeight="Bold" Foreground="#3F2E1C" Margin="0,3,0,2"/>
+            <TextBlock Text="按键与操作" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource T_9A7D53}"/>
+            <TextBlock Text="快捷键设置" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}" Margin="0,3,0,2"/>
             <StackPanel Orientation="Horizontal">
-              <Border Background="#E9F1DC" BorderBrush="#C9DAB0" BorderThickness="1" CornerRadius="9" Padding="8,2">
-                <TextBlock Text="v1.0.5" FontSize="10" FontWeight="Bold" Foreground="#4D6D37"/>
+              <Border Background="{DynamicResource B_E9F1DC}" BorderBrush="{DynamicResource E_C9DAB0}" BorderThickness="1" CornerRadius="9" Padding="8,2">
+                <TextBlock Text="v1.0.6" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource T_4D6D37}"/>
               </Border>
-              <TextBlock Text="全局生效 · 可自定义" FontSize="10" Foreground="#8B7454" Margin="8,0,0,0" VerticalAlignment="Center"/>
+              <TextBlock Text="全局生效 · 可自定义" FontSize="10" Foreground="{DynamicResource T_8B7454}" Margin="8,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </StackPanel>
           <Button Grid.Column="2" Style="{StaticResource CloseStyle}" Click="Cancel_Click" VerticalAlignment="Top">
-            <TextBlock Text="×" FontSize="20" Foreground="#8B7454" Margin="0,-2,0,0"/>
+            <TextBlock Text="×" FontSize="20" Foreground="{DynamicResource T_8B7454}" Margin="0,-2,0,0"/>
           </Button>
         </Grid>
       </Border>
 
       <!-- body -->
       <StackPanel Grid.Row="1" Margin="24,20,24,10">
-        <TextBlock FontSize="12" Foreground="#6F5A3D" TextWrapping="Wrap" Margin="2,0,0,13">
+        <TextBlock FontSize="12" Foreground="{DynamicResource T_6F5A3D}" TextWrapping="Wrap" Margin="2,0,0,13">
           点击下方输入框后直接按下想要的组合键。快捷键在软件运行时全局生效，切到游戏内也能触发。
         </TextBlock>
 
-        <Border CornerRadius="16" Background="#FFF8EA" BorderBrush="#EAD7B4" BorderThickness="1" Padding="14,12" Margin="0,0,0,11">
+        <Border CornerRadius="16" Background="{DynamicResource B_FFF8EA}" BorderBrush="{DynamicResource E_EAD7B4}" BorderThickness="1" Padding="14,12" Margin="0,0,0,11">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="44"/>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="216"/>
             </Grid.ColumnDefinitions>
-            <Border Width="34" Height="34" CornerRadius="11" Background="#F6E5C4" VerticalAlignment="Center">
-              <TextBlock Text="↻" FontSize="19" FontWeight="Bold" Foreground="#8E5D25" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border Width="34" Height="34" CornerRadius="11" Background="{DynamicResource B_F6E5C4}" VerticalAlignment="Center">
+              <TextBlock Text="↻" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource T_8E5D25}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <StackPanel Grid.Column="1" Margin="10,0,12,0" VerticalAlignment="Center">
-              <TextBlock Text="抓取一次" FontSize="13.5" FontWeight="Bold" Foreground="#49351F"/>
-              <TextBlock Text="触发一次外部 PSS 快照" FontSize="11" Foreground="#9A805A" Margin="0,3,0,0"/>
+              <TextBlock Text="抓取一次" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource T_49351F}"/>
+              <TextBlock Text="触发一次外部 PSS 快照" FontSize="11" Foreground="{DynamicResource T_9A805A}" Margin="0,3,0,0"/>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
               <TextBox x:Name="CaptureBox" Width="151" Style="{StaticResource HotkeyBoxStyle}"
@@ -208,19 +208,19 @@
           </Grid>
         </Border>
 
-        <Border CornerRadius="16" Background="#FFF8EA" BorderBrush="#EAD7B4" BorderThickness="1" Padding="14,12" Margin="0,0,0,12">
+        <Border CornerRadius="16" Background="{DynamicResource B_FFF8EA}" BorderBrush="{DynamicResource E_EAD7B4}" BorderThickness="1" Padding="14,12" Margin="0,0,0,12">
           <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="44"/>
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="216"/>
             </Grid.ColumnDefinitions>
-            <Border Width="34" Height="34" CornerRadius="11" Background="#E6EFD8" VerticalAlignment="Center">
-              <TextBlock Text="▶" FontSize="15" FontWeight="Bold" Foreground="#54753B" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border Width="34" Height="34" CornerRadius="11" Background="{DynamicResource B_E6EFD8}" VerticalAlignment="Center">
+              <TextBlock Text="▶" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource T_54753B}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <StackPanel Grid.Column="1" Margin="10,0,12,0" VerticalAlignment="Center">
-              <TextBlock Text="开始 / 停止持续抓取" FontSize="13.5" FontWeight="Bold" Foreground="#49351F"/>
-              <TextBlock Text="按一次开始，再按一次停止" FontSize="11" Foreground="#9A805A" Margin="0,3,0,0"/>
+              <TextBlock Text="开始 / 停止持续抓取" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource T_49351F}"/>
+              <TextBlock Text="按一次开始，再按一次停止" FontSize="11" Foreground="{DynamicResource T_9A805A}" Margin="0,3,0,0"/>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
               <TextBox x:Name="AutoBox" Width="151" Style="{StaticResource HotkeyBoxStyle}"
@@ -231,18 +231,18 @@
           </Grid>
         </Border>
 
-        <Border CornerRadius="11" Background="#F7EFDF" BorderBrush="#E6D3B0" BorderThickness="1" Padding="11,8">
-          <TextBlock FontSize="11" Foreground="#8A6B43" TextWrapping="Wrap">
-            字母、数字和符号需要搭配 Ctrl / Alt / Shift / Win；<Run FontWeight="Bold" Foreground="#5C4529">F1–F12 可以单独使用</Run>。Esc 取消，Backspace 清空；留空表示不启用该快捷键。
+        <Border CornerRadius="11" Background="{DynamicResource B_F7EFDF}" BorderBrush="{DynamicResource E_E6D3B0}" BorderThickness="1" Padding="11,8">
+          <TextBlock FontSize="11" Foreground="{DynamicResource T_8A6B43}" TextWrapping="Wrap">
+            字母、数字和符号需要搭配 Ctrl / Alt / Shift / Win；<Run FontWeight="Bold" Foreground="{DynamicResource T_5C4529}">F1–F12 可以单独使用</Run>。Esc 取消，Backspace 清空；留空表示不启用该快捷键。
           </TextBlock>
         </Border>
-        <TextBlock x:Name="Hint" FontSize="11.5" Foreground="#A56C2E" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="2,10,0,0"/>
+        <TextBlock x:Name="Hint" FontSize="11.5" Foreground="{DynamicResource T_A56C2E}" TextWrapping="Wrap" VerticalAlignment="Bottom" Margin="2,10,0,0"/>
       </StackPanel>
 
       <!-- footer -->
-      <Border Grid.Row="2" Background="#FFFAEE" BorderBrush="#EBDCC0" BorderThickness="0,1,0,0" Padding="24,13,24,15">
+      <Border Grid.Row="2" Background="{DynamicResource B_FFFAEE}" BorderBrush="{DynamicResource E_EBDCC0}" BorderThickness="0,1,0,0" Padding="24,13,24,15">
         <Grid>
-          <TextBlock Text="快捷键会在修改后立即生效，并保存到本机。" FontSize="10.5" Foreground="#9A805A" VerticalAlignment="Center"/>
+          <TextBlock Text="快捷键会在修改后立即生效，并保存到本机。" FontSize="10.5" Foreground="{DynamicResource T_9A805A}" VerticalAlignment="Center"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Button Style="{StaticResource SecondaryStyle}" Content="取消" Click="Cancel_Click" Margin="0,0,8,0"/>
             <Button Style="{StaticResource PrimaryStyle}" Content="保存" Click="Save_Click"/>

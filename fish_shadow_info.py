@@ -1,4 +1,4 @@
-﻿"""PSS-only fish shadow group resolver for the independent v1.0.3 test build.
+"""PSS-only fish shadow group resolver for the independent v1.0.3 test build.
 
 Reads the PSS snapshot through runtime_reader.Reader and returns fish_groups
 entries keyed to the fish-shadow entities already present in state.entities.
@@ -13,6 +13,8 @@ LAST_DEBUG = {}
 
 
 def _scan(snap, klass, limit=3000):
+    if hasattr(snap, "find_heap_class"):
+        return snap.find_heap_class(klass, limit=limit)
     needle = struct.pack("<Q", klass)
     out = []
     for m in snap.regions():
@@ -55,13 +57,16 @@ def _star(scale):
         v = float(scale)
     except Exception:
         return None
-    if abs(v - 1.0) < 0.01:
-        return 1
-    if abs(v - 50.0) < 1.0:
-        return 2
-    if abs(v - 99.0) < 1.0:
+    if v <= 0:
+        return None
+    # Same thresholds as the page; tolerate in-between/rounded sizes instead
+    # of requiring exact 1.0 / 50.0 / 99.0 (this made some fish lose their star
+    # while their species quality was still available).
+    if v >= 90:
         return 3
-    return None
+    if v >= 30:
+        return 2
+    return 1
 
 
 def collect(snap, reader, entities, fast=None, meta=None):
@@ -73,12 +78,24 @@ def collect(snap, reader, entities, fast=None, meta=None):
             if not (41000 <= cfg <= 41500):
                 continue
             guid = snap.u64(p + 0x208)
+        except Exception:
+            continue
+        # Read the optional fields independently: a failed king/color read must
+        # not discard a valid size/star. This was one cause of "quality only".
+        scale = None; color_id = 0; king = False
+        try:
             scale = struct.unpack("<d", snap.read(p + 0x1e8, 8))[0]
-            color_id = snap.u32(p + 0x1d4)
-            king = bool(snap.read(p + 0x1ad, 1)[0])
-            entitydata[(cfg, str(guid))] = (scale, _star(scale), color_id, king, hex(p))
         except Exception:
             pass
+        try:
+            color_id = snap.u32(p + 0x1d4)
+        except Exception:
+            pass
+        try:
+            king = bool(snap.read(p + 0x1ad, 1)[0])
+        except Exception:
+            pass
+        entitydata[(cfg, str(guid))] = (scale, _star(scale), color_id, king, hex(p))
 
     moves = []
     for p in _scan(snap, reader.klass(22648), 128):

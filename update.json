@@ -1,16 +1,14 @@
 {
-  "version": "v1.0.5",
+  "version": "v1.0.6",
   "summary": [
-    "修复 PSS 快照克隆残留，不再留下空壳 PetitPlanet.exe；",
-    "图鉴抓取改为全量扫描，地图页同步刷新解锁状态；",
-    "菜谱改为本地字典纯展示，不再抓取或缓存已学状态；",
-    "新增平面视角、幻彩生物刷新提醒、生物图标大小滑块和玩家隐私开关；",
-    "星级、品质筛选改为默认全选的多选，移除全部选项；",
-    "草丛、中心广场、码头、土坑等模型与分类优化；",
-    "修复关闭工具箱时主窗口被最小化的问题。"
+    "启动器与地图页新增共享深色模式，页脚滑块切换并记忆；",
+    "新增键盘视角控制：Q/E 旋转、W/A/S/D 平移、F/C 俯仰、Z/X 缩放，方向键锁定视角；",
+    "地图标题新增有效生物数，指南针与提示调整，过滤岛屿外活动实体；",
+    "修复平面视角深色主题配色与鱼类图标缩放等问题；",
+    "其他界面与稳定性优化。"
   ],
-  "download_url": "https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/download/v1.0.5/PetitPlanet-Resource-Map-v1.0.5-windows-x64.zip",
-  "lanzou_url": "https://wwapd.lanzn.com/idv8E4kbefxi",
-  "lanzou_password": "bwpc",
-  "html_url": "https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/tag/v1.0.5"
+  "download_url": "https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/download/v1.0.6/PetitPlanet-Resource-Map-v1.0.6-windows-x64.zip",
+  "lanzou_url": "https://wwapd.lanzn.com/ieKdR4ke7heh",
+  "lanzou_password": "4iu5",
+  "html_url": "https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/tag/v1.0.6"
 }

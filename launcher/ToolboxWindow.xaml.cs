@@ -19,6 +19,7 @@ namespace ResourceMapLauncher
         public ToolboxWindow(string root, Action showAnnouncement, Action showHotkeys, Action openLog, Action checkUpdate, Action exportDiagnostics)
         {
             InitializeComponent();
+            WindowFrame.AddRoundedFrame(this, Root, "E_DCC9A7");
             _root = root;
             _showAnnouncement = showAnnouncement;
             _showHotkeys = showHotkeys;

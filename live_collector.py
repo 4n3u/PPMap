@@ -114,7 +114,7 @@ def category_of(asset):
 
 
 class Collector:
-    def __init__(self, rate=20.0, write_hz=0.2, duration=0.0, http_port=0, rebind_test=0.0, uid=0, skip_aux=False):
+    def __init__(self, rate=20.0, write_hz=0.2, duration=0.0, http_port=0, rebind_test=0.0, uid=0, skip_aux=False, reader=None):
         # Snapshot-only map captures don't render the fishing rod or camera
         # state; skip those expensive component scans entirely.
         self.skip_aux = bool(skip_aux)
@@ -130,7 +130,7 @@ class Collector:
         self.player_uid = int(uid or os.environ.get("PP_PLAYER_UID") or 0)
         self.snap = connect()
         self.bridge = self.snap.bridge
-        self.r = Reader(self.snap)
+        self.r = reader if reader is not None else Reader(self.snap)
         self.pid = self.snap.pid
         self.klass = {k: self.r.klass(v) for k, v in TYPE_INDEX.items()}
         # Load an existing discovery only if it still belongs to the current
@@ -158,6 +158,10 @@ class Collector:
                 raise RuntimeError("world discovery found no player")
             self.player_uid = int(report.get("player_uid") or self.player_uid or 0)
             self.disc = report
+        elif self.disc.get("player_uid"):
+            # Reused discovery may be from the previous account after a
+            # same-process switch; keep the account id consistent with it.
+            self.player_uid = int(self.disc.get("player_uid") or self.player_uid or 0)
         with open(POINTERS, encoding="utf8") as f:
             self.pointers = json.load(f)
         self.core = int(self.disc["chosen_core"]["address"], 16)
@@ -251,9 +255,11 @@ class Collector:
 
     def _find_objects(self, klass, limit=16):
         """Find heap objects whose first word is the given Il2CppClass pointer."""
-        out = []
         if not klass:
-            return out
+            return []
+        if hasattr(self.snap, 'find_heap_class'):
+            return self.snap.find_heap_class(klass, limit=limit)
+        out = []
         needle = struct.pack('<Q', klass)
         for m in self.snap.regions():
             if not (0x70000000000 <= m['base'] < 0x80000000000):
@@ -881,24 +887,27 @@ class Collector:
             return
         self.last_scan = now
         target = self.klass["entitydata"]
-        found = []
-        for m in self.snap.regions():
-            if not (0x70000000000 <= m["base"] < 0x80000000000):
-                continue
-            if m["state"] != 0x1000 or (m["protect"] & 0x100):
-                continue
-            if (m["protect"] & 0xFF) not in (2, 4, 8):
-                continue
-            base, size = m["base"], m["size"]
-            for off in range(0, size, 4 * 1024 * 1024):
-                n = min(4 * 1024 * 1024, size - off)
-                try:
-                    data = self.snap.read(base + off, n)
-                except Exception:
+        if hasattr(self.snap, "find_heap_class"):
+            found = self.snap.find_heap_class(target)
+        else:
+            found = []
+            for m in self.snap.regions():
+                if not (0x70000000000 <= m["base"] < 0x80000000000):
                     continue
-                words = np.frombuffer(data, dtype="<u8")
-                for j in np.flatnonzero(words == target):
-                    found.append(base + off + int(j) * 8)
+                if m["state"] != 0x1000 or (m["protect"] & 0x100):
+                    continue
+                if (m["protect"] & 0xFF) not in (2, 4, 8):
+                    continue
+                base, size = m["base"], m["size"]
+                for off in range(0, size, 4 * 1024 * 1024):
+                    n = min(4 * 1024 * 1024, size - off)
+                    try:
+                        data = self.snap.read(base + off, n)
+                    except Exception:
+                        continue
+                    words = np.frombuffer(data, dtype="<u8")
+                    for j in np.flatnonzero(words == target):
+                        found.append(base + off + int(j) * 8)
         self.entity_candidates = found
         with open(os.path.join(STATE, "entity-pointers.json"), "w", encoding="utf8") as f:
             json.dump([hex(p) for p in found], f, indent=2)
@@ -1222,13 +1231,18 @@ class Collector:
                     tree_keys.append(g)
             # Fish-shadow quality clues live on EntityData, not FishCfg:
             # isFishKing (gold/king?) and level (quality tier), plus size.
-            try:
-                st["is_fish_king"] = bool(self.snap.read(p + 429, 1)[0])
-                st["level"] = self.snap.u32(p + 592)
-                st["size_scale"] = round(struct.unpack("<d", self.snap.read(p + 488, 8))[0], 4)
-                st["out_config_id"] = self.snap.u32(p + 508)
-            except Exception:
-                pass
+            # Optional metadata: read each field independently so one failed
+            # read (e.g. out_config_id) cannot discard a valid size_scale/star.
+            for key, fn in (
+                ("is_fish_king", lambda: bool(self.snap.read(p + 429, 1)[0])),
+                ("level", lambda: self.snap.u32(p + 592)),
+                ("size_scale", lambda: round(struct.unpack("<d", self.snap.read(p + 488, 8))[0], 4)),
+                ("out_config_id", lambda: self.snap.u32(p + 508)),
+            ):
+                try:
+                    st[key] = fn()
+                except Exception:
+                    pass
             self.proto_state[g] = st
         # Gadget interaction prompt: EntityData.gamePlayOpt_ (Proto.GadgetInfo)
         # carries interactId / isEnableInteract.  The cave-lobster "head out"
