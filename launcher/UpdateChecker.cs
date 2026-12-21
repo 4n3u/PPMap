@@ -90,7 +90,7 @@ namespace ResourceMapLauncher
                     return v.StartsWith("v", StringComparison.OrdinalIgnoreCase) ? v : "v" + v;
                 }
                 var a = typeof(UpdateChecker).Assembly.GetName().Version;
-                return a == null ? "v1.0.6.3" : $"v{a.Major}.{a.Minor}.{a.Build}";
+                return a == null ? "v1.1.0" : $"v{a.Major}.{a.Minor}.{a.Build}";
             }
         }
 

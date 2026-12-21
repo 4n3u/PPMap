@@ -1,6 +1,7 @@
 """Local map UI with external PSS snapshot capture (no injection)."""
 import json
 import os
+import ctypes
 import shutil
 import subprocess
 import sys
@@ -43,6 +44,84 @@ _auto_failures = 0
 _capture_requests = 0
 _capture_requests_by_trigger = {}
 _auto_captures = 0
+_capture_proc = None
+_capture_proc_lock = threading.Lock()
+
+
+class _JobBasicLimitInfo(ctypes.Structure):
+    _fields_ = [
+        ("PerProcessUserTimeLimit", ctypes.c_int64),
+        ("PerJobUserTimeLimit", ctypes.c_int64),
+        ("LimitFlags", ctypes.c_uint32),
+        ("MinimumWorkingSetSize", ctypes.c_size_t),
+        ("MaximumWorkingSetSize", ctypes.c_size_t),
+        ("ActiveProcessLimit", ctypes.c_uint32),
+        ("Affinity", ctypes.c_size_t),
+        ("PriorityClass", ctypes.c_uint32),
+        ("SchedulingClass", ctypes.c_uint32),
+    ]
+
+
+class _JobIoCounters(ctypes.Structure):
+    _fields_ = [
+        ("ReadOperationCount", ctypes.c_uint64),
+        ("WriteOperationCount", ctypes.c_uint64),
+        ("OtherOperationCount", ctypes.c_uint64),
+        ("ReadTransferCount", ctypes.c_uint64),
+        ("WriteTransferCount", ctypes.c_uint64),
+        ("OtherTransferCount", ctypes.c_uint64),
+    ]
+
+
+class _JobExtendedLimitInfo(ctypes.Structure):
+    _fields_ = [
+        ("BasicLimitInformation", _JobBasicLimitInfo),
+        ("IoInfo", _JobIoCounters),
+        ("ProcessMemoryLimit", ctypes.c_size_t),
+        ("JobMemoryLimit", ctypes.c_size_t),
+        ("PeakProcessMemoryUsed", ctypes.c_size_t),
+        ("PeakJobMemoryUsed", ctypes.c_size_t),
+    ]
+
+
+def _create_capture_job():
+    """Kill-on-job-close job for one-shot capture workers.
+
+    This is the final safety net for a hard-killed server: when its job handle
+    closes, Windows terminates any capture worker still alive in the job.
+    """
+    if os.name != "nt":
+        return None, None
+    try:
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateJobObjectW.restype = ctypes.c_void_p
+        k32.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
+        k32.SetInformationJobObject.argtypes = [ctypes.c_void_p, ctypes.c_int,
+                                                ctypes.c_void_p, ctypes.c_uint32]
+        k32.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+        job = k32.CreateJobObjectW(None, None)
+        if not job:
+            return None, None
+        info = _JobExtendedLimitInfo()
+        info.BasicLimitInformation.LimitFlags = 0x00002000  # KILL_ON_JOB_CLOSE
+        if not k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
+            return None, None
+        return job, k32
+    except Exception:
+        return None, None
+
+
+_CAPTURE_JOB, _CAPTURE_JOB_K32 = _create_capture_job()
+
+
+def _assign_capture_job(proc):
+    if proc is None or not _CAPTURE_JOB or _CAPTURE_JOB_K32 is None:
+        return False
+    try:
+        return bool(_CAPTURE_JOB_K32.AssignProcessToJobObject(
+            ctypes.c_void_p(_CAPTURE_JOB), ctypes.c_void_p(int(proc._handle))))
+    except Exception:
+        return False
 
 
 def clear_all_caches():
@@ -185,6 +264,32 @@ def _error_info(exc):
     return diag.classify_error(exc, fallback_code=getattr(exc, "code", None))
 
 
+def _cleanup_stale_state_files():
+    """Remove temp/partial files left by an interrupted capture or service."""
+    try:
+        for pattern in (".capture-*", "*.tmp", "*.trim"):
+            for path in glob.glob(os.path.join(STATE, pattern)):
+                try:
+                    if os.path.isfile(path):
+                        os.remove(path)
+                except OSError:
+                    pass
+    except Exception:
+        pass
+
+
+def _kill_active_capture_worker():
+    with _capture_proc_lock:
+        proc = _capture_proc
+    if proc is None:
+        return
+    try:
+        if proc.poll() is None:
+            proc.kill()
+    except Exception:
+        pass
+
+
 def _run_capture_worker(mode, refresh_terrain=False, timeout=900, trigger="manual"):
     """Run one PSS capture in a short-lived child process.
 
@@ -194,6 +299,7 @@ def _run_capture_worker(mode, refresh_terrain=False, timeout=900, trigger="manua
     handful of captures. Exiting the child is the only cleanup the OS
     guarantees, so the HTTP server deliberately owns no VA-clone snapshot.
     """
+    global _capture_proc
     fd, output = tempfile.mkstemp(prefix=f".capture-{mode}-", suffix=".json", dir=STATE)
     os.close(fd)
     args = [sys.executable, "-X", "utf8", os.path.join(HERE, "capture_worker.py"),
@@ -211,67 +317,98 @@ def _run_capture_worker(mode, refresh_terrain=False, timeout=900, trigger="manua
     failure = None
     data = None
     stdout = stderr = ""
+    proc = None
     try:
         try:
-            proc = subprocess.run(args, cwd=HERE, capture_output=True, text=True,
-                                  encoding="utf-8", errors="replace", timeout=timeout)
-        except subprocess.TimeoutExpired as exc:
-            stdout = _tail_text(getattr(exc, "stdout", b""))
-            stderr = _tail_text(getattr(exc, "stderr", b""))
-            info = diag.classify_error(exc)
-            failure = WorkerCaptureError(
-                f"capture worker timed out after {timeout}s", mode=mode,
-                code=info.get("code"), category="timeout", legacy_kind="other",
-                stdout=stdout, stderr=stderr, timeout=True)
-            raise failure
-        stdout = _tail_text(proc.stdout)
-        stderr = _tail_text(proc.stderr)
-        try:
-            with open(output, encoding="utf8") as f:
-                data = json.load(f)
-        except Exception:
-            pass
-        if isinstance(data, dict) and data.get("__worker_error__"):
-            info = diag.classify_error(
-                RuntimeError(str(data.get("__worker_error__"))),
-                fallback_code=data.get("__worker_code__"))
-            failure = WorkerCaptureError(
-                f"{data.get('__worker_error__')}", mode=mode,
-                code=data.get("__worker_code__") or info.get("code"),
-                category=data.get("__worker_category__") or info.get("category", "other"),
-                legacy_kind=info.get("legacy_kind", "other"),
-                phase=data.get("__worker_phase__"),
-                worker_traceback=str(data.get("__worker_traceback__") or ""),
-                stdout=stdout, stderr=stderr, returncode=proc.returncode,
-                worker_resources=data.get("__worker_resources__") or {})
-            raise failure
-        if proc.returncode != 0 or data is None:
-            tail = (stderr + "\n" + stdout).strip()
-            failure = WorkerCaptureError(
-                "capture worker failed: " + (tail[-2000:] or f"exit {proc.returncode}"),
-                mode=mode, stdout=stdout, stderr=stderr, returncode=proc.returncode)
-            raise failure
-        event["ok"] = True
-        # Surface the PSS clone reaper line in launcher.log as well as the
-        # detailed capture-resources.jsonl event (success stdout is normally
-        # not echoed to the long-running server).
-        for line in stdout.splitlines():
-            if line.startswith("[pss]"):
-                print(line, flush=True)
-        return data
-    except Exception as exc:
-        if failure is None:
-            if isinstance(exc, WorkerCaptureError):
-                failure = exc
-            else:
+            proc = subprocess.Popen(
+                args, cwd=HERE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                text=True, encoding="utf-8", errors="replace",
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            event["job_assigned"] = _assign_capture_job(proc)
+            with _capture_proc_lock:
+                _capture_proc = proc
+            try:
+                out, errout = proc.communicate(timeout=timeout)
+            except subprocess.TimeoutExpired as exc:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+                try:
+                    out, errout = proc.communicate(timeout=10)
+                except Exception:
+                    out, errout = "", ""
+                stdout = _tail_text(out or "")
+                stderr = _tail_text(errout or "")
                 info = diag.classify_error(exc)
                 failure = WorkerCaptureError(
-                    f"{type(exc).__name__}: {exc}", mode=mode,
-                    code=info.get("code"), category=info.get("category", "other"),
+                    f"capture worker timed out after {timeout}s", mode=mode,
+                    code=info.get("code"), category="timeout", legacy_kind="other",
+                    stdout=stdout, stderr=stderr, timeout=True)
+                raise failure
+            stdout = _tail_text(out or "")
+            stderr = _tail_text(errout or "")
+            returncode = proc.returncode
+            try:
+                with open(output, encoding="utf8") as f:
+                    data = json.load(f)
+            except Exception:
+                pass
+            if isinstance(data, dict) and data.get("__worker_error__"):
+                info = diag.classify_error(
+                    RuntimeError(str(data.get("__worker_error__"))),
+                    fallback_code=data.get("__worker_code__"))
+                failure = WorkerCaptureError(
+                    f"{data.get('__worker_error__')}", mode=mode,
+                    code=data.get("__worker_code__") or info.get("code"),
+                    category=data.get("__worker_category__") or info.get("category", "other"),
                     legacy_kind=info.get("legacy_kind", "other"),
-                    stdout=stdout, stderr=stderr)
-        raise failure
+                    phase=data.get("__worker_phase__"),
+                    worker_traceback=str(data.get("__worker_traceback__") or ""),
+                    stdout=stdout, stderr=stderr, returncode=returncode,
+                    worker_resources=data.get("__worker_resources__") or {})
+                raise failure
+            if returncode != 0 or data is None:
+                tail = (stderr + "\n" + stdout).strip()
+                failure = WorkerCaptureError(
+                    "capture worker failed: " + (tail[-2000:] or f"exit {returncode}"),
+                    mode=mode, stdout=stdout, stderr=stderr, returncode=returncode)
+                raise failure
+            event["ok"] = True
+            # Surface the PSS clone reaper line in launcher.log as well as the
+            # detailed capture-resources.jsonl event (success stdout is normally
+            # not echoed to the long-running server).
+            for line in stdout.splitlines():
+                if line.startswith("[pss]"):
+                    print(line, flush=True)
+            return data
+        except Exception as exc:
+            if failure is None:
+                if isinstance(exc, WorkerCaptureError):
+                    failure = exc
+                else:
+                    info = diag.classify_error(exc)
+                    failure = WorkerCaptureError(
+                        f"{type(exc).__name__}: {exc}", mode=mode,
+                        code=info.get("code"), category=info.get("category", "other"),
+                        legacy_kind=info.get("legacy_kind", "other"),
+                        stdout=stdout, stderr=stderr)
+            raise failure
     finally:
+        with _capture_proc_lock:
+            if _capture_proc is proc:
+                _capture_proc = None
+        if proc is not None:
+            try:
+                if proc.poll() is None:
+                    proc.kill()
+            except Exception:
+                pass
+            try:
+                proc.stdout.close()
+                proc.stderr.close()
+            except Exception:
+                pass
         event["duration_ms"] = int((time.monotonic() - started) * 1000)
         event["after"] = _memory_context()
         if failure is None:
@@ -802,6 +939,12 @@ class Handler(BaseHTTPRequestHandler):
                 deadline = time.time() + 12
                 while _busy and time.time() < deadline:
                     time.sleep(0.1)
+                if _busy:
+                    _kill_active_capture_worker()
+                    for _ in range(20):
+                        if not _busy:
+                            break
+                        time.sleep(0.1)
                 clear_all_caches()
                 self._json(200, {"ok": True, "stopping": True, "cache_cleared": True})
                 threading.Timer(0.35, lambda: os._exit(0)).start()
@@ -834,5 +977,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8791
+    server = QuietHTTPServer(("127.0.0.1", port), Handler)
+    _cleanup_stale_state_files()
     print(f"PetitPlanet snapshot map: http://127.0.0.1:{port}/", flush=True)
-    QuietHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    server.serve_forever()

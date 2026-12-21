@@ -99,9 +99,17 @@ for f in ('python.exe', 'python3.dll', 'python314.dll', 'vcruntime140.dll',
     if src.exists():
         shutil.copy2(src, RUNTIME / f)
 if (SRC_PY / 'DLLs').exists():
-    shutil.copytree(SRC_PY / 'DLLs', RUNTIME / 'DLLs')
+    # Do not ship Python self-test modules, Tk/Tcl GUI support (the tool has no
+    # Tk UI), or sqlite (unused by the snapshot runtime). These are large or
+    # reference-only components and are not part of any tool feature.
+    shutil.copytree(
+        SRC_PY / 'DLLs', RUNTIME / 'DLLs',
+        ignore=shutil.ignore_patterns(
+            '_test*.pyd', '_ctypes_test.pyd', '_tkinter.pyd',
+            'tcl*.dll', 'tcl*.cat', 'tcl*.ico', 'tk*.dll', 'tk*.ico',
+            '_sqlite3.pyd', 'sqlite3.dll'))
 lib_ignore = shutil.ignore_patterns('site-packages', 'test', 'ensurepip', 'idlelib',
-                                     'tkinter', 'venv', 'pydoc_data', '__pycache__')
+                                     'tkinter', 'turtledemo', 'venv', 'pydoc_data', '__pycache__')
 if (SRC_PY / 'Lib').exists():
     shutil.copytree(SRC_PY / 'Lib', RUNTIME / 'Lib', ignore=lib_ignore)
 sp_src = SRC_PY / 'Lib' / 'site-packages'
@@ -126,6 +134,8 @@ readme = ROOT / 'README_snapshot.md' if (ROOT / 'README_snapshot.md').exists() e
 OUT.joinpath('README.md').write_text(package_doc(readme.read_text(encoding='utf8')), encoding='utf8')
 if (ROOT / 'RELEASE_NOTES.md').exists():
     OUT.joinpath('RELEASE_NOTES.md').write_text(package_doc((ROOT / 'RELEASE_NOTES.md').read_text(encoding='utf8')), encoding='utf8')
+if os.environ.get('PP_TEST_BUILD') == '1' and (ROOT / 'TEST_BUILD_1.1.0.md').exists():
+    shutil.copy2(ROOT / 'TEST_BUILD_1.1.0.md', OUT / 'TEST_BUILD_1.1.0.md')
 launcher_exe = ROOT / 'launcher' / 'bin' / 'Release' / 'net48' / 'ResourceMapLauncher.exe'
 if launcher_exe.exists():
     # The WPF entry executable must have an ASCII filename. On some Windows 11

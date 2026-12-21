@@ -420,11 +420,15 @@ def capture(pid=None, refresh_terrain=False):
             )
             st = _merge_static_entities(st, loaded_static, same_static, terrain_ident)
             # The run loop may exit on duration before its write tick; persist
-            # the captured state explicitly so the page can load it.
-            with open(os.path.join(HERE, "state", "live-latest.json"),
-                      "w", encoding="utf8") as f:
+            # the captured state explicitly so the page can load it. Write to
+            # a sibling temp file first so an interrupted worker cannot leave
+            # a half-written JSON that makes the page blank on the next load.
+            live_path = os.path.join(HERE, "state", "live-latest.json")
+            live_tmp = live_path + ".tmp"
+            with open(live_tmp, "w", encoding="utf8") as f:
                 json.dump(st, f, ensure_ascii=False, separators=(",", ":"),
                           allow_nan=False)
+            os.replace(live_tmp, live_path)
             # Rotate the live sampling history: it is diagnostic only, but
             # grows without bound (tens of MB) and makes each capture/file
             # scan heavier. Keep about the latest 1MB / 2000 lines.

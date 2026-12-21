@@ -533,7 +533,7 @@
       <div class="brand">
         <svg class="brand-ico" viewBox="0 0 64 58" aria-hidden="true"><use href="#ui-brand"/></svg>
         <div>
-          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.6.3</span></h1>
+          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.1.0</span></h1>
           <p class="sub" id="subtitle">北京时间 — | — 个有效实体 | — 个有效生物</p>
         </div>
       </div>
@@ -644,7 +644,7 @@
         <div>
           <div class="announce-kicker">使用前请阅读</div>
           <h2 id="announceTitle">星布谷地 · 资源地图</h2>
-          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.6.3</span><span>本地快照版</span></div>
+          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.1.0</span><span>本地快照版</span></div>
         </div>
       </div>
       <div class="announce-body">
@@ -688,7 +688,7 @@
 
   <script src="/map-assets/vendor/three.min.js"></script>
   <script>
-const APP_VERSION="v1.0.6.3";
+const APP_VERSION="v1.1.0";
 const GITHUB_URL="https://github.com/WeskNissenFOX/petitplanet-resource-map";
 const KIND_ICON = { tree:"ic-tree", bush:"ic-bush", grass:"ic-grass", flower:"ic-flower", crop:"ic-crop", mushroom:"ic-mushroom", seaplant:"ic-seaplant", coral:"ic-seaplant", duckweed:"ic-duckweed", reef:"ic-reef", reefhole:"ic-reef-hole", shell:"ic-shell", mineral:"ic-ore", item:"ic-item", collectible:"ic-collectible", facility:"ic-gameplay", snowball:"ic-snowball", snowman:"ic-snowman", soilpile:"ic-soilpile", fish:"ic-fish", insect:"ic-insect", beach:"ic-beach", creature:"ic-creature", building:"ic-building", furniture:"ic-furniture", chest:"ic-chest", signpost:"ic-signpost", gameplay:"ic-gameplay", boat:"ic-boat", npc:"ic-npc", otherplayer:"ic-player", scene:"ic-scene", mesh:"ic-mesh", other:"ic-other", unknown:"ic-other", player:"ic-player" };
 const KIND_LABEL = { tree:"树木", bush:"灌木", grass:"草丛", flower:"花卉", crop:"农作物", mushroom:"菌类", seaplant:"海生植物", coral:"海底珊瑚", duckweed:"浮水植物", reef:"大礁石", reefhole:"礁石洞", shell:"贝壳", mineral:"矿物", item:"物品", collectible:"收集物", facility:"设施", fish:"鱼类", insect:"昆虫", beach:"海滩生物", creature:"其他生物", building:"建筑", furniture:"家具", chest:"箱子", gameplay:"玩法设施", boat:"船只", npc:"NPC/角色", otherplayer:"其他玩家", scene:"场景", mesh:"模型", other:"其他", unknown:"未知", player:"玩家" };
@@ -959,6 +959,15 @@ let ectx = entityCtx;
 const models2dCanvas = $("models2d"), mctx = models2dCanvas.getContext("2d");
 const iconImageCache = new Map();
 const iconAlphaCache = new Map();
+const ICON_IMAGE_CACHE_LIMIT = 256;
+const SITE_SPRITE_CACHE_LIMIT = 2048;
+function trimMapCache(map, limit){
+  while(map.size > limit){
+    const oldest = map.keys().next().value;
+    if(oldest === undefined) break;
+    map.delete(oldest);
+  }
+}
 const siteSpriteManifest = {};
 const siteSpriteImages = new Map();
 const siteModelMap = { byConfig:{}, byToken:[] };
@@ -1053,6 +1062,7 @@ function loadSiteSprite(key, idx){
     img.onerror=()=>scheduleIconRedraw();
     img.src="/map-assets/hitmasks/"+name;
     siteSpriteImages.set(ck,img);
+    trimMapCache(siteSpriteImages, SITE_SPRITE_CACHE_LIMIT);
   }
   return img;
 }
@@ -1891,6 +1901,7 @@ function iconImageFor(e){
       scheduleIconRedraw();
     };
     img.src=href; iconImageCache.set(href,img);
+    trimMapCache(iconImageCache, ICON_IMAGE_CACHE_LIMIT);
   }
   return img._ready===2 && img.naturalWidth ? img : null;
 }
@@ -5090,6 +5101,19 @@ function initTerrain(){
     .then(meta=>{ if(meta && seq===terrainRequestSeq) applyTerrainMeta(meta); })
     .catch(()=>{});
 }
+function diffSnapshots(oldData, newData){
+  // Pure comparison interface for the formal package's manual-refresh model.
+  // It never writes state or updates the map; the caller decides what to keep.
+  const oldEntities=(oldData && oldData.entities) || [];
+  const newEntities=(newData && newData.entities) || [];
+  const oldBy=new Map(oldEntities.filter(e=>e && e.guid!=null).map(e=>[String(e.guid),e]));
+  const newBy=new Map(newEntities.filter(e=>e && e.guid!=null).map(e=>[String(e.guid),e]));
+  const added=[], removed=[], common=[];
+  for(const [guid,e] of newBy){ if(!oldBy.has(guid)) added.push(e); else common.push(e); }
+  for(const [guid,e] of oldBy){ if(!newBy.has(guid)) removed.push(e); }
+  return {added, removed, common, oldCount:oldEntities.length, newCount:newEntities.length};
+}
+window.diffSnapshots=diffSnapshots;
 function applySnapshot(data, refit=false){
   if(!data) return false;
   state.lastOk=Date.now();
@@ -5203,14 +5227,14 @@ refreshMonitorStatus().then(()=>{ loadLatest(true); });
   const stopBtn=document.getElementById('stopServerBtn');
   if(stopBtn){
     stopBtn.addEventListener('click', async function(){
-      if(!confirm('停止本地资源地图服务？停止后需要重新运行“星布谷地资源地图.exe”才能再次打开地图。')) return;
+      if(!confirm('停止本地资源地图服务？停止后需要回到启动器点击“启动服务”才能重新打开地图。')) return;
       stopBtn.disabled=true; stopBtn.textContent='停止中…';
       try{
         await fetch('/api/shutdown',{method:'POST',headers:{'X-PetitPlanet-Action':'1','X-PetitPlanet-Stop':'1'}});
       }catch(e){}
       btn.disabled=true;
       const autoB=document.getElementById('autoCaptureBtn'); if(autoB) autoB.disabled=true;
-      document.body.innerHTML='<div style="font:16px/1.6 Microsoft YaHei UI,sans-serif;padding:48px;color:#4a3521;background:#fffaf0;min-height:100vh;box-sizing:border-box"><h2>本地资源地图服务已停止</h2><p>后台 Python 服务已退出，可以关闭此页面。</p><p>需要重新使用时，请再次运行“星布谷地资源地图.exe”。</p></div>';
+      document.body.innerHTML='<div style="font:16px/1.6 Microsoft YaHei UI,sans-serif;padding:48px;color:#4a3521;background:#fffaf0;min-height:100vh;box-sizing:border-box"><h2>本地资源地图服务已停止</h2><p>后台 Python 服务已退出，可以关闭此页面。</p><p>需要重新使用时，请在启动器点击“启动服务”。</p></div>';
     });
   }
   if(!autoBtn || !autoSel) return;

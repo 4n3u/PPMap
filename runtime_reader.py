@@ -1,4 +1,4 @@
-import os,struct,json,csv,sys
+import os,struct,json,csv,sys,gzip
 from snapshot import Snapshot
 from decode_metadata import typeinfo, set_metadata_hint
 import game_profile
@@ -14,7 +14,8 @@ INTL_TYPE_TABLE_SLOT=0x54d9388
 INTL_FIELD_MASK=0x698ab0f2
 INTL_STATIC_OFFSET_MIN=0x100000
 INTL_TYPE_TABLE_BASE=0x18f4ed4
-SCHEMA_TYPES_PATH=os.path.join(os.path.dirname(os.path.abspath(__file__)),'state','schema-types.json')
+SCHEMA_TYPES_PATH=os.path.join(os.path.dirname(os.path.abspath(__file__)),'state','schema-types.json.gz')
+SCHEMA_TYPES_LEGACY=os.path.join(os.path.dirname(os.path.abspath(__file__)),'state','schema-types.json')
 KNOWN_TYPE_NAMES={
  2436:('miHoYo.HYG.Entities','EntityManagerCore'),
  35044:('Proto','EntityData'),29948:('Proto','PlayerSyncData'),
@@ -28,7 +29,10 @@ def _load_type_names():
  indices are identical between the two clients; only the encrypted metadata
  layout differs, so class/field names still agree."""
  try:
-  with open(SCHEMA_TYPES_PATH,encoding='utf8') as f:rows=json.load(f)
+  if os.path.exists(SCHEMA_TYPES_PATH):
+   with gzip.open(SCHEMA_TYPES_PATH,'rt',encoding='utf8') as f:rows=json.load(f)
+  else:
+   with open(SCHEMA_TYPES_LEGACY,encoding='utf8') as f:rows=json.load(f)
   return {int(r['type_index']):(r.get('namespace','') or '',r.get('name','') or '') for r in rows}
  except Exception:
   return {}

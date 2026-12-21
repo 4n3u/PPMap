@@ -21,3 +21,6 @@ __pycache__/
 
 # Release archives belong in GitHub Releases, not Git
 *.zip
+
+# Formal developer-kit output
+formal/

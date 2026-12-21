@@ -10,6 +10,16 @@ namespace ResourceMapLauncher
     {
         private Mutex? _instanceMutex;
 
+        public App()
+        {
+            // XAML load failures can happen in generated Main before OnStartup;
+            // record the first-chance exception so launcher_startup.log shows it.
+            AppDomain.CurrentDomain.FirstChanceException += (_, e) =>
+            {
+                if (e.Exception is FileNotFoundException) LogStartupError(e.Exception);
+            };
+        }
+
         protected override void OnStartup(StartupEventArgs e)
         {
             AppDomain.CurrentDomain.UnhandledException += (_, args) => LogStartupError(args.ExceptionObject as Exception);

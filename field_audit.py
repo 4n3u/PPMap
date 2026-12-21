@@ -14,6 +14,7 @@ The returned state is safe for json.dumps(..., allow_nan=False) and therefore
 safe for browser JSON.parse().  Nothing here reads or writes game memory.
 """
 import collections
+import gzip
 import hashlib
 import json
 import math
@@ -28,7 +29,37 @@ import game_profile
 STATE = Path(__file__).resolve().parent / 'state'
 ANALYSIS_PATH = STATE / 'capture-analysis.json'
 SCHEMA_AUDIT_PATH = STATE / 'schema-audit.json'
-SCHEMA_TYPES_PATH = STATE / 'schema-types.json'
+SCHEMA_TYPES_PATH = STATE / 'schema-types.json.gz'
+SCHEMA_TYPES_LEGACY = STATE / 'schema-types.json'
+
+
+def _atomic_write_text(path, text):
+    tmp = Path(str(path) + '.tmp')
+    tmp.write_text(text, encoding='utf8')
+    os.replace(tmp, path)
+
+
+def _atomic_write_bytes(path, data):
+    tmp = Path(str(path) + '.tmp')
+    tmp.write_bytes(data)
+    os.replace(tmp, path)
+
+
+def _write_schema_types(rows):
+    # runtime_reader only needs type_index/namespace/name; drop the bulky
+    # metadata_offset and gzip the catalog. A legacy plain JSON file is removed
+    # after the compressed cache is safely in place.
+    compact = [{'type_index': int(r.get('type_index', -1)),
+                'namespace': r.get('namespace', '') or '',
+                'name': r.get('name', '') or ''} for r in rows]
+    data = gzip.compress(
+        json.dumps(compact, ensure_ascii=False, separators=(',', ':')).encode('utf8'),
+        compresslevel=9)
+    _atomic_write_bytes(SCHEMA_TYPES_PATH, data)
+    try:
+        SCHEMA_TYPES_LEGACY.unlink()
+    except OSError:
+        pass
 
 # type_index -> expected (namespace, name) from the current game build.
 EXPECTED_TYPES = {
@@ -54,7 +85,7 @@ KNOWN_FIELDS = {
 }
 
 _PREFLIGHT = None  # (metadata_path, mtime, size) -> report
-AUDIT_VERSION = 2
+AUDIT_VERSION = 3
 
 
 class SchemaMismatchError(RuntimeError):
@@ -273,11 +304,10 @@ def _metadata_report():
                     {'type_index': idx, 'namespace': ns, 'name': name}
                     for idx, (ns, name) in sorted(EXPECTED_TYPES.items())
                 ]
-                SCHEMA_TYPES_PATH.write_text(
-                    json.dumps(type_rows, ensure_ascii=False, separators=(',', ':')),
-                    encoding='utf8')
-                SCHEMA_AUDIT_PATH.write_text(
-                    json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
+                _write_schema_types(type_rows)
+                _atomic_write_text(
+                    SCHEMA_AUDIT_PATH,
+                    json.dumps(report, ensure_ascii=False, indent=2))
             except Exception:
                 pass
         _PREFLIGHT = (key, report)
@@ -327,11 +357,10 @@ def _metadata_report():
         }
         try:
             STATE.mkdir(parents=True, exist_ok=True)
-            SCHEMA_TYPES_PATH.write_text(
-                json.dumps(type_rows, ensure_ascii=False, separators=(',', ':')),
-                encoding='utf8')
-            SCHEMA_AUDIT_PATH.write_text(
-                json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
+            _write_schema_types(type_rows)
+            _atomic_write_text(
+                SCHEMA_AUDIT_PATH,
+                json.dumps(report, ensure_ascii=False, indent=2))
         except Exception:
             pass
     _PREFLIGHT = (key, report)
@@ -371,8 +400,9 @@ def audit_capture(st):
           f"schema_ok={not schema.get('schema_mismatch')}", flush=True)
     try:
         STATE.mkdir(parents=True, exist_ok=True)
-        ANALYSIS_PATH.write_text(
-            json.dumps(out, ensure_ascii=False, indent=2), encoding='utf8')
+        _atomic_write_text(
+            ANALYSIS_PATH,
+            json.dumps(out, ensure_ascii=False, indent=2))
     except Exception:
         pass
     return st, out
