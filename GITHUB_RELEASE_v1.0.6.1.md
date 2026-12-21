@@ -5,8 +5,8 @@
 ## 下载
 
 - GitHub Release：PetitPlanet-Resource-Map-v1.0.6.1-windows-x64.zip（本页附件）
-- SHA256：`277d0883c98ef2ea25f751e4c0385a38d5150d386394dc1323fa34e60c1e5658`
-- 蓝奏云备用：https://wwapd.lanzn.com/iyI0Q4kedwyd 密码：4ppe
+- SHA256：`b0ced24d2b82c884298055c3ccfce1a57b284885b5a05d3184646de19f8be322`
+- 蓝奏云备用：重置链接后补充
 - 蓝奏云文件与 GitHub Release ZIP 相同，SHA256 以上方为准。
 
 ## 更新摘要

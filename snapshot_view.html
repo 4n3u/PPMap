@@ -4342,6 +4342,8 @@ function qualityLabel(q){ return q==="gold"?"金色品质":q==="purple"?"紫色�
 function starText(n){ const k=Number(n)||0; if(k<=0) return "未知"; return "★".repeat(Math.max(1,Math.min(4,Math.round(k)))); }
 function showTip(guid, x, y, el){
   const tip=el||$("tip"), d=state.data||{}, p=d.player||{};
+  // Keep the entity in function scope: the fish branch below also needs it.
+  const e=guid==="__player__" ? null : state.byGuid.get(guid);
   let mode="card", name="", meta="", sub="", art="", subWarn=false, subRainbow=false;
   if(guid==="__player__"){
     mode="card";
@@ -4350,7 +4352,7 @@ function showTip(guid, x, y, el){
     sub=(p.grid_xy?`G(${fmt(p.grid_xy[0])}, ${fmt(p.grid_xy[1])})`:"")+(p.stamina!=null?` · 体力 ${p.stamina}/${p.max_stamina}`:"");
     art=`<svg viewBox="0 0 24 24" style="color:#d92b3a"><use href="#ic-player"/></svg>`;
   } else {
-    const e=state.byGuid.get(guid); if(!e){ hideTip(); return; }
+    if(!e){ hideTip(); return; }
     const kind=kindOf(e); const info=kind==="otherplayer"?playerInfo(e.guid):null;
     let artKind=kind;
     if(kind==="reef"){
