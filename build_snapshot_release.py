@@ -29,7 +29,7 @@ CODE = [
     'fish_shadow_info.py',
     'live_collector.py', 'runtime_reader.py', 'decode_metadata.py', 'entity_extract.py',
     'codex_collector.py', 'world_ops.py', 'build_terrain_height.py',
-    'field_audit.py',
+    'field_audit.py', 'game_profile.py',
 ]
 for name in CODE:
     shutil.copy2(ROOT / name, OUT / name)
@@ -81,18 +81,13 @@ if (ROOT / 'state' / 'codex_catalog.json').exists():
     shutil.copy2(ROOT / 'state' / 'codex_catalog.json', OUT / 'state' / 'codex_catalog.json')
 if (ROOT / 'state' / 'recipe_catalog.json').exists():
     shutil.copy2(ROOT / 'state' / 'recipe_catalog.json', OUT / 'state' / 'recipe_catalog.json')
-# Keep only the generic name tables for the first build; no grid, bounds,
-# image, terrain_id or per-planet data.
-try:
-    src_terrain = json.load(open(ROOT / 'state' / 'terrain.json', encoding='utf8'))
-    names_only = {k: src_terrain[k] for k in
-                  ('names', 'names_by_config', 'official_names_by_config', 'official_names_by_stem')
-                  if k in src_terrain}
-    json.dump(names_only, open(OUT / 'state' / 'terrain.json', 'w', encoding='utf8'),
-              ensure_ascii=False, separators=(',', ':'))
-except Exception:
-    pass
-json.dump({}, open(OUT / 'state' / 'star_map.json', 'w', encoding='utf8'))
+# Ship only the generic name tables. Never ship terrain.json or star_map.json:
+# those are per-account/per-planet caches, and overwriting them on an upgrade
+# makes the existing terrain disappear and can leave the codex/reward progress
+# blank. The service creates an empty star map when missing; the first capture
+# rebuilds terrain.json and merges the name tables from terrain_names.json.
+if (ROOT / 'state' / 'terrain_names.json').exists():
+    shutil.copy2(ROOT / 'state' / 'terrain_names.json', OUT / 'state' / 'terrain_names.json')
 
 # --- portable Python runtime (Windows x64) ---
 RUNTIME = OUT / 'runtime'
@@ -158,6 +153,7 @@ print('zip', ZIP, round(ZIP.stat().st_size / 1048576, 1), 'MB')
 PACKAGE_REQUIRED = list(CODE) + [
     'runtime/python.exe', 'runtime/Lib/site-packages/PIL/__init__.py',
     'map-assets/models-3d.json', 'icons/manifest.json',
+    'state/terrain_names.json',
     'PetitPlanetMap.exe', '星布谷地资源地图.exe',
 ]
 with zipfile.ZipFile(ZIP) as z:
@@ -165,6 +161,9 @@ with zipfile.ZipFile(ZIP) as z:
     missing = [n for n in PACKAGE_REQUIRED if n not in names]
     if missing:
         raise SystemExit('packaging incomplete; missing: ' + ', '.join(missing))
+    forbidden = [n for n in ('state/terrain.json', 'state/star_map.json') if n in names]
+    if forbidden:
+        raise SystemExit('packaging must not contain per-account state: ' + ', '.join(forbidden))
 print('package check ok', len(PACKAGE_REQUIRED), 'required entries')
 print('icons', len(list((OUT / 'icons').glob('*.png'))))
 print('models', len(json.load(open(OUT / 'map-assets' / 'models-3d.json', encoding='utf8'))))

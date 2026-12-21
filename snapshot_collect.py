@@ -120,6 +120,16 @@ def _read_json(path):
         return {}
 
 
+def _terrain_file_valid(path):
+    """A full terrain cache needs the grid and digest; a names-only stub is not
+    reusable. This also repairs installs whose terrain.json was overwritten by
+    an older package while terrain_hash.json still matched the previous map."""
+    data = _read_json(path)
+    return bool(data.get("terrain_id") and data.get("grid_region")
+                and data.get("grid_types_b64") and data.get("grid_heights_b64")
+                and data.get("grid_overlay_b64"))
+
+
 def _static_cache_path():
     return os.path.join(HERE, "state", "static_entities.json")
 
@@ -298,7 +308,7 @@ def capture(pid=None, refresh_terrain=False):
                 content_changed = bool(terrain_ok and terrain_hash and terrain_hash != old_hash)
                 force_terrain = bool(
                     refresh_terrain or os.environ.get("PP_REFRESH_TERRAIN") == "1")
-                missing_terrain = not os.path.exists(terrain_path)
+                missing_terrain = not _terrain_file_valid(terrain_path)
                 allow_static = (
                     not force_terrain
                     and not missing_terrain

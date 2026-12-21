@@ -143,6 +143,16 @@ def main():
         # A clean distribution intentionally ships no terrain cache, so the
         # first map build must be able to create terrain.json from scratch.
         meta = {}
+    try:
+        with open(os.path.join(STATE, "terrain_names.json"), encoding="utf8") as f:
+            names_meta = json.load(f)
+        if isinstance(names_meta, dict):
+            for key in ("names", "names_by_config",
+                        "official_names_by_config", "official_names_by_stem"):
+                if key not in meta and key in names_meta:
+                    meta[key] = names_meta[key]
+    except (OSError, ValueError):
+        pass
     meta["image"] = data_url
     # Small-map TGrid cells are centred at origin+0.5+i. The heightmap
     # stores vertices, and TGrid float error can make an intended half-cell

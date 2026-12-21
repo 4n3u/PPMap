@@ -18,10 +18,12 @@ import hashlib
 import json
 import math
 import os
+import re
 import time
 from pathlib import Path
 
 import decode_metadata
+import game_profile
 
 STATE = Path(__file__).resolve().parent / 'state'
 ANALYSIS_PATH = STATE / 'capture-analysis.json'
@@ -167,16 +169,52 @@ def _build_profile():
     type table sits at another offset), so the domestic metadata decoder cannot
     validate it. Type indices and field layouts still match; the runtime reader
     uses the international profile and the audit trusts that layout profile.
+
+    Detection is based on the launcher config marker and, if that is missing,
+    on whether the domestic metadata decoder can read the expected type table
+    at all. No install path or drive is assumed.
     """
+    configured = game_profile.get_profile()
+    if configured in ('international', 'domestic'):
+        return configured
     try:
         import game_process
         image = (game_process.find_game_process() or {}).get('image_path') or ''
         if image:
-            cfg = Path(image).with_name('config.ini')
-            if cfg.is_file():
-                text = cfg.read_text(encoding='utf8', errors='replace')
-                if 'cps=pchoyoverse' in text:
-                    return 'international'
+            p = Path(image)
+            candidates = [p.with_name('config.ini')]
+            try:
+                candidates += [parent / 'config.ini' for parent in list(p.parents)[:4]]
+            except Exception:
+                pass
+            for cfg in candidates:
+                try:
+                    if not cfg.is_file():
+                        continue
+                    text = cfg.read_text(encoding='utf8', errors='replace')
+                    if re.search(r'cps\s*=\s*pchoyoverse', text, re.I):
+                        return 'international'
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    # No path assumptions. The international metadata is encrypted, so the
+    # domestic decoder fails/returns empty names for a large share of types.
+    # Sample the table: a domestic build (even with a changed schema) decodes
+    # names normally, while the international one has a high failure rate.
+    try:
+        total = 0
+        failed = 0
+        for idx in range(0, 0xf156, 512):
+            total += 1
+            try:
+                ti = decode_metadata.typeinfo(idx)
+                if not ti.get('name'):
+                    failed += 1
+            except Exception:
+                failed += 1
+        if total and failed * 2 > total:
+            return 'international'
     except Exception:
         pass
     return 'domestic'
@@ -227,6 +265,17 @@ def _metadata_report():
             }
             try:
                 STATE.mkdir(parents=True, exist_ok=True)
+                # The domestic decoder may have left a huge, invalid
+                # schema-types.json from an earlier failed run on the encrypted
+                # metadata. Publish only the trusted expected type indices for
+                # runtime_reader's international profile.
+                type_rows = [
+                    {'type_index': idx, 'namespace': ns, 'name': name}
+                    for idx, (ns, name) in sorted(EXPECTED_TYPES.items())
+                ]
+                SCHEMA_TYPES_PATH.write_text(
+                    json.dumps(type_rows, ensure_ascii=False, separators=(',', ':')),
+                    encoding='utf8')
                 SCHEMA_AUDIT_PATH.write_text(
                     json.dumps(report, ensure_ascii=False, indent=2), encoding='utf8')
             except Exception:
@@ -292,6 +341,7 @@ def _metadata_report():
 def preflight():
     """Validate metadata/type schema without touching the game process."""
     report = _metadata_report()
+    print("schema_profile", report.get('profile', 'domestic'), flush=True)
     if report.get('schema_mismatch'):
         text = '；'.join(
             f"type {k}: expected {v.get('expected')}, got {v.get('namespace')}.{v.get('name')}"

@@ -105,12 +105,12 @@
             <TextBlock Text="工具箱·设置" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}" Margin="0,2,0,2"/>
             <StackPanel Orientation="Horizontal">
               <Border Background="{DynamicResource B_E9F1DC}" BorderBrush="{DynamicResource E_C9DAB0}" BorderThickness="1" CornerRadius="9" Padding="8,2">
-                <TextBlock Text="v1.0.6.2" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource T_4D6D37}"/>
+                <TextBlock Text="v1.0.6.3" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource T_4D6D37}"/>
               </Border>
               <TextBlock Text="功能与设置" FontSize="10" Foreground="{DynamicResource T_8B7454}" Margin="8,0,0,0" VerticalAlignment="Center"/>
             </StackPanel>
           </StackPanel>
-          <Button Grid.Column="2" Style="{StaticResource CloseStyle}" Click="Close_Click" VerticalAlignment="Top">
+          <Button Grid.Column="2" Style="{StaticResource CloseStyle}" Click="Close_Click" ToolTip="关闭工具箱" AutomationProperties.Name="关闭工具箱" VerticalAlignment="Top">
             <TextBlock Text="×" FontSize="20" Foreground="{DynamicResource T_8B7454}" Margin="0,-2,0,0"/>
           </Button>
         </Grid>
@@ -164,10 +164,31 @@
               <TextBlock Text="自动钓鱼" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
             </StackPanel>
           </Button>
-          <Border Height="148" Background="Transparent"/>
-          <Border Height="148" Background="Transparent"/>
-          <Border Height="148" Background="Transparent"/>
-          <Border Height="148" Background="Transparent"/>
+          <Button Style="{StaticResource TileStyle}" Click="Settings_Click" ToolTip="启动器设置" AutomationProperties.Name="打开启动器设置">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Border Width="88" Height="88" CornerRadius="22" Background="{DynamicResource B_F2E2C0}" BorderBrush="{DynamicResource E_E4CDA4}" BorderThickness="1">
+                <Viewbox Width="64" Height="64" Margin="0">
+                  <Canvas Width="24" Height="24">
+                    <Path Data="M19.14,12.94 A7.07,7.07 0 0 0 19.14,11.06 L21.17,9.48 A0.5,0.5 0 0 0 21.29,8.84 L19.37,5.52 A0.5,0.5 0 0 0 18.76,5.30 L16.37,6.26 A7.03,7.03 0 0 0 14.74,5.32 L14.38,2.78 A0.5,0.5 0 0 0 13.88,2.36 L10.04,2.36 A0.5,0.5 0 0 0 9.54,2.78 L9.18,5.32 A7.03,7.03 0 0 0 7.55,6.26 L5.16,5.30 A0.5,0.5 0 0 0 4.55,5.52 L2.63,8.84 A0.5,0.5 0 0 0 2.75,9.48 L4.78,11.06 A7.07,7.07 0 0 0 4.78,12.94 L2.75,14.52 A0.5,0.5 0 0 0 2.63,15.16 L4.55,18.48 A0.5,0.5 0 0 0 5.16,18.70 L7.55,17.74 A7.03,7.03 0 0 0 9.18,18.68 L9.54,21.22 A0.5,0.5 0 0 0 10.04,21.64 L13.88,21.64 A0.5,0.5 0 0 0 14.38,21.22 L14.74,18.68 A7.03,7.03 0 0 0 16.37,17.74 L18.76,18.70 A0.5,0.5 0 0 0 19.37,18.48 L21.29,15.16 A0.5,0.5 0 0 0 21.17,14.52 Z M12,15.6 A3.6,3.6 0 1 1 12,8.4 A3.6,3.6 0 0 1 12,15.6 Z"
+                          Fill="#FFF9EC" Stroke="#6B4A27" StrokeThickness="1.15" StrokeLineJoin="Round"/>
+                  </Canvas>
+                </Viewbox>
+              </Border>
+              <TextBlock Text="设置" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}" HorizontalAlignment="Center" Margin="0,12,0,0"/>
+            </StackPanel>
+          </Button>
+          <Button Style="{StaticResource TileStyle}" IsEnabled="False" ToolTip="占位：等待下一次加入新功能" AutomationProperties.Name="预留功能位">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Border Width="88" Height="88" CornerRadius="22" Background="#EFE6D5" BorderBrush="#E0D2B8" BorderThickness="1">
+                <Canvas Width="88" Height="88">
+                  <Ellipse Canvas.Left="15" Canvas.Top="15" Width="58" Height="58" Fill="#FFF9EC" Stroke="#B8A17A" StrokeThickness="3.5"/>
+                  <Ellipse Canvas.Left="27" Canvas.Top="40" Width="7" Height="7" Fill="#B8A17A"/>
+                  <Ellipse Canvas.Left="41" Canvas.Top="40" Width="7" Height="7" Fill="#B8A17A"/>
+                  <Ellipse Canvas.Left="55" Canvas.Top="40" Width="7" Height="7" Fill="#B8A17A"/>
+                </Canvas>
+              </Border>
+            </StackPanel>
+          </Button>
         </UniformGrid>
 
       <!-- footer -->
@@ -178,17 +199,6 @@
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
           <Grid Grid.Row="0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Style="{StaticResource LinkStyle}" Click="Announcement_Click" Content="使用公告"/>
-            <TextBlock Text="·" FontSize="10" Foreground="{DynamicResource T_C4B18F}" Margin="6,0"/>
-            <Button Style="{StaticResource LinkStyle}" Click="Update_Click" Content="检查更新"/>
-            <TextBlock Text="·" FontSize="10" Foreground="{DynamicResource T_C4B18F}" Margin="6,0"/>
-            <Button Style="{StaticResource LinkStyle}" Click="Hotkey_Click" Content="快捷键"/>
-            <TextBlock Text="·" FontSize="10" Foreground="{DynamicResource T_C4B18F}" Margin="6,0"/>
-            <Button Style="{StaticResource LinkStyle}" Click="Log_Click" Content="打开日志"/>
-            <TextBlock Text="·" FontSize="10" Foreground="{DynamicResource T_C4B18F}" Margin="6,0"/>
-            <Button Style="{StaticResource LinkStyle}" Click="Diagnostics_Click" Content="下载完整日志"/>
-          </StackPanel>
             <TextBlock Text="Windows 10/11 · 64 位" FontSize="10" Foreground="{DynamicResource T_A18A67}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
           </Grid>
           <TextBlock Grid.Row="1" Margin="0,8,0,0" FontSize="10" Foreground="{DynamicResource T_8A7454}" TextWrapping="Wrap"

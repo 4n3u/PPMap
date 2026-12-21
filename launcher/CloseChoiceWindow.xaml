@@ -1,0 +1,98 @@
+<Window x:Class="ResourceMapLauncher.CloseChoiceWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="关闭软件 · 星布谷地资源地图"
+        Width="500" Height="310"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Icon="pack://application:,,,/Assets/app_icon.png"
+        FontFamily="Microsoft YaHei UI" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
+        SizeChanged="Window_SizeChanged" KeyDown="Window_KeyDown">
+  <Window.Resources>
+    <Style x:Key="PrimaryStyle" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_FFFDF4}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" CornerRadius="17" Background="{DynamicResource B_6F9550}" Padding="20,9">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_5F8443}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_52763A}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="SecondaryStyle" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource T_7C6648}"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="Bold"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Bd" CornerRadius="17" Background="{DynamicResource B_FFFAF0}" BorderBrush="{DynamicResource E_DDC8A5}" BorderThickness="1" Padding="20,9">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_F6ECD9}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Bd" Property="Background" Value="{DynamicResource B_EFE1C7}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Border x:Name="Root" CornerRadius="20" Background="{DynamicResource B_FFFCF6}" BorderBrush="{DynamicResource E_DCC9A7}" BorderThickness="1" ClipToBounds="True">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <Border Grid.Row="0" Background="{DynamicResource B_F7EFDE}" BorderBrush="{DynamicResource E_EBDCC0}" BorderThickness="0,0,0,1" Padding="22,18,20,15"
+              MouseLeftButtonDown="Header_MouseLeftButtonDown">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <Border Width="46" Height="46" CornerRadius="14" Background="{DynamicResource B_F1E3C5}" BorderBrush="{DynamicResource E_E3D0AA}" BorderThickness="1">
+            <Image Source="pack://application:,,,/Assets/app_icon.png" Width="38" Height="38" Stretch="Uniform"/>
+          </Border>
+          <StackPanel Grid.Column="1" Margin="13,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="关闭软件" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource T_3F2E1C}"/>
+            <TextBlock Text="请选择关闭方式" FontSize="10.5" Foreground="{DynamicResource T_8B7454}" Margin="0,3,0,0"/>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <StackPanel Grid.Row="1" Margin="26,20,26,10">
+        <TextBlock Text="要最小化到系统托盘继续运行，还是直接关闭软件？" FontSize="13.5" FontWeight="Bold"
+                   Foreground="{DynamicResource T_3F2E1C}" TextWrapping="Wrap"/>
+        <TextBlock Text="最小化到托盘后，本地地图服务会继续运行；可以双击托盘图标或右键选择“显示主窗口”恢复。"
+                   FontSize="11" Foreground="{DynamicResource T_7C6648}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+        <Border x:Name="ServiceNote" CornerRadius="11" Background="{DynamicResource B_FFF3ED}" BorderBrush="{DynamicResource E_EFC8B9}" BorderThickness="1" Padding="11,9" Margin="0,12,0,0">
+          <TextBlock Text="本地地图服务正在运行。直接关闭会停止服务，浏览器里的地图页面将失效；最小化到托盘则保留服务。"
+                     FontSize="10.5" Foreground="{DynamicResource T_A14D38}" TextWrapping="Wrap"/>
+        </Border>
+      </StackPanel>
+
+      <Border Grid.Row="2" Background="{DynamicResource B_FFFAEE}" BorderBrush="{DynamicResource E_EBDCC0}" BorderThickness="0,1,0,0" Padding="24,14">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Style="{StaticResource SecondaryStyle}" Content="取消" Click="Cancel_Click" Margin="0,0,10,0"/>
+          <Button Style="{StaticResource SecondaryStyle}" Content="直接关闭" Click="Exit_Click" Margin="0,0,10,0"/>
+          <Button Style="{StaticResource PrimaryStyle}" Content="最小化到托盘" Click="Minimize_Click"/>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </Border>
+</Window>

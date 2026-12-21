@@ -1,6 +1,7 @@
 import os,struct,json,csv,sys
 from snapshot import Snapshot
 from decode_metadata import typeinfo, set_metadata_hint
+import game_profile
 OUT=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))),'outputs','PetitPlanet-audit','reverse')
 PTRMASK=(1<<55)-1
 TYPE_NAMES={1:'void',2:'bool',3:'char',4:'sbyte',5:'byte',6:'int16',7:'uint16',8:'int32',9:'uint32',10:'int64',11:'uint64',12:'float',13:'double',14:'string',0x18:'intptr',0x19:'uintptr',0x1c:'object'}
@@ -42,14 +43,22 @@ class Reader:
   set_metadata_hint(gameassembly['path'])
   self.intl=False
   metadata=table=0
-  try:
-   metadata=s.u64(self.base+0x54dad78);table=s.u64(self.base+0x54dada0)
-  except Exception:
-   pass
-  if not metadata or not table:
+  profile=game_profile.get_profile()
+  if profile=='international':
    self.intl=True
    metadata=s.u64(self.base+INTL_METADATA_SLOT)
    table=s.u64(self.base+INTL_TYPE_TABLE_SLOT)
+  elif profile=='domestic':
+   metadata=s.u64(self.base+0x54dad78);table=s.u64(self.base+0x54dada0)
+  else:
+   try:
+    metadata=s.u64(self.base+0x54dad78);table=s.u64(self.base+0x54dada0)
+   except Exception:
+    pass
+   if not metadata or not table:
+    self.intl=True
+    metadata=s.u64(self.base+INTL_METADATA_SLOT)
+    table=s.u64(self.base+INTL_TYPE_TABLE_SLOT)
   self.metadata=metadata;self.table=table
   self.classes=struct.unpack('<'+str(0xf156)+'Q',s.read(self.table,0xf156*8));self.cache={}
   # Array element-size slot sits three words later in the international class
@@ -58,7 +67,9 @@ class Reader:
   self.type_names=_load_type_names() if self.intl else {}
  def _type_name(self,idx):
   if self.intl:
-   ns,name=self.type_names.get(idx,KNOWN_TYPE_NAMES.get(idx,('','Type#'+str(idx))))
+   if idx in KNOWN_TYPE_NAMES:
+    return KNOWN_TYPE_NAMES[idx]
+   ns,name=self.type_names.get(idx,('','Type#'+str(idx)))
    return ns,name
   ti=typeinfo(idx)
   return ti.get('namespace',''),ti.get('name','')

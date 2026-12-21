@@ -11,10 +11,10 @@
     <RootNamespace>ResourceMapLauncher</RootNamespace>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.0.6.2</Version>
-    <AssemblyVersion>1.0.6.2</AssemblyVersion>
-    <FileVersion>1.0.6.2</FileVersion>
-    <InformationalVersion>1.0.6.2</InformationalVersion>
+    <Version>1.0.6.3</Version>
+    <AssemblyVersion>1.0.6.3</AssemblyVersion>
+    <FileVersion>1.0.6.3</FileVersion>
+    <InformationalVersion>1.0.6.3</InformationalVersion>
     <Product>星布谷地资源地图</Product>
     <Company>PetitPlanet Resource Map contributors</Company>
     <Description>星布谷地资源地图本地启动器</Description>
@@ -25,6 +25,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
     <Resource Include="Assets\map_preview.png" />
     <Resource Include="Assets\app_icon.png" />
     <Resource Include="Assets\xingguang.png" />

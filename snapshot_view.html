@@ -95,6 +95,14 @@
     .map-tools button:active { transform:translateY(0) scale(.97); }
     .map-hint { flex:1 1 auto; min-width:0; font-size:10.5px; line-height:1.55; letter-spacing:.15px; color:#6e573a; background:transparent; border:0; padding:0 6px; border-radius:0; pointer-events:none; box-shadow:none; white-space:normal; overflow:hidden; }
     .map-hint b { font-weight:700; }
+    .mouse-mode { display:flex; align-items:center; gap:7px; flex:0 0 auto; color:#6e573a; font-size:10.5px; white-space:nowrap; }
+    .mouse-mode-label { font-weight:700; letter-spacing:.1px; }
+    .mouse-mode-switch { position:relative; display:inline-flex; align-items:center; width:92px; height:28px; padding:0; margin:0; border-radius:999px; border:1px solid #d8b57e; background:#f6ecd9; color:#7c6648; cursor:pointer; font:700 10.5px/1 "Microsoft YaHei UI",system-ui,sans-serif; overflow:hidden; }
+    .mouse-mode-switch .mm-opt { position:relative; z-index:1; flex:1; text-align:center; line-height:26px; transition:color .15s ease; }
+    .mouse-mode-switch .mm-knob { position:absolute; top:2px; left:2px; width:calc(50% - 2px); height:22px; border-radius:999px; background:#fffaf0; box-shadow:0 2px 6px rgba(84,60,27,.18); transition:transform .18s ease; pointer-events:none; }
+    .mouse-mode-switch[aria-checked="true"] .mm-knob { transform:translateX(calc(100% + 2px)); }
+    .mouse-mode-switch[aria-checked="false"] .mm-native,
+    .mouse-mode-switch[aria-checked="true"] .mm-game { color:#3f2e1c; }
                 .bottom-bar { position:fixed; left:16px; right:356px; bottom:14px; z-index:25; display:flex; align-items:center; gap:10px; min-height:58px; padding:9px 12px; background:rgba(255,250,238,.92); border:1px solid #ead7ae; border-radius:22px; box-shadow:0 14px 36px rgba(84,60,27,.16); backdrop-filter:blur(5px); }
     .map-label { paint-order:stroke; stroke:#fffdf6; stroke-width:2.4px; stroke-linejoin:round; font-weight:700; fill:#3e3528; pointer-events:none; font-family:"Microsoft YaHei UI","Trebuchet MS",sans-serif; }
     .map-label.mineral { fill:#4b4d35; }
@@ -198,6 +206,7 @@
     .notice-label { font-size:11px; font-weight:700; line-height:1.2; color:#a37d3e; }
     .notice-label.warn { color:#c4472d; }
     .notice-label.rainbow { color:#b638c9; }
+    .notice-label.star { color:#b8862f; }
     .notice-label.warn.rainbow { color:#c4472d; }
     .notice-name { margin-top:2px; font-size:15px; font-weight:700; line-height:1.2; color:#463321; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     .notice { cursor:pointer; transition:transform .12s ease, box-shadow .12s ease, border-color .12s ease; }
@@ -213,13 +222,7 @@
     .rainbow-name { margin-top:2px; font-size:16px; font-weight:800; line-height:1.25; color:#46311f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     @keyframes rainbowBannerFlash { 0% { box-shadow:0 0 0 0 rgba(210,120,235,.55), 0 10px 28px rgba(98,54,112,.18); } 55% { box-shadow:0 0 0 9px rgba(210,120,235,0), 0 10px 28px rgba(98,54,112,.18); } 100% { box-shadow:0 10px 28px rgba(98,54,112,.18), inset 0 1px 0 rgba(255,255,255,.8); } }
     .rainbow-banner.flash { animation:rainbowBannerFlash 1.15s ease-out 2; }
-    /* New codex species: shown after a star-map refresh, below the rainbow banner. */
-    .codex-unlock-banner { top:162px; border-color:#bfe3c3; background:linear-gradient(135deg,#fffdf7 0%,#f0fff2 100%); box-shadow:0 10px 28px rgba(48,120,82,.16), inset 0 1px 0 rgba(255,255,255,.8); }
-    .codex-unlock-banner .rainbow-kicker { color:#2e8b57; }
-    .codex-unlock-banner .rainbow-mark { background:linear-gradient(135deg,#7fdc9a,#2e8b57); box-shadow:0 3px 10px rgba(46,139,87,.25); }
-    .codex-unlock-banner.flash { animation:codexUnlockFlash 1.15s ease-out 2; }
-    @keyframes codexUnlockFlash { 0% { box-shadow:0 0 0 0 rgba(89,193,127,.55), 0 10px 28px rgba(48,120,82,.16); } 55% { box-shadow:0 0 0 9px rgba(89,193,127,0), 0 10px 28px rgba(48,120,82,.16); } 100% { box-shadow:0 10px 28px rgba(48,120,82,.16), inset 0 1px 0 rgba(255,255,255,.8); } }
-    @media (max-width:760px) { .rainbow-banner { top:72px; } .codex-unlock-banner { top:136px; } }
+    @media (max-width:760px) { .rainbow-banner { top:72px; } }
     /* Compass: promoted to a proper top-left map rose. */
     .map-compass { position:fixed; left:26px; top:92px; z-index:24; width:96px; height:96px; pointer-events:none; filter:drop-shadow(0 7px 14px rgba(58,42,18,.18)); }
     .map-compass svg { width:100%; height:100%; display:block; overflow:visible; }
@@ -283,6 +286,7 @@
     html[data-theme="dark"] .tip-art, html[data-theme="dark"] .notice-art { background:linear-gradient(180deg,#17343d,#102a33); border-color:#315864; }
     html[data-theme="dark"] .tip-name, html[data-theme="dark"] .notice-name { color:#edf5f5; }
     html[data-theme="dark"] .tip-meta, html[data-theme="dark"] .notice-label { color:#9fb8bd; }
+    html[data-theme="dark"] .notice-label.star { color:#e8c46a; }
     html[data-theme="dark"] .notice:hover { border-color:#4b7c88; }
     html[data-theme="dark"] .notice-toggle { background:rgba(16,39,48,.95); border-color:#315864; color:#bcd4d7; }
     html[data-theme="dark"] .notice-toggle:hover { background:#1c4651; color:#e6f1f1; }
@@ -293,6 +297,11 @@
     html[data-theme="dark"] .view-unlock { background:rgba(16,39,48,.97); border-color:#315864; color:#d5e5e7; }
     html[data-theme="dark"] .bottom-bar { background:rgba(13,34,42,.94); border-color:#2a4f5a; box-shadow:0 14px 36px rgba(0,0,0,.35); }
     html[data-theme="dark"] .map-hint { color:#b5c8cc; }
+    html[data-theme="dark"] .mouse-mode { color:#b5c8cc; }
+    html[data-theme="dark"] .mouse-mode-switch { background:rgba(17,43,52,.96); border-color:#3a6673; color:#9db4b9; }
+    html[data-theme="dark"] .mouse-mode-switch .mm-knob { background:#1d4b57; }
+    html[data-theme="dark"] .mouse-mode-switch[aria-checked="false"] .mm-native,
+    html[data-theme="dark"] .mouse-mode-switch[aria-checked="true"] .mm-game { color:#e1edef; }
     html[data-theme="dark"] .map-tools button { background:rgba(17,43,52,.96); border-color:#3a6673; color:#e1edef; box-shadow:0 4px 10px rgba(0,0,0,.3); }
     html[data-theme="dark"] .map-tools button:hover { background:#1d4b57; border-color:#5f8e9a; }
     html[data-theme="dark"] .map-label { fill:#f2f8f8; stroke:#08181e; }
@@ -524,7 +533,7 @@
       <div class="brand">
         <svg class="brand-ico" viewBox="0 0 64 58" aria-hidden="true"><use href="#ui-brand"/></svg>
         <div>
-          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.6.2</span></h1>
+          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.6.3</span></h1>
           <p class="sub" id="subtitle">北京时间 — | — 个有效实体 | — 个有效生物</p>
         </div>
       </div>
@@ -549,10 +558,6 @@
     <div id="rainbowBanner" class="rainbow-banner hidden" role="status" aria-live="polite">
       <div class="rainbow-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-creature"/></svg></div>
       <div class="rainbow-text"><div class="rainbow-kicker">幻彩生物刷新</div><div class="rainbow-name" id="rainbowBannerName">—</div></div>
-    </div>
-    <div id="codexUnlockBanner" class="rainbow-banner codex-unlock-banner hidden" role="status" aria-live="polite">
-      <div class="rainbow-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-creature"/></svg></div>
-      <div class="rainbow-text"><div class="rainbow-kicker">图鉴新物种</div><div class="rainbow-name" id="codexUnlockName">—</div></div>
     </div>
     <div class="content">
       <section class="map-card">
@@ -618,6 +623,14 @@
             <button type="button" id="resetView" title="重置视角" aria-label="重置视角">⌂</button>
           </div>
 <div class="map-hint">左键拖动：以视角中心旋转 · 滚轮：缩放 · 右键或 Shift+左键：平移</div>
+<div class="mouse-mode" title="鼠标操作模式">
+        <span class="mouse-mode-label">鼠标模式</span>
+        <button type="button" id="mouseModeToggle" class="mouse-mode-switch" role="switch" aria-checked="false" aria-label="切换鼠标操作模式：原生 / 游戏">
+          <span class="mm-opt mm-native">原生</span>
+          <span class="mm-opt mm-game">游戏</span>
+          <span class="mm-knob" aria-hidden="true"></span>
+        </button>
+      </div>
       </div>
     </div>
   </main>
@@ -631,7 +644,7 @@
         <div>
           <div class="announce-kicker">使用前请阅读</div>
           <h2 id="announceTitle">星布谷地 · 资源地图</h2>
-          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.6.2</span><span>本地快照版</span></div>
+          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.6.3</span><span>本地快照版</span></div>
         </div>
       </div>
       <div class="announce-body">
@@ -675,7 +688,7 @@
 
   <script src="/map-assets/vendor/three.min.js"></script>
   <script>
-const APP_VERSION="v1.0.6.2";
+const APP_VERSION="v1.0.6.3";
 const GITHUB_URL="https://github.com/WeskNissenFOX/petitplanet-resource-map";
 const KIND_ICON = { tree:"ic-tree", bush:"ic-bush", grass:"ic-grass", flower:"ic-flower", crop:"ic-crop", mushroom:"ic-mushroom", seaplant:"ic-seaplant", coral:"ic-seaplant", duckweed:"ic-duckweed", reef:"ic-reef", reefhole:"ic-reef-hole", shell:"ic-shell", mineral:"ic-ore", item:"ic-item", collectible:"ic-collectible", facility:"ic-gameplay", snowball:"ic-snowball", snowman:"ic-snowman", soilpile:"ic-soilpile", fish:"ic-fish", insect:"ic-insect", beach:"ic-beach", creature:"ic-creature", building:"ic-building", furniture:"ic-furniture", chest:"ic-chest", signpost:"ic-signpost", gameplay:"ic-gameplay", boat:"ic-boat", npc:"ic-npc", otherplayer:"ic-player", scene:"ic-scene", mesh:"ic-mesh", other:"ic-other", unknown:"ic-other", player:"ic-player" };
 const KIND_LABEL = { tree:"树木", bush:"灌木", grass:"草丛", flower:"花卉", crop:"农作物", mushroom:"菌类", seaplant:"海生植物", coral:"海底珊瑚", duckweed:"浮水植物", reef:"大礁石", reefhole:"礁石洞", shell:"贝壳", mineral:"矿物", item:"物品", collectible:"收集物", facility:"设施", fish:"鱼类", insect:"昆虫", beach:"海滩生物", creature:"其他生物", building:"建筑", furniture:"家具", chest:"箱子", gameplay:"玩法设施", boat:"船只", npc:"NPC/角色", otherplayer:"其他玩家", scene:"场景", mesh:"模型", other:"其他", unknown:"未知", player:"玩家" };
@@ -821,7 +834,7 @@ const FLOWER_RULES = [["奶黄","#f4dc7a"],["奶桃","#f6b8c8"],["奶白","#f0ea
 // (island_bounds), so visiting another player's map re-fits the camera.
 const DEFAULT_ISLAND = { x0:329, x1:514, y0:132, y1:259, cx:421.5, cy:195.5 };
 const DEG = Math.PI / 180;
-const state = { data:null, meta:null, names:{}, namesByConfig:{}, officialNamesByConfig:{}, officialNamesByStem:{}, playerDirectory:{}, iconManifest:{by_config:{},by_stem:{}}, starMap:{}, starMapReady:false, codexUnlockTimer:null, rainbowBannerKey:"", qualityByName:{}, qualityByConfig:{}, bioTypes:new Set(["insect","fish","coast"]), bioStars:new Set(["1","2","3","rainbow"]), bioQualities:new Set(["white","purple","gold"]), bioUncollectedOnly:false, bioIconScale:1, hidePlayerIdentity:false, enabled:new Set(), legendAllVisible:true, knownKinds:new Set(), initialized:false, selected:null, extent:"main", labels:true, lastFrame:-1, lastOk:0, byGuid:new Map(), contained:new Set(), containerContents:new Map(), terrainReady:false, maxHeight:0, terrainId:null, reefGroups:[], reefGroupByGuid:new Map(), fishGroups:[], fishInfoByGuid:new Map(), hits:[], hoverGuid:null, pointer:{x:0,y:0,inside:false}, noticesCollapsed:false };
+const state = { data:null, meta:null, names:{}, namesByConfig:{}, officialNamesByConfig:{}, officialNamesByStem:{}, playerDirectory:{}, iconManifest:{by_config:{},by_stem:{}}, starMap:{}, rainbowBannerKey:"", qualityByName:{}, qualityByConfig:{}, bioTypes:new Set(["insect","fish","coast"]), bioStars:new Set(["1","2","3","rainbow"]), bioQualities:new Set(["white","purple","gold"]), bioUncollectedOnly:false, bioStarUncollectedOnly:false, bioIconScale:1, hidePlayerIdentity:false, enabled:new Set(), legendAllVisible:true, knownKinds:new Set(), initialized:false, selected:null, extent:"main", labels:true, lastFrame:-1, lastOk:0, byGuid:new Map(), contained:new Set(), containerContents:new Map(), terrainReady:false, maxHeight:0, terrainId:null, reefGroups:[], reefGroupByGuid:new Map(), fishGroups:[], fishInfoByGuid:new Map(), hits:[], hoverGuid:null, pointer:{x:0,y:0,inside:false}, noticesCollapsed:false };
 state.monitoring=false;
 const cam = { tx:DEFAULT_ISLAND.cx, tz:DEFAULT_ISLAND.cy, yaw:32*DEG, pitch:58*DEG, zoom:4.2, panX:0, panY:0, dist:340, ortho:false };
 // View lock: click a compass cardinal to freeze yaw, while zoom and pitch
@@ -830,7 +843,27 @@ const cam = { tx:DEFAULT_ISLAND.cx, tz:DEFAULT_ISLAND.cy, yaw:32*DEG, pitch:58*D
 let viewLock = null;
 const VIEW_LOCK_YAW = { N:0*DEG, E:270*DEG, S:180*DEG, W:90*DEG };
 const VIEW_LOCK_LOOK = { N:"从北向南看", E:"从东向西看", S:"从南向北看", W:"从西向东看" };
-const BASE_MAP_HINT = "<b>鼠标</b> 左键拖动旋转 · 右键拖动移动<br><b>键盘</b> WASD 移动 · QE 旋转 · FC 俯仰 · ZX 缩放 · ↑↓←→ 锁定视角";
+let mouseMode="native";
+try { mouseMode = localStorage.getItem("pp-mouse-mode") === "game" ? "game" : "native"; } catch(_) {}
+function mouseModeHelp(){
+  return mouseMode==="game" ? "左键拖动平移 · 右键拖动旋转" : "左键拖动旋转 · 右键拖动移动";
+}
+function baseMapHint(){
+  return "<b>鼠标</b> " + mouseModeHelp() + "<br><b>键盘</b> WASD 移动 · QE 旋转 · FC 俯仰 · ZX 缩放 · ↑↓←→ 锁定视角";
+}
+function syncMouseModeUI(){
+  const btn=$("mouseModeToggle");
+  if(!btn) return;
+  const game=mouseMode==="game";
+  btn.setAttribute("aria-checked", game ? "true" : "false");
+  btn.title=game ? "鼠标操作：游戏模式（左键平移，右键旋转）" : "鼠标操作：原生模式（左键旋转，右键平移）";
+}
+function setMouseMode(mode, persist=true){
+  mouseMode=mode==="game" ? "game" : "native";
+  if(persist){ try { localStorage.setItem("pp-mouse-mode", mouseMode); } catch(_) {} }
+  syncMouseModeUI();
+  updateViewLockUI();
+}
 function updateViewLockUI(){
   const unlock=$("viewUnlock");
   if(unlock){
@@ -847,7 +880,8 @@ function updateViewLockUI(){
     const b=$(id); if(b){ b.disabled=!!viewLock; b.title=viewLock?"视角已锁定；请点击指南针方向或解锁":"旋转视角（以视角中心为轴）"; }
   }
   const hint=document.querySelector(".map-hint");
-  if(hint) hint.innerHTML=viewLock?("<b>视角已锁定</b>："+VIEW_LOCK_LOOK[viewLock.dir]+"<br>滚轮缩放 · 上下拖动 / ⌃⌄ 调整俯仰 · 右键平移 · 键盘 WASD/FC/ZX · 方向键/指南针切换方向"):BASE_MAP_HINT;
+  const lockMouse = mouseMode==="game" ? "滚轮缩放 · 左键拖动平移 · 右键拖动旋转" : "滚轮缩放 · 上下拖动 / ⌃⌄ 调整俯仰 · 右键平移";
+  if(hint) hint.innerHTML=viewLock?("<b>视角已锁定</b>："+VIEW_LOCK_LOOK[viewLock.dir]+"<br>"+lockMouse+" · 键盘 WASD/FC/ZX · 方向键/指南针切换方向"):baseMapHint();
 }
 function lockViewDirection(dir){
   if(isPlanMode()) return;
@@ -3207,6 +3241,29 @@ function bioUncollected(e){
   }
   return !(Number(m[cfg]) > 0);
 }
+// A wild creature whose star count is higher than this species' codex
+// maxStars_ would unlock a new star tier. Species that are not collected at
+// all stay in bioUncollected(); rainbow is a separate category.
+function bioStarUncollected(e){
+  if(!e) return false;
+  if(state.contained && state.contained.has(e.guid)) return false;
+  if(e.virtual) return false;
+  if(bioIsRainbow(e)) return false;
+  const k=kindOf(e);
+  if(k!=="fish" && k!=="insect" && k!=="beach") return false;
+  const m=state.starMap||{};
+  if(!Object.keys(m).length) return false;
+  let cfg=String(e.config_id??"");
+  if(k==="fish"){
+    const fi=state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid);
+    if(!fi || !fi.fish_config) return false;
+    cfg=String(fi.fish_config);
+  }
+  const maxStars=Number(m[cfg])||0;
+  if(maxStars<=0 || maxStars>=3) return false;
+  const stars=starCount(e);
+  return stars>maxStars && stars<=3;
+}
 function starFromScale(v){
   const sz=Number(v || 0);
   if(!Number.isFinite(sz) || sz<=0) return 0;
@@ -3261,20 +3318,22 @@ function bioPass(e){
   // layer: type/star/quality filters are ignored while it is active, so the
   // result is exactly all creatures whose codex entry is still locked.
   if(state.bioUncollectedOnly) return bioUncollected(e);
+  if(state.bioStarUncollectedOnly) return bioStarUncollected(e);
   const type=bioTypeOf(e);
   if(!type || !state.bioTypes.has(type)) return false;
   const rainbow=bioIsRainbow(e);
   if(rainbow){
-    // Rainbow is its own star category.
-    if(!state.bioStars.has("rainbow")) return false;
-  } else {
-    const st=starCount(e);
-    // Unknown-star entries are part of the default "all stars" view; once
-    // stars are narrowed they are hidden.
-    if(st===0){ if(state.bioStars.size<BIO_STAR_DEFS.length) return false; }
-    else if(!state.bioStars.has(String(st))) return false;
+    // Rainbow is its own star category, and its base quality (white/purple/
+    // gold) must not hide it when quality chips are narrowed. Type filters
+    // still apply; 1/2/3-star and quality chips do not apply to rainbow.
+    return state.bioStars.has("rainbow");
   }
-  // Quality is always the base quality (white/purple/gold), even for rainbow.
+  const st=starCount(e);
+  // Unknown-star entries are part of the default "all stars" view; once
+  // stars are narrowed they are hidden.
+  if(st===0){ if(state.bioStars.size<BIO_STAR_DEFS.length) return false; }
+  else if(!state.bioStars.has(String(st))) return false;
+  // Quality is the base quality for normal creatures.
   return state.bioQualities.has(bioQuality(e));
 }
 function drawStarPip(g,cx,cy,r){
@@ -3301,23 +3360,11 @@ function drawStarPip(g,cx,cy,r){
   g.restore();
 }
 function drawStarArc(g,cx,cy,r,count,radius){
-  // Stars sit on a small arc above the icon; a tiny inward-facing arc sits
-  // just below the stars, concentric with the icon centre.
+  // Only the star pips are drawn; the old decorative arc behind them was
+  // removed so the map shows stars without any extra bracket.
   const n=Math.max(1,Math.min(4,Math.round(Number(count)||0)));
   const R=radius || r*2.4;
   const spread=n===1?0:Math.min(.54,.23*n);
-  // inward arc first (behind stars)
-  const span=Math.max(.28,Math.min(.9,.25*n+.12));
-  const arcR=Math.max(r*1.15,R-r*1.55);
-  g.save();
-  g.beginPath();
-  g.arc(cx,cy,arcR,-Math.PI/2-span,-Math.PI/2+span);
-  g.lineCap="round";
-  g.shadowColor="rgba(35,22,0,.38)"; g.shadowBlur=r*.7; g.shadowOffsetY=r*.15;
-  g.lineWidth=Math.max(1.5,r*.36); g.strokeStyle="rgba(74,45,6,.9)"; g.stroke();
-  g.shadowColor="transparent"; g.shadowBlur=0; g.shadowOffsetY=0;
-  g.lineWidth=Math.max(.8,r*.16); g.strokeStyle="rgba(255,231,145,.95)"; g.stroke();
-  g.restore();
   for(let i=0;i<n;i++){
     const a=-Math.PI/2+(n===1?0:(i-(n-1)/2)*spread);
     drawStarPip(g,cx+Math.cos(a)*R,cy+Math.sin(a)*R,r);
@@ -4103,7 +4150,7 @@ function bioItemsForCount(){
 }
 function bioCounts(){
   const c={types:{insect:0,fish:0,coast:0}, stars:{all:0,"1":0,"2":0,"3":0,rainbow:0},
-           qualities:{all:0,white:0,purple:0,gold:0}, uncollected:0};
+           qualities:{all:0,white:0,purple:0,gold:0}, uncollected:0, starUncollected:0};
   for(const e of bioItemsForCount()){
     const t=bioTypeOf(e);
     if(t && c.types[t]!==undefined) c.types[t]++;
@@ -4115,13 +4162,14 @@ function bioCounts(){
     c.qualities.all++;
     if(q==="white"||q==="purple"||q==="gold") c.qualities[q]++;
     if(bioUncollected(e)) c.uncollected++;
+    if(bioStarUncollected(e)) c.starUncollected++;
   }
   return c;
 }
 function renderBioControls(){
   const typeHost=$("bioTypes"), starHost=$("bioStars"), qHost=$("bioQualities"), uncHost=$("bioUncollected"), hintEl=$("bioHint");
   if(!typeHost||!starHost||!qHost||!uncHost) return;
-  const counts=bioCounts(), locked=!!state.bioUncollectedOnly;
+  const counts=bioCounts(), locked=!!state.bioUncollectedOnly || !!state.bioStarUncollectedOnly;
   const addChip=(host,label,active,disabled,onclick,count)=>{
     const b=document.createElement("button"); b.type="button"; b.className="bio-chip "+(active?"active":"off");
     b.disabled=!!disabled; b.textContent=label;
@@ -4132,7 +4180,7 @@ function renderBioControls(){
   typeHost.replaceChildren();
   for(const [key,label] of BIO_TYPE_DEFS){
     addChip(typeHost,label,state.bioTypes.has(key),locked,()=>{
-      if(state.bioUncollectedOnly) return;
+      if(state.bioUncollectedOnly || state.bioStarUncollectedOnly) return;
       if(state.bioTypes.has(key)) state.bioTypes.delete(key); else state.bioTypes.add(key);
       renderBioControls(); renderMap();
     },counts.types[key]||0);
@@ -4140,7 +4188,7 @@ function renderBioControls(){
   starHost.replaceChildren();
   for(const [key,label] of BIO_STAR_DEFS){
     addChip(starHost,label,state.bioStars.has(key),locked,()=>{
-      if(state.bioUncollectedOnly) return;
+      if(state.bioUncollectedOnly || state.bioStarUncollectedOnly) return;
       if(state.bioStars.has(key)) state.bioStars.delete(key); else state.bioStars.add(key);
       renderBioControls(); renderMap();
     },counts.stars[String(key)] ?? 0);
@@ -4148,19 +4196,27 @@ function renderBioControls(){
   qHost.replaceChildren();
   for(const [key,label] of BIO_QUALITY_DEFS){
     addChip(qHost,label,state.bioQualities.has(key),locked,()=>{
-      if(state.bioUncollectedOnly) return;
+      if(state.bioUncollectedOnly || state.bioStarUncollectedOnly) return;
       if(state.bioQualities.has(key)) state.bioQualities.delete(key); else state.bioQualities.add(key);
       renderBioControls(); renderMap();
     },counts.qualities[key] || 0);
   }
   uncHost.replaceChildren();
-  addChip(uncHost,"只看未解锁",locked,false,()=>{
+  addChip(uncHost,"只看未解锁",state.bioUncollectedOnly,false,()=>{
     state.bioUncollectedOnly=!state.bioUncollectedOnly;
+    if(state.bioUncollectedOnly) state.bioStarUncollectedOnly=false;
     renderBioControls(); renderMap();
   },counts.uncollected||0);
+  addChip(uncHost,"星级未解锁",state.bioStarUncollectedOnly,false,()=>{
+    state.bioStarUncollectedOnly=!state.bioStarUncollectedOnly;
+    if(state.bioStarUncollectedOnly) state.bioUncollectedOnly=false;
+    renderBioControls(); renderMap();
+  },counts.starUncollected||0);
   let hint="";
   if(state.bioUncollectedOnly){
     hint="只看未解锁：只显示图鉴未解锁的生物；类型/星级/品质筛选暂时忽略，其他图例类别不受影响。";
+  } else if(state.bioStarUncollectedOnly){
+    hint="星级未解锁：只显示当前实体星级高于图鉴最高星级的生物；类型/星级/品质筛选暂时忽略，其他图例类别不受影响。";
   } else {
     if(!state.bioTypes.size) hint="未选择生物类型。";
     if(!state.bioStars.size) hint+=(hint?" ":"")+"未选择星级。";
@@ -4170,7 +4226,7 @@ function renderBioControls(){
 }
 function resetBioFilters(){
   state.bioTypes=new Set(["insect","fish","coast"]);
-  state.bioStars=new Set(["1","2","3","rainbow"]); state.bioQualities=new Set(["white","purple","gold"]); state.bioUncollectedOnly=false;
+  state.bioStars=new Set(["1","2","3","rainbow"]); state.bioQualities=new Set(["white","purple","gold"]); state.bioUncollectedOnly=false; state.bioStarUncollectedOnly=false;
   renderBioControls(); if(state.data) renderMap();
 }
 $("bioReset").addEventListener("click", resetBioFilters);
@@ -4482,13 +4538,13 @@ function noticeEntries(d){
     if(k!=="insect" && k!=="beach" && k!=="fish") continue;
     const fi=k==="fish" ? (state.fishInfoByGuid && state.fishInfoByGuid.get(e.guid)) : null;
     if(k==="fish" && !fi) continue;
-    const unc=bioUncollected(e), rb=bioIsRainbow(e);
-    if(!unc && !rb) continue;
+    const unc=bioUncollected(e), rb=bioIsRainbow(e), star=bioStarUncollected(e);
+    if(!unc && !rb && !star) continue;
     const cfg=String(k==="fish" ? fi.fish_config : (e.config_id??""));
     const key=cfg+"|"+(k==="fish" ? (rb?"rainbow":"normal") : "land");
     if(seen.has(key)) continue;
     seen.add(key);
-    out.push({e,unc,rb,fi});
+    out.push({e,unc,rb,star,fi});
   }
   return out;
 }
@@ -4521,7 +4577,7 @@ function renderNotices(){
   list.hidden=state.noticesCollapsed;
   toggle.textContent=state.noticesCollapsed ? `展开全部 (${entries.length})` : "全部折叠";
   list.replaceChildren();
-  for(const {e,unc,rb,fi} of entries){
+  for(const {e,unc,rb,star,fi} of entries){
     const card=document.createElement("div"); card.className="notice";
     card.tabIndex=0; card.setAttribute("role","button"); card.title="点击聚焦该生物";
     card.addEventListener("click", ()=>focusNoticeEntity(e.guid));
@@ -4533,8 +4589,8 @@ function renderNotices(){
     else art.innerHTML=iconMarkup(e,k,colorFor(e,k),"notice-art-img");
     const tx=document.createElement("div"); tx.className="notice-text";
     const lb=document.createElement("div");
-    lb.className="notice-label"+(unc?" warn":"")+(rb?" rainbow":"");
-    lb.textContent=(unc&&rb)?"未解锁 · 幻彩":(rb?"幻彩生物":"图鉴未解锁");
+    lb.className="notice-label"+(unc?" warn":"")+(rb?" rainbow":"")+(star?" star":"");
+    lb.textContent=(unc&&rb)?"未解锁 · 幻彩":(rb?"幻彩生物":(unc?"图鉴未解锁":(star?"星级未解锁":"")));
     const nm=document.createElement("div"); nm.className="notice-name"; nm.textContent=(k==="fish" && fi)?fishDisplayName(fi):nameOf(e);
     tx.append(lb,nm); card.append(art,tx); list.append(card);
   }
@@ -4689,8 +4745,13 @@ window.addEventListener("scroll", ()=>{ state.pointer.inside=false; state.hoverG
 stage.addEventListener("pointerdown", ev=>{
   if(ev.target.closest && ev.target.closest(".map-tools")) return;
   let mode=null;
-  if(ev.button===0 && !ev.shiftKey) mode=isPlanMode() ? "pan" : "rotate";
-  else if(ev.button===2 || ev.shiftKey) mode="pan";
+  if(mouseMode==="game"){
+    if(ev.button===2 && !ev.shiftKey) mode=isPlanMode() ? "pan" : "rotate";
+    else if(ev.button===0 || ev.shiftKey) mode="pan";
+  } else {
+    if(ev.button===0 && !ev.shiftKey) mode=isPlanMode() ? "pan" : "rotate";
+    else if(ev.button===2 || ev.shiftKey) mode="pan";
+  }
   if(!mode) return;
   drag={mode, x:ev.clientX, y:ev.clientY, id:ev.pointerId, button:ev.button, moved:false,
         pivot: mode==="rotate" ? viewCenterPivot() : null};
@@ -4717,7 +4778,7 @@ function endDrag(ev){
     drag=null; try{ stage.releasePointerCapture(ev.pointerId); }catch(e){}
     if(wasMoved){
       redraw(true);
-    } else if(mode==="rotate" && button===0){
+    } else if(button===0 && (mode==="rotate" || mouseMode==="game")){
       const p=mapPointFromClient(ev.clientX,ev.clientY), hit=hitAtPoint(p.x,p.y);
       state.selected=hit?hit.guid:null;
       render();
@@ -4806,6 +4867,11 @@ document.addEventListener("keyup", ev=>{
   if(k) navHeld.delete(k);
 });
 $("rotLeft").addEventListener("click", ()=>{ rotateAroundViewCenter(-10*DEG,0); redraw(); });
+const mouseModeBtn=$("mouseModeToggle");
+if(mouseModeBtn){
+  mouseModeBtn.addEventListener("click", ()=>setMouseMode(mouseMode==="game" ? "native" : "game"));
+  syncMouseModeUI();
+}
 $("rotRight").addEventListener("click", ()=>{ rotateAroundViewCenter(10*DEG,0); redraw(); });
 $("tiltUp").addEventListener("click", ()=>{ rotateAroundViewCenter(0,6*DEG); redraw(); });
 $("tiltDown").addEventListener("click", ()=>{ rotateAroundViewCenter(0,-6*DEG); redraw(); });
@@ -4976,23 +5042,6 @@ function initIcons(){
     .catch(()=>{ state.iconInitRetries=(state.iconInitRetries||0)+1; if(state.iconInitRetries<=3) setTimeout(initIcons,1500); });
 }
 let starsRequestSeq=0;
-function codexConfigName(cfg){
-  return (state.officialNamesByConfig && state.officialNamesByConfig[cfg])
-      || (state.namesByConfig && state.namesByConfig[cfg])
-      || (state.names && state.names[cfg])
-      || ("图鉴 " + cfg);
-}
-function showCodexUnlockBanner(cfgs){
-  const el=$("codexUnlockBanner"), nameEl=$("codexUnlockName");
-  if(!el || !nameEl) return;
-  const names=[...new Set(cfgs.map(codexConfigName).filter(Boolean))];
-  if(!names.length) return;
-  nameEl.textContent=names.slice(0, 6).join("、") + (names.length > 6 ? " 等 " + names.length + " 种" : "");
-  el.classList.remove("hidden");
-  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
-  clearTimeout(state.codexUnlockTimer);
-  state.codexUnlockTimer=setTimeout(()=>el.classList.add("hidden"), 9000);
-}
 function initStars(){
   // Multiple capture paths (manual/auto/hotkey) can request stars at nearly
   // the same time. Only the newest response may replace the client cache;
@@ -5002,18 +5051,8 @@ function initStars(){
     .then(r=>r.ok?r.json():null)
     .then(m=>{
       if(!m || seq!==starsRequestSeq) return;
-      const before=state.starMap||{};
-      const newly=[];
-      // Only notify on a later refresh; the initial page load is the baseline.
-      if(state.starMapReady){
-        for(const [cfg,v] of Object.entries(m)){
-          if(Number(v)>0 && !(Number(before[cfg])>0)) newly.push(cfg);
-        }
-      }
       state.starMap=m;
-      state.starMapReady=true;
-      if(newly.length) showCodexUnlockBanner(newly);
-      if(state.data){ renderMap(); renderNotices(); }
+      if(state.data){ renderBioControls(); renderMap(); renderNotices(); }
     })
     .catch(()=>{});
 }

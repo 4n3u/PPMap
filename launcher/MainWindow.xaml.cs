@@ -20,6 +20,8 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Drawing = System.Drawing;
+using Forms = System.Windows.Forms;
 
 namespace ResourceMapLauncher
 {
@@ -84,7 +86,14 @@ namespace ResourceMapLauncher
         private string _lastShownCaptureError = "";
         private bool _captureErrorBusy;
         private ToolboxWindow? _toolbox;
+        private SettingsWindow? _settings;
+        private Forms.NotifyIcon? _trayIcon;
+        private TrayMenuWindow? _trayMenuWindow;
+        private bool _closeChoiceOpen;
         private bool _updateChecking;
+        private bool _profileReady;
+        private bool _startupWarningOpen;
+        private string _gameProfile = "auto";
         private string _lastPromptedUpdate = "";
         private bool _installWarningShown;
         // Core files every package must carry. A ZIP downloaded from GitHub can
@@ -97,7 +106,7 @@ namespace ResourceMapLauncher
             "capture_diagnostics.py", "fish_shadow_info.py",
             "live_collector.py", "runtime_reader.py", "decode_metadata.py",
             "entity_extract.py", "codex_collector.py", "world_ops.py",
-            "build_terrain_height.py", "field_audit.py",
+            "build_terrain_height.py", "field_audit.py", "game_profile.py",
             "runtime\\python.exe"
         };
         private static readonly string[] RequiredInstallDirs = { "runtime", "map-assets", "icons" };
@@ -107,15 +116,105 @@ namespace ResourceMapLauncher
             InitializeComponent();
             WindowFrame.AddRoundedFrame(this, Root, "E_D9C7A5");
             _root = FindRoot();
-            AppendLog("启动器启动 root=" + _root + " version=v1.0.6.2");
+            AppendLog("启动器启动 root=" + _root + " version=v1.0.6.3");
+            _gameProfile = ReadGameProfile();
+            ApplyGameProfileUI();
+            _profileReady = true;
             _http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(1.5) };
             _hotkeyHttp = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(180) };
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
             _timer.Tick += Timer_Tick;
             _timer.Start();
             ThemeManager.ThemeChanged += OnThemeChanged;
-            SetState(ServiceState.Starting);
+            SetState(ServiceState.Stopped);
             UpdateGameStatus();
+            EnsureTrayIcon();
+        }
+
+        private string GameProfilePath => Path.Combine(_root, "state", "game_profile.json");
+
+        private string ReadGameProfile()
+        {
+            var value = "auto";
+            try
+            {
+                var path = GameProfilePath;
+                if (File.Exists(path))
+                {
+                    var text = File.ReadAllText(path, Encoding.UTF8);
+                    foreach (var candidate in new[] { "auto", "domestic", "international" })
+                    {
+                        if (text.IndexOf("\"" + candidate + "\"", StringComparison.OrdinalIgnoreCase) >= 0)
+                        {
+                            value = candidate;
+                            break;
+                        }
+                    }
+                }
+            }
+            catch { }
+            return value;
+        }
+
+        private void WriteGameProfile(string value)
+        {
+            try
+            {
+                var dir = Path.Combine(_root, "state");
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(GameProfilePath,
+                    "{\"profile\":\"" + value + "\"}\n",
+                    new UTF8Encoding(false));
+            }
+            catch (Exception ex)
+            {
+                AppendLog("保存游戏区服设置失败：" + ex.Message);
+            }
+        }
+
+        private void ApplyGameProfileUI()
+        {
+            try
+            {
+                ProfileAuto.IsChecked = _gameProfile == "auto";
+                ProfileDomestic.IsChecked = _gameProfile == "domestic";
+                ProfileInternational.IsChecked = _gameProfile == "international";
+            }
+            catch { }
+        }
+
+        private void UpdateProfileControls()
+        {
+            try
+            {
+                var canChange = _serviceState == ServiceState.Stopped || _serviceState == ServiceState.Failed;
+                ProfileAuto.IsEnabled = canChange;
+                ProfileDomestic.IsEnabled = canChange;
+                ProfileInternational.IsEnabled = canChange;
+                var tip = canChange
+                    ? "游戏区服：自动按配置/元数据判断；也可手动强制国服或国际服。切换后下一次抓取生效。"
+                    : "本地服务已启动，区服已锁定。请先停止服务，再切换区服。";
+                ProfileAuto.ToolTip = tip;
+                ProfileDomestic.ToolTip = tip;
+                ProfileInternational.ToolTip = tip;
+            }
+            catch { }
+        }
+
+        private void GameProfile_Checked(object sender, RoutedEventArgs e)
+        {
+            if (!_profileReady) return;
+            if (_serviceState != ServiceState.Stopped && _serviceState != ServiceState.Failed)
+            {
+                ApplyGameProfileUI();
+                return;
+            }
+            if (sender is not RadioButton radio || radio.Tag is not string value) return;
+            if (value != "auto" && value != "domestic" && value != "international") return;
+            if (_gameProfile == value) return;
+            _gameProfile = value;
+            WriteGameProfile(value);
+            AppendLog("游戏区服设置：" + value + "（下一次抓取生效）");
         }
 
         private static string FindRoot()
@@ -224,6 +323,7 @@ namespace ResourceMapLauncher
             UnregisterHotkeys();
             _hotkeySource?.RemoveHook(HotkeyWndProc);
             try { _hotkeyHttp.Dispose(); } catch { }
+            DisposeTrayIcon();
             base.OnClosed(e);
         }
 
@@ -510,6 +610,17 @@ namespace ResourceMapLauncher
                         "这不是权限问题，也不代表游戏文件损坏。",
                         "抓取失败 · 系统资源不足", MessageBoxButton.OK, MessageBoxImage.Warning);
                 }
+                else
+                {
+                    var detail = error.Length > 600 ? error.Substring(0, 600) + "…" : error;
+                    var profileName = _gameProfile == "international" ? "国际服"
+                        : _gameProfile == "domestic" ? "国服" : "自动";
+                    MessageBox.Show(this,
+                        "最近一次抓取失败：\n" + detail +
+                        "\n\n当前游戏区服设置为：" + profileName +
+                        "。\n如果与当前游戏不符，请先停止本地服务，再切换到“自动”或正确区服，重新启动服务后抓取。",
+                        "抓取失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
             }
             catch { }
             finally { _captureErrorBusy = false; }
@@ -529,11 +640,9 @@ namespace ResourceMapLauncher
                     return;
                 }
             }
-            var startTask = StartServiceAsync();
             UpdateThemeButton();
             ShowAnnouncement();
-            await startTask;
-            await Task.Delay(1200);
+            await Task.Delay(600);
             _ = CheckForUpdatesAsync(silent: true);
         }
 
@@ -696,7 +805,7 @@ namespace ResourceMapLauncher
         {
             if (_allowClose) return;
             e.Cancel = true;
-            _ = RequestExitAsync();
+            _ = ShowCloseChoiceAsync();
         }
 
         private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -723,9 +832,164 @@ namespace ResourceMapLauncher
 
         private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
 
-        private void Close_Click(object sender, RoutedEventArgs e) => _ = RequestExitAsync();
+        private void Close_Click(object sender, RoutedEventArgs e) => _ = ShowCloseChoiceAsync();
 
         private void ExitButton_Click(object sender, RoutedEventArgs e) => _ = RequestExitAsync();
+
+        private void TrayButton_Click(object sender, RoutedEventArgs e) => MinimizeToTray();
+
+        private async Task ShowCloseChoiceAsync()
+        {
+            if (_exiting || _closeChoiceOpen) return;
+            _closeChoiceOpen = true;
+            try
+            {
+                var serviceRunning = _serviceState != ServiceState.Stopped || _serverProcess != null;
+                var dialog = new CloseChoiceWindow(serviceRunning) { Owner = this };
+                dialog.ShowDialog();
+                if (dialog.Result == CloseChoiceResult.MinimizeToTray)
+                    MinimizeToTray();
+                else if (dialog.Result == CloseChoiceResult.Exit)
+                    await ExitWithoutPromptAsync();
+            }
+            finally
+            {
+                _closeChoiceOpen = false;
+            }
+        }
+
+        private void MinimizeToTray()
+        {
+            try { _trayMenuWindow?.Close(); } catch { }
+            try
+            {
+                foreach (var window in Application.Current.Windows.Cast<Window>().Where(w => !ReferenceEquals(w, this)).ToList())
+                {
+                    try { window.Close(); } catch { }
+                }
+            }
+            catch { }
+            WindowState = WindowState.Normal;
+            EnsureTrayIcon();
+            if (_trayIcon != null) _trayIcon.Visible = true;
+            ShowInTaskbar = false;
+            Hide();
+            AppendLog("已最小化到系统托盘");
+        }
+
+        private void RestoreFromTray()
+        {
+            try { _trayMenuWindow?.Close(); } catch { }
+            ShowInTaskbar = true;
+            Show();
+            WindowState = WindowState.Normal;
+            try { Activate(); } catch { }
+        }
+
+        private void ShowTrayMenu()
+        {
+            if (_exiting) return;
+            try { _trayMenuWindow?.Close(); } catch { }
+            var serviceRunning = _serviceState == ServiceState.Running || _serviceState == ServiceState.Starting;
+            var busy = _busy || _serviceState == ServiceState.Starting || _serviceState == ServiceState.Stopping;
+            var status = _serviceState switch
+            {
+                ServiceState.Running => "服务运行中",
+                ServiceState.Starting => "服务启动中…",
+                ServiceState.Stopping => "服务停止中…",
+                ServiceState.Failed => "服务启动失败",
+                _ => "服务已停止"
+            };
+            var menu = new TrayMenuWindow(serviceRunning, busy, status,
+                () => OpenUrl(BaseUrl + "/"),
+                () =>
+                {
+                    if (_serviceState == ServiceState.Running || _serviceState == ServiceState.Starting)
+                        _ = StopServiceAsync();
+                    else
+                        _ = StartServiceAsync();
+                },
+                RestoreFromTray,
+                () => OpenToolbox(),
+                () => _ = ExitWithoutPromptAsync());
+            _trayMenuWindow = menu;
+            menu.Closed += (_, __) => { if (ReferenceEquals(_trayMenuWindow, menu)) _trayMenuWindow = null; };
+
+            try
+            {
+                var cursor = Forms.Cursor.Position;
+                var screen = Forms.Screen.FromPoint(cursor);
+                var scale = 1.0;
+                try
+                {
+                    var dpi = VisualTreeHelper.GetDpi(this);
+                    scale = Math.Max(0.1, dpi.DpiScaleX);
+                }
+                catch { }
+                var area = screen.WorkingArea;
+                var left = area.Left / scale;
+                var top = area.Top / scale;
+                var right = area.Right / scale;
+                var bottom = area.Bottom / scale;
+                var x = cursor.X / scale - 8;
+                var y = cursor.Y / scale - 8;
+                if (x + menu.Width > right) x = right - menu.Width;
+                if (y + menu.Height > bottom) y = cursor.Y / scale - menu.Height + 8;
+                x = Math.Max(left, x);
+                y = Math.Max(top, y);
+                menu.Left = x;
+                menu.Top = y;
+            }
+            catch { }
+            menu.Show();
+            try { menu.Activate(); } catch { }
+        }
+
+        private void EnsureTrayIcon()
+        {
+            if (_trayIcon != null) return;
+            try
+            {
+                Drawing.Icon icon;
+                try
+                {
+                    var exe = Process.GetCurrentProcess().MainModule?.FileName;
+                    icon = !string.IsNullOrEmpty(exe) && System.IO.File.Exists(exe)
+                        ? Drawing.Icon.ExtractAssociatedIcon(exe) ?? Drawing.SystemIcons.Application
+                        : Drawing.SystemIcons.Application;
+                }
+                catch
+                {
+                    icon = Drawing.SystemIcons.Application;
+                }
+
+                _trayIcon = new Forms.NotifyIcon
+                {
+                    Icon = icon,
+                    Text = "星布谷地资源地图",
+                    Visible = true
+                };
+                _trayIcon.DoubleClick += (_, __) => Dispatcher.InvokeAsync(RestoreFromTray);
+                _trayIcon.MouseUp += (_, args) =>
+                {
+                    if (args.Button == Forms.MouseButtons.Right)
+                        Dispatcher.InvokeAsync(ShowTrayMenu);
+                };
+            }
+            catch (Exception ex)
+            {
+                AppendLog("创建系统托盘图标失败：" + ex.Message);
+            }
+        }
+
+        private void DisposeTrayIcon()
+        {
+            try { _trayMenuWindow?.Close(); } catch { }
+            try { if (_trayIcon != null) _trayIcon.Visible = false; } catch { }
+            try { _trayIcon?.Dispose(); } catch { }
+            _trayIcon = null;
+            _trayMenuWindow = null;
+        }
 
         private async void PrimaryButton_Click(object sender, RoutedEventArgs e)
         {
@@ -756,8 +1020,7 @@ namespace ResourceMapLauncher
                 try { _toolbox.Activate(); } catch { }
                 return;
             }
-            var win = new ToolboxWindow(_root, ShowAnnouncement, OpenHotkeySettings, OpenLogFile,
-                () => _ = CheckForUpdatesAsync(false), () => _ = ExportDiagnosticsAsync());
+            var win = new ToolboxWindow(_root, OpenSettings);
             _toolbox = win;
             var wasMinimized = WindowState == WindowState.Minimized;
             win.Closed += (_, __) =>
@@ -771,6 +1034,26 @@ namespace ResourceMapLauncher
                     try { Activate(); } catch { }
                 }
             };
+            win.Show();
+        }
+
+        private void OpenSettings()
+        {
+            if (_settings != null)
+            {
+                try { _settings.Activate(); } catch { }
+                return;
+            }
+            var win = new SettingsWindow(ShowAnnouncement, () => _ = CheckForUpdatesAsync(false), OpenHotkeySettings,
+                OpenLogFile, () => _ = ExportDiagnosticsAsync());
+            _settings = win;
+            try
+            {
+                if (IsVisible) win.Owner = this;
+                else if (_toolbox != null && _toolbox.IsVisible) win.Owner = _toolbox;
+            }
+            catch { }
+            win.Closed += (_, __) => { _settings = null; };
             win.Show();
         }
 
@@ -993,9 +1276,26 @@ namespace ResourceMapLauncher
             catch { return false; }
         }
 
+        private bool ConfirmStartupWarning()
+        {
+            if (_startupWarningOpen) return false;
+            _startupWarningOpen = true;
+            try
+            {
+                var win = new StartupWarningWindow();
+                if (IsVisible) win.Owner = this;
+                return win.ShowDialog() == true;
+            }
+            finally
+            {
+                _startupWarningOpen = false;
+            }
+        }
+
         private async Task StartServiceAsync()
         {
             if (_busy || _serviceState == ServiceState.Running) return;
+            if (!ConfirmStartupWarning()) return;
             _busy = true;
             SetState(ServiceState.Starting);
 
@@ -1134,21 +1434,28 @@ namespace ResourceMapLauncher
         private async Task RequestExitAsync()
         {
             if (_exiting) return;
+            var shouldStop = _serviceState != ServiceState.Stopped || _serverProcess != null;
+            if (shouldStop)
+            {
+                var result = MessageBox.Show(this,
+                    "退出软件会停止本地地图服务，浏览器中的地图页面将失效。\n\n确定退出吗？",
+                    "退出星布谷地资源地图", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (result != MessageBoxResult.Yes) return;
+            }
+            await ExitWithoutPromptAsync();
+        }
+
+        private async Task ExitWithoutPromptAsync()
+        {
+            if (_exiting) return;
             _exiting = true;
             try
             {
-                var shouldStop = _serviceState != ServiceState.Stopped || _serverProcess != null;
-                if (shouldStop)
-                {
-                    var result = MessageBox.Show(this,
-                        "退出软件会停止本地地图服务，浏览器中的地图页面将失效。\n\n确定退出吗？",
-                        "退出星布谷地资源地图", MessageBoxButton.YesNo, MessageBoxImage.Question);
-                    if (result != MessageBoxResult.Yes)
-                    {
-                        _exiting = false;
-                        return;
-                    }
+                if (_serviceState != ServiceState.Stopped || _serverProcess != null)
                     await StopServiceAsync(force: true);
+                foreach (var window in Application.Current.Windows.Cast<Window>().Where(w => !ReferenceEquals(w, this)).ToList())
+                {
+                    try { window.Close(); } catch { }
                 }
                 _allowClose = true;
                 Close();
@@ -1231,6 +1538,7 @@ namespace ResourceMapLauncher
                     ServiceHint.Text = "服务启动失败。请检查 state\\launcher.log，或确认 8791 端口未被占用。";
                     break;
             }
+            UpdateProfileControls();
         }
 
         private static SolidColorBrush Brush(string hex)
