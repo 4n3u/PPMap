@@ -43,7 +43,7 @@ def _scan(snap, klass, limit=3000):
                 try:
                     if snap.u64(p) == klass:
                         out.append(p)
-                        if len(out) >= limit:
+                        if limit is not None and len(out) >= limit:
                             return out
                 except Exception:
                     pass
@@ -72,7 +72,7 @@ def _star(scale):
 def collect(snap, reader, entities, fast=None, meta=None):
     # logical fish instances captured from the PSS snapshot
     entitydata = {}
-    for p in _scan(snap, reader.klass(35044), 3000):
+    for p in _scan(snap, reader.klass(35044), None):
         try:
             cfg = snap.u32(p + 0x18c)
             if not (41000 <= cfg <= 41500):

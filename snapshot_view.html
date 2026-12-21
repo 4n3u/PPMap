@@ -213,7 +213,13 @@
     .rainbow-name { margin-top:2px; font-size:16px; font-weight:800; line-height:1.25; color:#46311f; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
     @keyframes rainbowBannerFlash { 0% { box-shadow:0 0 0 0 rgba(210,120,235,.55), 0 10px 28px rgba(98,54,112,.18); } 55% { box-shadow:0 0 0 9px rgba(210,120,235,0), 0 10px 28px rgba(98,54,112,.18); } 100% { box-shadow:0 10px 28px rgba(98,54,112,.18), inset 0 1px 0 rgba(255,255,255,.8); } }
     .rainbow-banner.flash { animation:rainbowBannerFlash 1.15s ease-out 2; }
-    @media (max-width:760px) { .rainbow-banner { top:72px; } }
+    /* New codex species: shown after a star-map refresh, below the rainbow banner. */
+    .codex-unlock-banner { top:162px; border-color:#bfe3c3; background:linear-gradient(135deg,#fffdf7 0%,#f0fff2 100%); box-shadow:0 10px 28px rgba(48,120,82,.16), inset 0 1px 0 rgba(255,255,255,.8); }
+    .codex-unlock-banner .rainbow-kicker { color:#2e8b57; }
+    .codex-unlock-banner .rainbow-mark { background:linear-gradient(135deg,#7fdc9a,#2e8b57); box-shadow:0 3px 10px rgba(46,139,87,.25); }
+    .codex-unlock-banner.flash { animation:codexUnlockFlash 1.15s ease-out 2; }
+    @keyframes codexUnlockFlash { 0% { box-shadow:0 0 0 0 rgba(89,193,127,.55), 0 10px 28px rgba(48,120,82,.16); } 55% { box-shadow:0 0 0 9px rgba(89,193,127,0), 0 10px 28px rgba(48,120,82,.16); } 100% { box-shadow:0 10px 28px rgba(48,120,82,.16), inset 0 1px 0 rgba(255,255,255,.8); } }
+    @media (max-width:760px) { .rainbow-banner { top:72px; } .codex-unlock-banner { top:136px; } }
     /* Compass: promoted to a proper top-left map rose. */
     .map-compass { position:fixed; left:26px; top:92px; z-index:24; width:96px; height:96px; pointer-events:none; filter:drop-shadow(0 7px 14px rgba(58,42,18,.18)); }
     .map-compass svg { width:100%; height:100%; display:block; overflow:visible; }
@@ -518,7 +524,7 @@
       <div class="brand">
         <svg class="brand-ico" viewBox="0 0 64 58" aria-hidden="true"><use href="#ui-brand"/></svg>
         <div>
-          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.6</span></h1>
+          <h1>星布谷地 · 资源地图<span class="title-version" id="appTitleVersion">v1.0.6.1</span></h1>
           <p class="sub" id="subtitle">北京时间 — | — 个有效实体 | — 个有效生物</p>
         </div>
       </div>
@@ -543,6 +549,10 @@
     <div id="rainbowBanner" class="rainbow-banner hidden" role="status" aria-live="polite">
       <div class="rainbow-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-creature"/></svg></div>
       <div class="rainbow-text"><div class="rainbow-kicker">幻彩生物刷新</div><div class="rainbow-name" id="rainbowBannerName">—</div></div>
+    </div>
+    <div id="codexUnlockBanner" class="rainbow-banner codex-unlock-banner hidden" role="status" aria-live="polite">
+      <div class="rainbow-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-creature"/></svg></div>
+      <div class="rainbow-text"><div class="rainbow-kicker">图鉴新物种</div><div class="rainbow-name" id="codexUnlockName">—</div></div>
     </div>
     <div class="content">
       <section class="map-card">
@@ -621,7 +631,7 @@
         <div>
           <div class="announce-kicker">使用前请阅读</div>
           <h2 id="announceTitle">星布谷地 · 资源地图</h2>
-          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.6</span><span>本地快照版</span></div>
+          <div class="announce-meta"><span class="announce-version" id="announceVersion">v1.0.6.1</span><span>本地快照版</span></div>
         </div>
       </div>
       <div class="announce-body">
@@ -665,7 +675,7 @@
 
   <script src="/map-assets/vendor/three.min.js"></script>
   <script>
-const APP_VERSION="v1.0.6";
+const APP_VERSION="v1.0.6.1";
 const GITHUB_URL="https://github.com/WeskNissenFOX/petitplanet-resource-map";
 const KIND_ICON = { tree:"ic-tree", bush:"ic-bush", grass:"ic-grass", flower:"ic-flower", crop:"ic-crop", mushroom:"ic-mushroom", seaplant:"ic-seaplant", coral:"ic-seaplant", duckweed:"ic-duckweed", reef:"ic-reef", reefhole:"ic-reef-hole", shell:"ic-shell", mineral:"ic-ore", item:"ic-item", collectible:"ic-collectible", facility:"ic-gameplay", snowball:"ic-snowball", snowman:"ic-snowman", soilpile:"ic-soilpile", fish:"ic-fish", insect:"ic-insect", beach:"ic-beach", creature:"ic-creature", building:"ic-building", furniture:"ic-furniture", chest:"ic-chest", signpost:"ic-signpost", gameplay:"ic-gameplay", boat:"ic-boat", npc:"ic-npc", otherplayer:"ic-player", scene:"ic-scene", mesh:"ic-mesh", other:"ic-other", unknown:"ic-other", player:"ic-player" };
 const KIND_LABEL = { tree:"树木", bush:"灌木", grass:"草丛", flower:"花卉", crop:"农作物", mushroom:"菌类", seaplant:"海生植物", coral:"海底珊瑚", duckweed:"浮水植物", reef:"大礁石", reefhole:"礁石洞", shell:"贝壳", mineral:"矿物", item:"物品", collectible:"收集物", facility:"设施", fish:"鱼类", insect:"昆虫", beach:"海滩生物", creature:"其他生物", building:"建筑", furniture:"家具", chest:"箱子", gameplay:"玩法设施", boat:"船只", npc:"NPC/角色", otherplayer:"其他玩家", scene:"场景", mesh:"模型", other:"其他", unknown:"未知", player:"玩家" };
@@ -811,7 +821,7 @@ const FLOWER_RULES = [["奶黄","#f4dc7a"],["奶桃","#f6b8c8"],["奶白","#f0ea
 // (island_bounds), so visiting another player's map re-fits the camera.
 const DEFAULT_ISLAND = { x0:329, x1:514, y0:132, y1:259, cx:421.5, cy:195.5 };
 const DEG = Math.PI / 180;
-const state = { data:null, meta:null, names:{}, namesByConfig:{}, officialNamesByConfig:{}, officialNamesByStem:{}, playerDirectory:{}, iconManifest:{by_config:{},by_stem:{}}, starMap:{}, rainbowBannerKey:"", qualityByName:{}, qualityByConfig:{}, bioTypes:new Set(["insect","fish","coast"]), bioStars:new Set(["1","2","3","rainbow"]), bioQualities:new Set(["white","purple","gold"]), bioUncollectedOnly:false, bioIconScale:1, hidePlayerIdentity:false, enabled:new Set(), legendAllVisible:true, knownKinds:new Set(), initialized:false, selected:null, extent:"main", labels:true, lastFrame:-1, lastOk:0, byGuid:new Map(), contained:new Set(), containerContents:new Map(), terrainReady:false, maxHeight:0, terrainId:null, reefGroups:[], reefGroupByGuid:new Map(), fishGroups:[], fishInfoByGuid:new Map(), hits:[], hoverGuid:null, pointer:{x:0,y:0,inside:false}, noticesCollapsed:false };
+const state = { data:null, meta:null, names:{}, namesByConfig:{}, officialNamesByConfig:{}, officialNamesByStem:{}, playerDirectory:{}, iconManifest:{by_config:{},by_stem:{}}, starMap:{}, starMapReady:false, codexUnlockTimer:null, rainbowBannerKey:"", qualityByName:{}, qualityByConfig:{}, bioTypes:new Set(["insect","fish","coast"]), bioStars:new Set(["1","2","3","rainbow"]), bioQualities:new Set(["white","purple","gold"]), bioUncollectedOnly:false, bioIconScale:1, hidePlayerIdentity:false, enabled:new Set(), legendAllVisible:true, knownKinds:new Set(), initialized:false, selected:null, extent:"main", labels:true, lastFrame:-1, lastOk:0, byGuid:new Map(), contained:new Set(), containerContents:new Map(), terrainReady:false, maxHeight:0, terrainId:null, reefGroups:[], reefGroupByGuid:new Map(), fishGroups:[], fishInfoByGuid:new Map(), hits:[], hoverGuid:null, pointer:{x:0,y:0,inside:false}, noticesCollapsed:false };
 state.monitoring=false;
 const cam = { tx:DEFAULT_ISLAND.cx, tz:DEFAULT_ISLAND.cy, yaw:32*DEG, pitch:58*DEG, zoom:4.2, panX:0, panY:0, dist:340, ortho:false };
 // View lock: click a compass cardinal to freeze yaw, while zoom and pitch
@@ -4404,8 +4414,9 @@ function showTip(guid, x, y, el){
     name=fishDisplayName(fishInfo);
     art=iconMarkup(fe,"fish",KIND_COLOR.fish);
     meta="鱼类"+(fishInfo.virtual?" · 虚拟测试":"");
-    sub="星级 "+fishStarLabel(fishInfo)+" · "+qualityLabel(fishQuality(fishInfo));
-    subWarn=false; subRainbow=fishIsRainbow(fishInfo);
+    const fishUnc=bioUncollected(e);
+    sub="星级 "+fishStarLabel(fishInfo)+" · "+qualityLabel(fishQuality(fishInfo))+(fishUnc?" · 图鉴未收集":"");
+    subWarn=fishUnc; subRainbow=fishIsRainbow(fishInfo);
   }
   const virtualEntity=state.byGuid && state.byGuid.get(guid);
   if(virtualEntity && virtualEntity.virtual && !fishInfo && meta) meta+=" · 虚拟测试";
@@ -4958,6 +4969,23 @@ function initIcons(){
     .catch(()=>{ state.iconInitRetries=(state.iconInitRetries||0)+1; if(state.iconInitRetries<=3) setTimeout(initIcons,1500); });
 }
 let starsRequestSeq=0;
+function codexConfigName(cfg){
+  return (state.officialNamesByConfig && state.officialNamesByConfig[cfg])
+      || (state.namesByConfig && state.namesByConfig[cfg])
+      || (state.names && state.names[cfg])
+      || ("图鉴 " + cfg);
+}
+function showCodexUnlockBanner(cfgs){
+  const el=$("codexUnlockBanner"), nameEl=$("codexUnlockName");
+  if(!el || !nameEl) return;
+  const names=[...new Set(cfgs.map(codexConfigName).filter(Boolean))];
+  if(!names.length) return;
+  nameEl.textContent=names.slice(0, 6).join("、") + (names.length > 6 ? " 等 " + names.length + " 种" : "");
+  el.classList.remove("hidden");
+  el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  clearTimeout(state.codexUnlockTimer);
+  state.codexUnlockTimer=setTimeout(()=>el.classList.add("hidden"), 9000);
+}
 function initStars(){
   // Multiple capture paths (manual/auto/hotkey) can request stars at nearly
   // the same time. Only the newest response may replace the client cache;
@@ -4965,7 +4993,21 @@ function initStars(){
   const seq=++starsRequestSeq;
   fetch("/api/stars?ts="+Date.now(), {cache:"no-store"})
     .then(r=>r.ok?r.json():null)
-    .then(m=>{ if(!m || seq!==starsRequestSeq) return; state.starMap=m; if(state.data){ renderMap(); renderNotices(); } })
+    .then(m=>{
+      if(!m || seq!==starsRequestSeq) return;
+      const before=state.starMap||{};
+      const newly=[];
+      // Only notify on a later refresh; the initial page load is the baseline.
+      if(state.starMapReady){
+        for(const [cfg,v] of Object.entries(m)){
+          if(Number(v)>0 && !(Number(before[cfg])>0)) newly.push(cfg);
+        }
+      }
+      state.starMap=m;
+      state.starMapReady=true;
+      if(newly.length) showCodexUnlockBanner(newly);
+      if(state.data){ renderMap(); renderNotices(); }
+    })
     .catch(()=>{});
 }
 function initQuality(){

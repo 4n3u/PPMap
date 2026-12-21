@@ -1,4 +1,4 @@
-# 星布谷地资源地图 · 快照版 v1.0.6
+# 星布谷地资源地图 · 快照版 v1.0.6.1
 
 <div align="center">
 
@@ -19,7 +19,14 @@
 
 ## 版本更新
 
-### v1.0.6（当前版本）
+### v1.0.6.1（当前版本）
+
+- 修复鱼类个体星级数据在实体数量较多时被截断的问题：EntityData 扫描不再限制前 3000 个，部分鱼类不再显示“星级未知”；
+- 修复鱼类悬停卡不显示“图鉴未收集”的问题；
+- 新增“图鉴新物种”解锁提示：抓取刷新星图后，新解锁物种会在顶部提示；
+- 保留 v1.0.6 的全部功能与更新。
+
+### v1.0.6
 
 - 修复鱼类地图标记偶发串用其他鱼种图标/品质描边的问题：鱼群按真实鱼群和鱼种身份分组，直接鱼实体不再与鱼影组混用；
 - 修复部分生物只显示品质、星级显示“未知”的问题：鱼群星级范围容错、`size_scale` 回退、可选字段独立读取；
@@ -70,7 +77,7 @@
 ## 下载
 
 - [GitHub Releases（推荐，含源码与校验值）](https://github.com/WeskNissenFOX/petitplanet-resource-map/releases/latest)
-- 蓝奏云备用下载：https://wwapd.lanzn.com/ieKdR4ke7heh 密码：4iu5
+- 蓝奏云备用下载：https://wwapd.lanzn.com/iyI0Q4kedwyd 密码：4ppe
 
 蓝奏云文件与 GitHub Release ZIP 相同；SHA256 请以 GitHub Release 说明和 Release 附件中的 `SHA256.txt` 为准。如不一致，请使用 GitHub Release。
 
@@ -178,7 +185,7 @@
 
 ## 版本策略
 
-- 当前版本为 `v1.0.6`，后续版本通过 GitHub Releases 发布；
+- 当前版本为 `v1.0.6.1`，后续版本通过 GitHub Releases 发布；
 - 启动器会检查更新并在发现新版本时提示下载；
 - 版本更新时会在 GitHub Release 提供完整说明和校验值。
 
