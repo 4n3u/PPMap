@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 STATE = os.path.join(HERE, "state")
 LIVE = os.path.join(STATE, "live-latest.json")
 TERRAIN = os.path.join(STATE, "terrain.json")
+TERRAIN_IDENTITY = os.path.join(STATE, "terrain_identity.json")
 STARS = os.path.join(STATE, "star_map.json")
 THEME = os.path.join(STATE, "theme.json")
 QUALITY = os.path.join(STATE, "quality_by_name.json")
@@ -617,6 +618,27 @@ class Handler(BaseHTTPRequestHandler):
         except (ConnectionError, BrokenPipeError):
             return
 
+    def _terrain(self):
+        """Serve terrain metadata with a stable world identity.
+
+        terrain_id changes whenever the terrain content changes; the page must
+        not refit the camera for those edits. Only a real map/world switch may
+        reset the camera, so expose terrain_identity (core + player GUID).
+        """
+        try:
+            with open(TERRAIN, encoding="utf8") as f:
+                data = json.load(f)
+            try:
+                with open(TERRAIN_IDENTITY, encoding="utf8") as f:
+                    ident = json.load(f)
+                data["map_id"] = "%s|%s" % (ident.get("core", ""), ident.get("player_guid", ""))
+            except (OSError, ValueError, TypeError):
+                pass
+            body = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf8")
+            self._send(200, body, "application/json; charset=utf-8")
+        except (OSError, ValueError, TypeError):
+            self._file(TERRAIN, "application/json; charset=utf-8")
+
     def _allowed_hosts(self):
         port = int(self.server.server_address[1])
         return {f"127.0.0.1:{port}", f"localhost:{port}", "127.0.0.1", "localhost"}
@@ -656,7 +678,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._file(LIVE, "application/json; charset=utf-8")
                 return
             if path == "/api/terrain":
-                self._file(TERRAIN, "application/json; charset=utf-8")
+                self._terrain()
                 return
             if path == "/api/stars":
                 self._file(STARS, "application/json; charset=utf-8")

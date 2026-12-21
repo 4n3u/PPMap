@@ -4943,16 +4943,20 @@ function applyTerrainMeta(meta){
   if(!meta || !meta.grid_region) return;
   // The same small terrain can be placed at different map origins; include
   // the global grid region in the page-side terrain version so the image is
-  // re-decoded and the camera re-fits when moving between islets.
+  // re-decoded.  A new terrain_id may only mean an in-place terrain edit, so
+  // camera resets must follow the stable world identity (map_id), not the hash.
   const id=(meta.terrain_id || (meta.grid_region.join(",")+"|"+String(meta.grid_heights_b64||meta.grid_levels_b64||"").length))
     + "|" + (meta.grid_region||[]).join(",");
-  const changed = state.terrainId !== null && state.terrainId !== id;
+  const mapId=String(meta.map_id || ((meta.grid_region||[]).join(",")+"|"+(meta.island_bounds||[]).join(",")));
+  const firstMap=state.mapId==null;
+  const mapChanged=!firstMap && state.mapId!==mapId;
+  state.mapId=mapId;
   state.meta=meta; state.names=meta.names||{}; state.namesByConfig=meta.names_by_config||{};
   state.officialNamesByConfig=meta.official_names_by_config||{}; state.officialNamesByStem=meta.official_names_by_stem||{};
-  if(state.terrainId === id){ return; }
+  if(state.terrainId === id && !mapChanged){ return; }
   state.terrainId=id;
   decodeTerrain(meta);
-  if(changed){
+  if(mapChanged || firstMap){
     state.selected=null;
     if(state.data){
       const counts=kindCountsFrom(state.data);
@@ -4960,7 +4964,8 @@ function applyTerrainMeta(meta){
     }
   }
   if(VW){
-    fitForExtent(); terrainKey=""; drawTerrain(true);
+    if(mapChanged || firstMap) fitForExtent();
+    terrainKey=""; drawTerrain(true);
     if(state.data) render();
   }
 }
