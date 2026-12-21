@@ -107,7 +107,7 @@ namespace ResourceMapLauncher
             InitializeComponent();
             WindowFrame.AddRoundedFrame(this, Root, "E_D9C7A5");
             _root = FindRoot();
-            AppendLog("启动器启动 root=" + _root + " version=v1.0.6.1");
+            AppendLog("启动器启动 root=" + _root + " version=v1.0.6.2");
             _http = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(1.5) };
             _hotkeyHttp = new HttpClient(new HttpClientHandler { UseProxy = false }) { Timeout = TimeSpan.FromSeconds(180) };
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
