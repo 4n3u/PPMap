@@ -65,6 +65,7 @@ pub struct SelectedItem {
     pub rainbow: bool,
     pub is_king: bool,
     pub rarity_rank: Option<u8>,
+    pub uid: Option<u64>,
     pub icon_url: Option<String>,
 }
 

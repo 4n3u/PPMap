@@ -5,6 +5,7 @@ use crate::components::{
 };
 use crate::i18n::{category_color_hex, category_label, ui_strings};
 use crate::theme::{font, radius, space};
+use gpui::prelude::FluentBuilder;
 use gpui::{
     Bounds, Context, Corners, FontWeight, Hsla, InteractiveElement, IntoElement, MouseButton,
     ParentElement, PathBuilder, Pixels, Point, RenderImage, StatefulInteractiveElement, Styled,
@@ -696,6 +697,14 @@ pub fn render_map_view(
                                 })
                             };
                             let icon_url = entry_meta.and_then(MiracleIndex::entry_icon_url);
+                            let player_uid = if e.category == EntityCategory::OtherPlayer {
+                                player_by_guid
+                                    .get(e.guid.as_str())
+                                    .map(|p| p.uid)
+                                    .filter(|&u| u > 0)
+                            } else {
+                                None
+                            };
                             let title = if e.category == EntityCategory::OtherPlayer {
                                 if let Some(p) = player_by_guid.get(e.guid.as_str()) {
                                     if hide_privacy {
@@ -772,6 +781,7 @@ pub fn render_map_view(
                                     rainbow: is_rainbow,
                                     is_king,
                                     rarity_rank,
+                                    uid: player_uid,
                                     icon_url,
                                 },
                             });
@@ -975,6 +985,16 @@ pub fn render_map_view(
                     .text_color(tokens.fg_neutral_subtle)
                     .child(cat_only),
             );
+        if let Some(uid) = hitem.uid
+            && !app.settings.hide_player_privacy
+        {
+            tip = tip.child(
+                div()
+                    .text_size(px(font::T1))
+                    .text_color(tokens.fg_neutral_subtle)
+                    .child(format!("UID {uid}")),
+            );
+        }
         if let Some(st) = hitem.stars
             && st > 0
         {
@@ -1213,12 +1233,25 @@ pub fn render_map_view(
                 let op_guid = op.guid.clone();
                 let op_xy = op.grid_xy;
                 let op_title = nm.clone();
+                let op_uid = (op.uid > 0).then_some(op.uid);
+                let show_uid_sub = !app.settings.hide_player_privacy
+                    && op.uid > 0
+                    && !op.nickname.is_empty();
                 let op_subtitle = format!(
                     "{} · ({:.1}, {:.1})",
                     category_label(EntityCategory::OtherPlayer, locale),
                     op.grid_xy[0],
                     op.grid_xy[1]
                 );
+                let mut left_info = div().flex().flex_col().min_w_0().child(div().child(nm));
+                if show_uid_sub {
+                    left_info = left_info.child(
+                        div()
+                            .text_size(px(font::T1))
+                            .text_color(tokens.fg_neutral_subtle)
+                            .child(format!("UID {}", op.uid)),
+                    );
+                }
                 c = c.child(
                     div()
                         .id(("other-player", idx))
@@ -1227,6 +1260,7 @@ pub fn render_map_view(
                         .py(px(space::X1))
                         .rounded(px(radius::R2))
                         .flex()
+                        .items_center()
                         .justify_between()
                         .text_size(px(font::T2))
                         .bg(if is_active {
@@ -1252,6 +1286,7 @@ pub fn render_map_view(
                                 rainbow: false,
                                 is_king: false,
                                 rarity_rank: None,
+                                uid: op_uid,
                                 icon_url: None,
                             });
                             if let Some(ref terrain) = this.terrain {
@@ -1261,7 +1296,7 @@ pub fn render_map_view(
                             }
                             cx.notify();
                         }))
-                        .child(nm)
+                        .child(left_info)
                         .child(format!("({:.0}, {:.0})", op.grid_xy[0], op.grid_xy[1])),
                 );
             }
@@ -1331,6 +1366,17 @@ pub fn render_map_view(
                                         .text_size(px(font::T1))
                                         .text_color(tokens.fg_neutral_subtle)
                                         .child(sel.subtitle.clone()),
+                                )
+                                .when_some(
+                                    sel.uid.filter(|_| !app.settings.hide_player_privacy),
+                                    |el, uid| {
+                                        el.child(
+                                            div()
+                                                .text_size(px(font::T1))
+                                                .text_color(tokens.fg_neutral_subtle)
+                                                .child(format!("UID {uid}")),
+                                        )
+                                    },
                                 ),
                         ),
                 )
