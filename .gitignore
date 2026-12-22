@@ -1,26 +1,13 @@
-# Runtime and release assets must NOT be committed
-runtime/
-icons/
-map-assets/
-dist/
-
-# Per-account capture/state data
-state/
-
-# Local launcher build output
-launcher/bin/
-launcher/obj/
-.vs/
-
-# Logs and caches
-*.log
-launcher_startup.log
-__pycache__/
-*.pyc
+# Build output
+/target/
 *.pdb
 
-# Release archives belong in GitHub Releases, not Git
-*.zip
+# IDE and OS files
+.vs/
+.vscode/
+Thumbs.db
+Desktop.ini
 
-# Formal developer-kit output
-formal/
+# Logs and local archives
+*.log
+*.zip

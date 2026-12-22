@@ -1,0 +1,16 @@
+[package]
+name = "ppmap-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+directories.workspace = true
+chrono.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+windows.workspace = true

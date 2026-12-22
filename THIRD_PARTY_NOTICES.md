@@ -1,36 +1,30 @@
-# THIRD_PARTY_NOTICES / 素材来源与许可说明
+# Third-Party Notices
 
-## 代码
+## Project Code
 
-本项目原创代码采用 PolyForm Noncommercial License 1.0.0（非商业源码公开许可）；代码许可证不适用于游戏素材、第三方模型或第三方内容。
+This project is based on software originally created in [WeskNissenFOX/petitplanet-resource-map](https://github.com/WeskNissenFOX/petitplanet-resource-map) and licensed under the [**PolyForm Noncommercial License 1.0.0**](https://polyformproject.org/licenses/noncommercial/1.0.0) ([LICENSE](LICENSE)).
 
-## 游戏素材
+```text
+Required Notice: Copyright (c) 2026 PetitPlanet Resource Map contributors
+```
 
-- 游戏图标、地形、地图布局、配置名和实体数据来自游戏资源或游戏进程读取结果；
-- 版权归游戏及其权利人所有；
-- 图标经过低清化处理（最长边不超过 64 px）；
-- 本项目不是官方产品，也未获得官方认可或赞助。
+The PolyForm license applies only to original project code and does not cover third-party game data, icons, or open-source dependencies listed below.
 
-## 3D 模型
+## Game Data & Icons
 
-- 部分模型数据来自公开参考数据，经过配色、几何或高度等二次修改；其余模型为项目自制低多边形模型；
-- 本项目为独立工具，与游戏官方无关联。
+- Game metadata, localized names, and icons displayed in the app are fetched at runtime from the [miracleparade.com](https://miracleparade.com) API and cached locally at `%LOCALAPPDATA%\PPMap\cache\`.
+- No third-party game assets, icons, or static data tables are bundled in this repository.
+- All game content, names, and icons remain the property of their respective copyright holders.
 
-## Three.js
+## Local Game Process Data
 
-- `map-assets/vendor/three.min.js` 使用 Three.js，MIT License；
-- 版权归 Three.js 作者及贡献者所有。
+- Terrain layout, entity positions, fish shadow info, and codex progress are read in read-only mode directly from the user's running game process memory.
+- No game files or memory are modified, and no captured game assets are redistributed.
 
-## 免费、源码公开与赞助声明
+## Open-Source Dependencies
 
-本工具免费发布，源码公开，为独立非商业项目；不销售软件或服务，所有功能免费开放。欢迎自愿赞助支持项目维护：[爱发电](https://afdian.com/a/WNF074)。赞助不意味着购买软件或服务，不提供付费内容、优先支持或商业授权，也不影响下载、功能与更新。禁止任何形式的付费售卖或商业分发。
+This project depends on third-party libraries declared in [Cargo.toml](Cargo.toml) and pinned in [Cargo.lock](Cargo.lock) (including `gpui`, `gpui_platform_windows`, `tokio`, `reqwest`, `serde`, `serde_json`, `image`, `windows`, `anyhow`, `thiserror`, `chrono`, `tracing`, `directories`, `lru`, `sha2`, `hex`, `open`, `smallvec`, and `winresource`). Each dependency is governed by its own respective license.
 
-## 无关联声明
+## Non-Affiliation
 
-本项目不是官方产品，也未获得游戏官方或任何第三方工具的认可、赞助或授权。
-
-## 数据与站点图标
-
-- 菜谱静态资料与图鉴刷新条件参考了公开的 Petit Planet 数据结构项目 CozyGameData（live_1.0）；
-- “星光小站”工具入口图标来自 <https://xbgd.sanha2333.cn/> 提供的公开站点图标；
-- 上述内容权利归各自权利人所有，本项目仅作数据参考与入口链接。
+This is an independent, noncommercial project. It is not affiliated with, endorsed by, or sponsored by the game's developer/publisher or by `miracleparade.com`.

@@ -1,0 +1,13 @@
+[package]
+name = "ppmap-capture"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+ppmap-core = { path = "../ppmap-core" }
+ppmap-il2cpp = { path = "../ppmap-il2cpp" }
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+windows.workspace = true
