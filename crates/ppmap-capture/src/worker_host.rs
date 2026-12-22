@@ -216,5 +216,5 @@ fn read_codex_with_cache(
         });
         let _ = ppmap_core::state_store::write_json_atomic(&s.codex_cache_path(), &cache);
     }
-    (!res.entries.is_empty()).then_some(res)
+    (!res.entries.is_empty() || !res.omnidex.is_empty()).then_some(res)
 }

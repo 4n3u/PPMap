@@ -340,11 +340,42 @@ pub fn fish_star_from_scale(scale: Option<f64>) -> Option<u8> {
     }
 }
 
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct OmnidexEntry {
+    /// Detail case enum from game memory:
+    /// 1000=Creatures, 1001=Furniture, 1003=Clothing,
+    /// 1004=Cooking, 1005..=1008=Plants, 1009=Miscellaneous.
+    pub detail_case: u32,
+    pub unlocked: bool,
+    pub stars: u8,
+    pub obtained: u32,
+}
+
+pub type OmnidexMap = BTreeMap<u32, OmnidexEntry>;
+
+pub fn merge_omnidex_same_uid(existing: &OmnidexMap, fresh: &OmnidexMap) -> OmnidexMap {
+    let mut merged = existing.clone();
+    for (&cfg_id, &entry) in fresh {
+        merged
+            .entry(cfg_id)
+            .and_modify(|cur| {
+                cur.detail_case = entry.detail_case;
+                cur.unlocked |= entry.unlocked;
+                cur.stars = cur.stars.max(entry.stars);
+                cur.obtained = cur.obtained.max(entry.obtained);
+            })
+            .or_insert(entry);
+    }
+    merged
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CodexCaptureResult {
     pub uid: u64,
     pub identity: Option<ProcessIdentity>,
     pub entries: CodexMap,
+    #[serde(default)]
+    pub omnidex: OmnidexMap,
     pub total_creatures: usize,
     pub object_addresses: Vec<u64>,
     pub elapsed_ms: u64,

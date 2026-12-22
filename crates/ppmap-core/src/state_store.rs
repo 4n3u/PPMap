@@ -1,4 +1,6 @@
-use crate::types::{AppSettings, CodexMap, merge_codex_same_uid};
+use crate::types::{
+    AppSettings, CodexMap, OmnidexMap, merge_codex_same_uid, merge_omnidex_same_uid,
+};
 use anyhow::{Context, Result};
 use directories::ProjectDirs;
 use serde::{de::DeserializeOwned, Serialize};
@@ -89,6 +91,32 @@ impl StateStore {
 
     pub fn codex_cache_path(&self) -> PathBuf {
         self.state_dir.join("codex_objects.json")
+    }
+
+    pub fn omnidex_path(&self, uid: u64) -> PathBuf {
+        if uid > 0 {
+            self.state_dir.join(format!("omnidex_{uid}.json"))
+        } else {
+            self.state_dir.join("omnidex.json")
+        }
+    }
+
+    pub fn load_omnidex(&self, uid: u64) -> OmnidexMap {
+        read_json(&self.omnidex_path(uid)).unwrap_or_default()
+    }
+
+    pub fn save_and_merge_omnidex(&self, uid: u64, fresh: &OmnidexMap) -> Result<OmnidexMap> {
+        let merged = if uid > 0 {
+            let existing = self.load_omnidex(uid);
+            merge_omnidex_same_uid(&existing, fresh)
+        } else {
+            fresh.clone()
+        };
+        write_json_atomic(&self.omnidex_path(uid), &merged)?;
+        if uid > 0 {
+            let _ = write_json_atomic(&self.state_dir.join("omnidex.json"), &merged);
+        }
+        Ok(merged)
     }
 
     pub fn clear_ephemeral_caches(&self) {

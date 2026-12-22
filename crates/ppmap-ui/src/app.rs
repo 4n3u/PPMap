@@ -9,8 +9,8 @@ use gpui::{
 };
 use ppmap_api::{DataSource, DecodedImage, IconCache, Locale, MiracleClient, MiracleIndex};
 use ppmap_core::{
-    AppSettings, CaptureSnapshot, CodexMap, EntityCategory, RenderedTerrain, StateStore,
-    build_terrain, diagnostics, updater,
+    AppSettings, CaptureSnapshot, CodexMap, EntityCategory, OmnidexMap, RenderedTerrain,
+    StateStore, build_terrain, diagnostics, updater,
 };
 use smallvec::smallvec;
 use std::collections::{HashMap, HashSet};
@@ -22,6 +22,17 @@ pub enum AppTab {
     Map,
     Codex,
     Settings,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OmnidexCategory {
+    All,
+    Furniture,
+    Creatures,
+    Cooking,
+    Plants,
+    Clothing,
+    Misc,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,6 +102,7 @@ pub struct PpMapApp {
     pub snapshot: Option<Arc<CaptureSnapshot>>,
     pub terrain: Option<Arc<RenderedTerrain>>,
     pub codex: CodexMap,
+    pub omnidex: OmnidexMap,
     pub current_uid: u64,
     pub last_error: Option<String>,
     pub status_message: Option<(String, Tone)>,
@@ -125,10 +137,11 @@ pub struct PpMapApp {
     pub filter_king: bool,
     pub filter_uncollected: bool,
 
-    // Codex & recipe state
+    // Omnidex state
     pub codex_only_unlocked: bool,
     pub codex_only_locked: bool,
-    pub codex_category: Option<String>,
+    pub omnidex_category: OmnidexCategory,
+    pub omnidex_limit: usize,
     pub codex_query: String,
 }
 
@@ -144,6 +157,7 @@ impl PpMapApp {
         let store = StateStore::default_dirs().expect("app directories");
         let settings = store.load_settings();
         let codex = store.load_codex(0);
+        let omnidex = store.load_omnidex(0);
         let miracle_client =
             Arc::new(MiracleClient::new(store.cache_dir.clone()).expect("miracle client"));
         let icon_cache =
@@ -173,6 +187,7 @@ impl PpMapApp {
             snapshot: None,
             terrain: None,
             codex,
+            omnidex,
             current_uid: 0,
             last_error: None,
             status_message: None,
@@ -202,7 +217,8 @@ impl PpMapApp {
             filter_uncollected: false,
             codex_only_unlocked: false,
             codex_only_locked: false,
-            codex_category: None,
+            omnidex_category: OmnidexCategory::All,
+            omnidex_limit: 240,
             codex_query: String::new(),
         };
 
@@ -603,13 +619,23 @@ impl PpMapApp {
                             if snap.player.uid > 0 && snap.player.uid != app.current_uid {
                                 app.current_uid = snap.player.uid;
                                 app.codex = app.store.load_codex(app.current_uid);
+                                app.omnidex = app.store.load_omnidex(app.current_uid);
                             }
-                            if let Some(codex_res) = maybe_codex
-                                && let Ok(merged) = app
-                                    .store
-                                    .save_and_merge_codex(app.current_uid, &codex_res.entries)
-                            {
-                                app.codex = merged;
+                            if let Some(codex_res) = maybe_codex {
+                                if !codex_res.entries.is_empty()
+                                    && let Ok(merged) = app
+                                        .store
+                                        .save_and_merge_codex(app.current_uid, &codex_res.entries)
+                                {
+                                    app.codex = merged;
+                                }
+                                if !codex_res.omnidex.is_empty()
+                                    && let Ok(merged) = app
+                                        .store
+                                        .save_and_merge_omnidex(app.current_uid, &codex_res.omnidex)
+                                {
+                                    app.omnidex = merged;
+                                }
                             }
                             if let Some(ref raw) = snap.terrain
                                 && let Ok(rendered) = build_terrain(raw)
