@@ -288,6 +288,7 @@ pub fn render_map_view(
     let filter_rainbow = app.filter_rainbow;
     let filter_king = app.filter_king;
     let filter_uncollected = app.filter_uncollected;
+    let hide_privacy = app.settings.hide_player_privacy;
     let codex_map = app.codex.clone();
     let icon_badge_bg: Hsla = rgb(0xffffff).into();
     let icon_badge_border = tokens.stroke_neutral_muted;
@@ -597,6 +598,17 @@ pub fn render_map_view(
                             }
                         }
 
+                        // Map player entity GUID -> PlayerState (carries real nickname & UID!)
+                        let mut player_by_guid: HashMap<&str, &ppmap_core::PlayerState> = HashMap::new();
+                        if !snap.player.guid.is_empty() {
+                            player_by_guid.insert(snap.player.guid.as_str(), &snap.player);
+                        }
+                        for op in &snap.other_players {
+                            if !op.guid.is_empty() {
+                                player_by_guid.insert(op.guid.as_str(), op);
+                            }
+                        }
+
                         let mut markers: Vec<DrawnMarker> = Vec::with_capacity(snap.entities.len());
                         for e in &snap.entities {
                             // Never render unclassified/hidden internal categories (e.g. logical fish with empty asset_path).
@@ -667,29 +679,49 @@ pub fn render_map_view(
                                 EntityCategory::Item => Some("item"),
                                 _ => None,
                             };
-                            let entry_meta = miracle_arc.as_ref().and_then(|idx| {
-                                preferred_kind
-                                    .and_then(|k| idx.lookup_kind_config(k, effective_cfg))
-                                    .or_else(|| idx.lookup_by_config(effective_cfg))
-                                    .or_else(|| {
-                                        crate::app::asset_numeric_id(&e.asset_path).and_then(|aid| {
-                                            preferred_kind
-                                                .and_then(|k| idx.lookup_kind_config(k, aid))
-                                                .or_else(|| idx.lookup_by_config(aid))
+                            let entry_meta = if e.category == EntityCategory::OtherPlayer {
+                                None
+                            } else {
+                                miracle_arc.as_ref().and_then(|idx| {
+                                    preferred_kind
+                                        .and_then(|k| idx.lookup_kind_config(k, effective_cfg))
+                                        .or_else(|| idx.lookup_by_config(effective_cfg))
+                                        .or_else(|| {
+                                            crate::app::asset_numeric_id(&e.asset_path).and_then(|aid| {
+                                                preferred_kind
+                                                    .and_then(|k| idx.lookup_kind_config(k, aid))
+                                                    .or_else(|| idx.lookup_by_config(aid))
+                                            })
                                         })
-                                    })
-                            });
+                                })
+                            };
                             let icon_url = entry_meta.and_then(MiracleIndex::entry_icon_url);
-                            let title = entry_meta
-                                .map(|m| m.name.resolve(locale).to_string())
-                                .filter(|n| !n.is_empty())
-                                .unwrap_or_else(|| {
-                                    if effective_cfg > 0 {
-                                        format!("{} #{}", category_label(e.category, locale), effective_cfg)
+                            let title = if e.category == EntityCategory::OtherPlayer {
+                                if let Some(p) = player_by_guid.get(e.guid.as_str()) {
+                                    if hide_privacy {
+                                        "••••••".to_string()
+                                    } else if !p.nickname.is_empty() {
+                                        p.nickname.clone()
+                                    } else if p.uid > 0 {
+                                        format!("UID {}", p.uid)
                                     } else {
                                         category_label(e.category, locale).to_string()
                                     }
-                                });
+                                } else {
+                                    category_label(e.category, locale).to_string()
+                                }
+                            } else {
+                                entry_meta
+                                    .map(|m| m.name.resolve(locale).to_string())
+                                    .filter(|n| !n.is_empty())
+                                    .unwrap_or_else(|| {
+                                        if effective_cfg > 0 {
+                                            format!("{} #{}", category_label(e.category, locale), effective_cfg)
+                                        } else {
+                                            category_label(e.category, locale).to_string()
+                                        }
+                                    })
+                            };
                             let desc = entry_meta
                                 .map(|m| m.description.resolve(locale).to_string())
                                 .unwrap_or_default();
@@ -1166,7 +1198,7 @@ pub fn render_map_view(
         if let Some(ref snap) = app.snapshot
             && !snap.other_players.is_empty()
         {
-            for op in &snap.other_players {
+            for (idx, op) in snap.other_players.iter().enumerate() {
                 let nm = if app.settings.hide_player_privacy {
                     "••••••".to_string()
                 } else if !op.nickname.is_empty() {
@@ -1174,12 +1206,61 @@ pub fn render_map_view(
                 } else {
                     format!("UID {}", op.uid)
                 };
+                let is_active = app
+                    .selected_item
+                    .as_ref()
+                    .is_some_and(|sel| sel.guid == op.guid);
+                let op_guid = op.guid.clone();
+                let op_xy = op.grid_xy;
+                let op_title = nm.clone();
+                let op_subtitle = format!(
+                    "{} · ({:.1}, {:.1})",
+                    category_label(EntityCategory::OtherPlayer, locale),
+                    op.grid_xy[0],
+                    op.grid_xy[1]
+                );
                 c = c.child(
                     div()
+                        .id(("other-player", idx))
+                        .w_full()
+                        .px(px(space::X1_5))
+                        .py(px(space::X1))
+                        .rounded(px(radius::R2))
                         .flex()
                         .justify_between()
                         .text_size(px(font::T2))
-                        .text_color(tokens.fg_neutral_muted)
+                        .bg(if is_active {
+                            tokens.bg_brand_weak
+                        } else {
+                            gpui::transparent_black()
+                        })
+                        .text_color(if is_active {
+                            tokens.fg_brand_contrast
+                        } else {
+                            tokens.fg_neutral_muted
+                        })
+                        .cursor_pointer()
+                        .hover(|st| st.bg(tokens.bg_neutral_weak).text_color(tokens.fg_neutral))
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.hidden_categories.remove(&EntityCategory::OtherPlayer);
+                            this.selected_item = Some(SelectedItem {
+                                guid: op_guid.clone(),
+                                title: op_title.clone(),
+                                subtitle: op_subtitle.clone(),
+                                description: String::new(),
+                                stars: None,
+                                rainbow: false,
+                                is_king: false,
+                                rarity_rank: None,
+                                icon_url: None,
+                            });
+                            if let Some(ref terrain) = this.terrain {
+                                let [cx0, cy0] = terrain.island_center();
+                                this.target_pan = [op_xy[0] - cx0, op_xy[1] - cy0];
+                                this.ensure_camera_anim(cx);
+                            }
+                            cx.notify();
+                        }))
                         .child(nm)
                         .child(format!("({:.0}, {:.0})", op.grid_xy[0], op.grid_xy[1])),
                 );
