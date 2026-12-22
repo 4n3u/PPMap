@@ -168,12 +168,14 @@ pub fn render_map_view(
         ));
     }
 
-    // Bottom status badge (moved from toolbar)
-    let game_badge = if let Some(pid) = app.game_pid {
-        badge(format!("● {} ({pid})", s.game_connected), Tone::Positive, &tokens)
-    } else {
-        badge(format!("○ {}", s.game_not_found), Tone::Neutral, &tokens)
-    };
+    let counts = app.snapshot.as_ref().map(|sn| {
+        format!(
+            "{} entities · {} fish groups · {} ms",
+            sn.entities.len(),
+            sn.fish_groups.len(),
+            sn.elapsed_ms
+        )
+    });
 
     let capture_label = if app.capturing {
         s.capturing
@@ -235,7 +237,16 @@ pub fn render_map_view(
                             segmented_item("iv-15", "15s", app.settings.auto_interval_secs == 15, &tokens)
                                 .on_click(cx.listener(|this, _, _, cx| this.set_auto_interval(15, cx))),
                         ),
-                ),
+                )
+                .when_some(counts, |el, txt| {
+                    el.child(
+                        div()
+                            .pl(px(space::X1))
+                            .text_size(px(font::T1))
+                            .text_color(tokens.fg_neutral_subtle)
+                            .child(txt),
+                    )
+                }),
         )
         .child(
             div()
@@ -1442,36 +1453,7 @@ pub fn render_map_view(
         .child(stage_with_overlay)
         .child(sidebar);
 
-    let counts = app
-        .snapshot
-        .as_ref()
-        .map(|sn| {
-            format!(
-                "{} entities · {} fish groups · {} ms",
-                sn.entities.len(),
-                sn.fish_groups.len(),
-                sn.elapsed_ms
-            )
-        })
-        .unwrap_or_else(|| "—".to_string());
-
-    let footer = div()
-        .w_full()
-        .flex()
-        .items_center()
-        .justify_between()
-        .text_size(px(font::T1))
-        .text_color(tokens.fg_neutral_subtle)
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(space::X2))
-                .child(game_badge)
-                .child(counts),
-        );
-
-    root.child(body).child(footer)
+    root.child(body)
 }
 
 #[cfg(test)]
