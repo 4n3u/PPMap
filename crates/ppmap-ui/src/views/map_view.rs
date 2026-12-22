@@ -742,6 +742,13 @@ pub fn render_map_view(
                             } else {
                                 None
                             };
+                            let display_id = if e.category == EntityCategory::OtherPlayer {
+                                None
+                            } else if effective_cfg > 0 {
+                                Some(effective_cfg)
+                            } else {
+                                crate::app::asset_numeric_id(&e.asset_path)
+                            };
                             let is_special = is_king || is_rainbow;
                             let is_selected = selected_guid.as_deref() == Some(e.guid.as_str());
                             let is_hovered = hovered_guid.as_deref() == Some(e.guid.as_str());
@@ -781,6 +788,7 @@ pub fn render_map_view(
                                     rainbow: is_rainbow,
                                     is_king,
                                     rarity_rank,
+                                    config_id: display_id,
                                     uid: player_uid,
                                     icon_url,
                                 },
@@ -1286,6 +1294,7 @@ pub fn render_map_view(
                                 rainbow: false,
                                 is_king: false,
                                 rarity_rank: None,
+                                config_id: None,
                                 uid: op_uid,
                                 icon_url: None,
                             });
@@ -1366,6 +1375,17 @@ pub fn render_map_view(
                                         .text_size(px(font::T1))
                                         .text_color(tokens.fg_neutral_subtle)
                                         .child(sel.subtitle.clone()),
+                                )
+                                .when_some(
+                                    sel.config_id,
+                                    |el, id| {
+                                        el.child(
+                                            div()
+                                                .text_size(px(font::T1))
+                                                .text_color(tokens.fg_neutral_subtle)
+                                                .child(format!("ID {id}")),
+                                        )
+                                    },
                                 )
                                 .when_some(
                                     sel.uid.filter(|_| !app.settings.hide_player_privacy),
