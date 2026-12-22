@@ -696,15 +696,117 @@ impl PpMapApp {
         cx.notify();
     }
 
+    #[allow(dead_code)]
     pub fn cache_size_bytes(&self) -> u64 {
         self.miracle_client.cache_size_bytes() + self.icon_cache.disk_size_bytes()
     }
 
+    #[allow(dead_code)]
     pub fn clear_runtime_cache(&mut self, cx: &mut Context<Self>) {
         self.miracle_client.clear_cache();
         let _ = self.icon_cache.clear_disk();
         self.render_images.clear();
         self.show_toast("Runtime cache cleared.", Tone::Positive, cx);
+    }
+
+    pub fn export_omnidex(&mut self, cx: &mut Context<Self>) {
+        if self.omnidex.is_empty() && self.codex.is_empty() {
+            self.show_toast("No Omnidex data to export yet. Capture the map first.", Tone::Warning, cx);
+            return;
+        }
+        let locale = self.locale();
+        let file_name = if self.current_uid > 0 {
+            format!("omnidex_export_{}.json", self.current_uid)
+        } else {
+            "omnidex_export.json".to_string()
+        };
+        let out = self.store.state_dir.join(file_name);
+
+        let category_key = |dc: u32| -> Option<&'static str> {
+            match dc {
+                1000 => Some("creatures"),
+                1001 => Some("furniture"),
+                1003 => Some("clothing"),
+                1004 => Some("cooking"),
+                1005..=1008 => Some("plants"),
+                1009 => Some("misc"),
+                _ => None,
+            }
+        };
+
+        let mut summary = serde_json::Map::new();
+        let mut counts: std::collections::BTreeMap<&'static str, (usize, usize)> =
+            std::collections::BTreeMap::new();
+        let mut items: Vec<serde_json::Value> = Vec::new();
+
+        for (&id, entry) in &self.omnidex {
+            let Some(cat) = category_key(entry.detail_case) else {
+                continue;
+            };
+            let stars = if cat == "creatures" {
+                entry.stars.max(self.codex.get(&id).copied().unwrap_or(0))
+            } else {
+                0
+            };
+            let unlocked = entry.unlocked || stars > 0;
+            let c = counts.entry(cat).or_insert((0, 0));
+            c.1 += 1;
+            if unlocked {
+                c.0 += 1;
+            }
+            let name = self
+                .miracle_index
+                .as_ref()
+                .and_then(|idx| match entry.detail_case {
+                    1000 => idx.lookup_kind_config("critter", id),
+                    1001 => idx.lookup_kind_config("furniture", id),
+                    1003 => idx.lookup_kind_config("clothing", id),
+                    1004 => idx.lookup_kind_config("recipe", id),
+                    1005..=1008 => idx
+                        .lookup_kind_config("crop", id)
+                        .or_else(|| idx.lookup_kind_config("forage", id)),
+                    1009 => idx
+                        .lookup_kind_config("forage", id)
+                        .or_else(|| idx.lookup_kind_config("item", id)),
+                    _ => None,
+                }.or_else(|| idx.lookup_by_config(id)))
+                .map(|m| m.name.resolve(locale).to_string())
+                .unwrap_or_default();
+            items.push(serde_json::json!({
+                "id": id,
+                "category": cat,
+                "name": name,
+                "unlocked": unlocked,
+                "stars": stars,
+                "obtained": entry.obtained,
+            }));
+        }
+
+        for (cat, (unlocked, total)) in counts {
+            summary.insert(
+                cat.to_string(),
+                serde_json::json!({ "unlocked": unlocked, "total": total }),
+            );
+        }
+
+        let payload = serde_json::json!({
+            "exported_at": chrono::Local::now().to_rfc3339(),
+            "uid": self.current_uid,
+            "locale": locale.code(),
+            "summary": summary,
+            "items": items,
+        });
+
+        match ppmap_core::state_store::write_json_atomic(&out, &payload) {
+            Ok(()) => {
+                self.show_toast(format!("Exported: {}", out.display()), Tone::Positive, cx);
+                let _ = open::that(&out);
+            }
+            Err(e) => {
+                self.last_error = Some(format!("Omnidex export failed: {e}"));
+                self.show_toast(format!("Omnidex export failed: {e}"), Tone::Critical, cx);
+            }
+        }
     }
 
     pub fn export_diagnostics(&mut self, cx: &mut Context<Self>) {

@@ -1,12 +1,12 @@
 use crate::app::PpMapApp;
 use crate::components::{
-    ButtonVariant, Tone, action_button, badge, card, card_header, chip,
+    ButtonVariant, action_button, card, card_header, chip,
     segmented_item, segmented_shell,
 };
 use crate::i18n::ui_strings;
 use crate::theme::{font, space};
 use gpui::{
-    Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    Context, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window, div, px,
 };
 use ppmap_api::Locale;
@@ -97,29 +97,6 @@ pub fn render_settings_view(app: &mut PpMapApp, window: &Window, cx: &mut Contex
                 ),
         );
 
-    let cache_mb = app.cache_size_bytes() as f64 / (1024.0 * 1024.0);
-    let cache_card = card(&tokens)
-        .child(card_header(
-            s.settings_cache,
-            Some(badge(format!("{cache_mb:.2} MB"), Tone::Neutral, &tokens).into_any_element()),
-            &tokens,
-        ))
-        .child(
-            div()
-                .flex()
-                .gap(px(space::X2))
-                .child(
-                    action_button("btn-api-refresh", s.refresh_api, ButtonVariant::BrandSolid, &tokens)
-                        .on_click(cx.listener(|this, _, _, cx| this.start_miracle_sync(true, cx))),
-                )
-                .child(
-                    action_button("btn-cache-clear", s.clear_cache, ButtonVariant::CriticalWeak, &tokens)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.clear_runtime_cache(cx);
-                        })),
-                ),
-        );
-
     let diag_card = card(&tokens)
         .child(card_header(s.settings_diagnostics, None, &tokens))
         .child(
@@ -130,6 +107,12 @@ pub fn render_settings_view(app: &mut PpMapApp, window: &Window, cx: &mut Contex
                     action_button("btn-diag-export", s.export_diagnostics, ButtonVariant::NeutralWeak, &tokens)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.export_diagnostics(cx);
+                        })),
+                )
+                .child(
+                    action_button("btn-omni-export", s.export_omnidex, ButtonVariant::NeutralWeak, &tokens)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.export_omnidex(cx);
                         })),
                 ),
                 // Update check temporarily disabled.
@@ -173,14 +156,7 @@ pub fn render_settings_view(app: &mut PpMapApp, window: &Window, cx: &mut Contex
         .overflow_y_scroll()
         .flex()
         .flex_col()
-        .gap(px(space::X3))
-        .child(
-            div()
-                .text_size(px(font::T7))
-                .font_weight(FontWeight::BOLD)
-                .text_color(tokens.fg_neutral)
-                .child(s.tab_settings),
-        );
+        .gap(px(space::X3));
 
     scroll
         .child(lang_card)
@@ -192,13 +168,6 @@ pub fn render_settings_view(app: &mut PpMapApp, window: &Window, cx: &mut Contex
                 .child(appearance_card.flex_1())
                 .child(profile_card.flex_1()),
         )
-        .child(
-            div()
-                .w_full()
-                .flex()
-                .gap(px(space::X3))
-                .child(cache_card.flex_1())
-                .child(diag_card.flex_1()),
-        )
+        .child(diag_card)
         .child(credit)
 }

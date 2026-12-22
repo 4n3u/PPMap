@@ -71,6 +71,7 @@ pub struct UiStrings {
     pub omni_clothing: &'static str,
     pub omni_misc: &'static str,
     pub load_more: &'static str,
+    pub export_omnidex: &'static str,
     pub close: &'static str,
 }
 
@@ -142,6 +143,7 @@ const EN: UiStrings = UiStrings {
     omni_clothing: "Clothing",
     omni_misc: "Miscellaneous",
     load_more: "Load more",
+    export_omnidex: "Export Omnidex",
     close: "Close",
 };
 
@@ -213,6 +215,7 @@ const KO: UiStrings = UiStrings {
     omni_clothing: "의상",
     omni_misc: "잡동사니",
     load_more: "더 보기",
+    export_omnidex: "만물 아카이브 내보내기",
     close: "닫기",
 };
 
@@ -284,6 +287,7 @@ const CHS: UiStrings = UiStrings {
     omni_clothing: "服装",
     omni_misc: "杂物",
     load_more: "加载更多",
+    export_omnidex: "导出万象收藏",
     close: "关闭",
 };
 
@@ -355,6 +359,7 @@ const CHT: UiStrings = UiStrings {
     omni_clothing: "服裝",
     omni_misc: "雜物",
     load_more: "載入更多",
+    export_omnidex: "匯出萬象收藏",
     close: "關閉",
 };
 
@@ -426,6 +431,7 @@ const JA: UiStrings = UiStrings {
     omni_clothing: "服装",
     omni_misc: "その他",
     load_more: "もっと見る",
+    export_omnidex: "万象フォリオをエクスポート",
     close: "閉じる",
 };
 
