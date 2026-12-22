@@ -20,8 +20,10 @@ use windows::Win32::System::JobObjects::{
 
 #[derive(Debug, Serialize, Deserialize)]
 pub enum CaptureWorkerOutput {
-    Map(Box<CaptureSnapshot>),
-    Codex(CodexCaptureResult),
+    Map {
+        snapshot: Box<CaptureSnapshot>,
+        codex: Option<CodexCaptureResult>,
+    },
     Error(String),
 }
 
@@ -120,19 +122,13 @@ fn spawn_and_read(mode: &str, profile: GameProfile, uid: u64, timeout: Duration)
         .map_err(|e| CaptureError::Worker(format!("invalid worker output JSON: {e}")))
 }
 
-pub fn run_worker_map(profile: GameProfile, uid: u64) -> Result<CaptureSnapshot, CaptureError> {
+pub fn run_worker_map(
+    profile: GameProfile,
+    uid: u64,
+) -> Result<(CaptureSnapshot, Option<CodexCaptureResult>), CaptureError> {
     match spawn_and_read("map", profile, uid, Duration::from_secs(90))? {
-        CaptureWorkerOutput::Map(snap) => Ok(*snap),
+        CaptureWorkerOutput::Map { snapshot, codex } => Ok((*snapshot, codex)),
         CaptureWorkerOutput::Error(msg) => Err(CaptureError::Worker(msg)),
-        _ => Err(CaptureError::Worker("unexpected worker payload".into())),
-    }
-}
-
-pub fn run_worker_codex(profile: GameProfile, uid: u64) -> Result<CodexCaptureResult, CaptureError> {
-    match spawn_and_read("codex", profile, uid, Duration::from_secs(90))? {
-        CaptureWorkerOutput::Codex(res) => Ok(res),
-        CaptureWorkerOutput::Error(msg) => Err(CaptureError::Worker(msg)),
-        _ => Err(CaptureError::Worker("unexpected worker payload".into())),
     }
 }
 
@@ -165,43 +161,60 @@ fn execute_capture(mode: &str, profile: GameProfile, uid: u64) -> Result<Capture
     let mut reader = Il2CppReader::new(&snap, profile)?;
     match mode {
         "map" => {
-            let res = collect_map_snapshot(&mut reader, Some(ident), uid)?;
-            Ok(CaptureWorkerOutput::Map(Box::new(res)))
-        }
-        "codex" => {
-            let store = StateStore::default_dirs().ok();
-            let cached_addrs = store.as_ref().and_then(|s| {
-                let text = fs::read_to_string(s.codex_cache_path()).ok()?;
-                let v: serde_json::Value = serde_json::from_str(&text).ok()?;
-                let pid = v.get("pid")?.as_u64()? as u32;
-                let ct = v.get("create_time")?.as_u64()?;
-                let img = v.get("image_path")?.as_str()?;
-                if pid == ident.pid
-                    && ct == ident.create_time
-                    && img.eq_ignore_ascii_case(&ident.image_path)
-                {
-                    let arr = v.get("objects")?.as_array()?;
-                    Some(
-                        arr.iter()
-                            .filter_map(|x| x.as_u64())
-                            .collect::<Vec<u64>>(),
-                    )
-                } else {
-                    None
-                }
-            });
-            let res = collect_codex(&reader, Some(ident.clone()), cached_addrs.as_deref(), uid)?;
-            if let Some(s) = store {
-                let cache = serde_json::json!({
-                    "pid": ident.pid,
-                    "create_time": ident.create_time,
-                    "image_path": ident.image_path,
-                    "objects": res.object_addresses,
-                });
-                let _ = ppmap_core::state_store::write_json_atomic(&s.codex_cache_path(), &cache);
-            }
-            Ok(CaptureWorkerOutput::Codex(res))
+            let map_res = collect_map_snapshot(&mut reader, Some(ident.clone()), uid)?;
+            let effective_uid = if map_res.player.uid > 0 {
+                map_res.player.uid
+            } else {
+                uid
+            };
+            // Reuse the same PSS VA clone to refresh codex progress without a second snapshot.
+            let codex = read_codex_with_cache(&reader, &ident, effective_uid);
+            Ok(CaptureWorkerOutput::Map {
+                snapshot: Box::new(map_res),
+                codex,
+            })
         }
         _ => anyhow::bail!("unknown worker mode: {mode}"),
     }
+}
+
+fn read_codex_with_cache(
+    reader: &Il2CppReader<'_, PssSnapshot>,
+    ident: &ppmap_core::ProcessIdentity,
+    uid: u64,
+) -> Option<CodexCaptureResult> {
+    let store = StateStore::default_dirs().ok();
+    let cached_addrs = store.as_ref().and_then(|s| {
+        let text = fs::read_to_string(s.codex_cache_path()).ok()?;
+        let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+        let pid = v.get("pid")?.as_u64()? as u32;
+        let ct = v.get("create_time")?.as_u64()?;
+        let img = v.get("image_path")?.as_str()?;
+        if pid == ident.pid
+            && ct == ident.create_time
+            && img.eq_ignore_ascii_case(&ident.image_path)
+        {
+            let arr = v.get("objects")?.as_array()?;
+            Some(
+                arr.iter()
+                    .filter_map(|x| x.as_u64())
+                    .collect::<Vec<u64>>(),
+            )
+        } else {
+            None
+        }
+    });
+    let res = collect_codex(reader, Some(ident.clone()), cached_addrs.as_deref(), uid).ok()?;
+    if let Some(s) = store
+        && !res.object_addresses.is_empty()
+    {
+        let cache = serde_json::json!({
+            "pid": ident.pid,
+            "create_time": ident.create_time,
+            "image_path": ident.image_path,
+            "objects": res.object_addresses,
+        });
+        let _ = ppmap_core::state_store::write_json_atomic(&s.codex_cache_path(), &cache);
+    }
+    (!res.entries.is_empty()).then_some(res)
 }

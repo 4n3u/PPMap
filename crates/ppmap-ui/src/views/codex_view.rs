@@ -1,7 +1,6 @@
 use crate::app::PpMapApp;
 use crate::components::{
-    ButtonVariant, Tone, action_button, badge, callout, card, chip, content_placeholder,
-    render_stars,
+    Tone, badge, callout, card, chip, content_placeholder, render_stars,
 };
 use crate::i18n::ui_strings;
 use crate::theme::{font, radius, space};
@@ -128,22 +127,6 @@ pub fn render_codex_view(app: &mut PpMapApp, window: &Window, cx: &mut Context<P
                             this.codex_only_locked = true;
                             cx.notify();
                         })),
-                )
-                .child(
-                    action_button(
-                        "btn-codex-capture",
-                        if app.capturing { s.capturing } else { s.capture_codex },
-                        ButtonVariant::BrandSolid,
-                        &tokens,
-                    )
-                    .on_click(cx.listener(|this, _, _, cx| this.trigger_codex_capture(cx))),
-                )
-                .child(
-                    action_button("btn-codex-clear", s.clear_codex_cache, ButtonVariant::CriticalWeak, &tokens)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.show_clear_codex_dialog = true;
-                            cx.notify();
-                        })),
                 ),
         );
 
@@ -257,46 +240,6 @@ pub fn render_codex_view(app: &mut PpMapApp, window: &Window, cx: &mut Context<P
 
     if app.miracle_index.is_none() {
         root = root.child(callout(s.api_loading, Tone::Informative, &tokens));
-    }
-
-    if app.show_clear_codex_dialog {
-        root = root.child(
-            div()
-                .w_full()
-                .flex()
-                .items_center()
-                .justify_between()
-                .p(px(space::X3))
-                .rounded(px(radius::R3))
-                .bg(tokens.bg_critical_weak)
-                .child(
-                    div()
-                        .text_size(px(font::T3))
-                        .font_weight(FontWeight::MEDIUM)
-                        .text_color(tokens.fg_critical_contrast)
-                        .child(format!("{}?", s.clear_codex_cache)),
-                )
-                .child(
-                    div()
-                        .flex()
-                        .gap(px(space::X2))
-                        .child(
-                            action_button("cx-cancel", s.cancel, ButtonVariant::NeutralWeak, &tokens)
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.show_clear_codex_dialog = false;
-                                    cx.notify();
-                                })),
-                        )
-                        .child(
-                            action_button("cx-confirm", s.confirm, ButtonVariant::CriticalWeak, &tokens)
-                                .on_click(cx.listener(|this, _, _, cx| {
-                                    this.clear_codex_data();
-                                    this.show_clear_codex_dialog = false;
-                                    cx.notify();
-                                })),
-                        ),
-                ),
-        );
     }
 
     root.child(grid)

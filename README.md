@@ -9,7 +9,7 @@ A Windows desktop resource map for PetitPlanet.
 ## Features
 
 - **Interactive Map**: Captures read-only snapshots from the running game process, with 3D perspective terrain, pan/orbit/zoom controls, legend toggles, and creature filters (stars, iridescent, king fish, not collected).
-- **Codex & Recipes**: Browse codex collection progress and crafting/cooking recipes using live data and icons from [miracleparade.com](https://miracleparade.com).
+- **Codex**: Browse codex collection progress using live data and icons from [miracleparade.com](https://miracleparade.com), updated automatically with map capture.
 
 ## Requirements
 

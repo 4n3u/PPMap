@@ -1,7 +1,7 @@
 use crate::components::{Tone, callout, segmented_item, segmented_shell};
 use crate::i18n::ui_strings;
 use crate::theme::{SeedTokens, font, space};
-use crate::views::{codex_view, map_view, recipe_view, settings_view};
+use crate::views::{codex_view, map_view, settings_view};
 use gpui::{
     Bounds, Context, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
     Pixels, Point, Render, RenderImage, StatefulInteractiveElement, Styled, Window,
@@ -21,7 +21,6 @@ use std::time::Duration;
 pub enum AppTab {
     Map,
     Codex,
-    Recipes,
     Settings,
 }
 
@@ -131,9 +130,6 @@ pub struct PpMapApp {
     pub codex_only_locked: bool,
     pub codex_category: Option<String>,
     pub codex_query: String,
-    pub show_clear_codex_dialog: bool,
-    pub recipe_filter: Option<String>,
-    pub recipe_query: String,
 }
 
 impl PpMapApp {
@@ -208,9 +204,6 @@ impl PpMapApp {
             codex_only_locked: false,
             codex_category: None,
             codex_query: String::new(),
-            show_clear_codex_dialog: false,
-            recipe_filter: None,
-            recipe_query: String::new(),
         };
 
         app.start_miracle_sync(false, cx);
@@ -605,11 +598,18 @@ impl PpMapApp {
                 let _ = this.update(cx, |app, cx| {
                     app.capturing = false;
                     match res {
-                        Ok(snap) => {
+                        Ok((snap, maybe_codex)) => {
                             let is_first = app.terrain.is_none();
                             if snap.player.uid > 0 && snap.player.uid != app.current_uid {
                                 app.current_uid = snap.player.uid;
                                 app.codex = app.store.load_codex(app.current_uid);
+                            }
+                            if let Some(codex_res) = maybe_codex
+                                && let Ok(merged) = app
+                                    .store
+                                    .save_and_merge_codex(app.current_uid, &codex_res.entries)
+                            {
+                                app.codex = merged;
                             }
                             if let Some(ref raw) = snap.terrain
                                 && let Ok(rendered) = build_terrain(raw)
@@ -620,43 +620,6 @@ impl PpMapApp {
                             app.prefetch_snapshot_icons(cx);
                             if is_first {
                                 app.fit_camera_to_terrain(false, cx);
-                            }
-                        }
-                        Err(err) => {
-                            app.last_error = Some(err.to_string());
-                        }
-                    }
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
-    }
-
-    pub fn trigger_codex_capture(&mut self, cx: &mut Context<Self>) {
-        if self.capturing {
-            return;
-        }
-        self.capturing = true;
-        self.last_error = None;
-        let profile = self.settings.profile;
-        let uid = self.current_uid;
-        let (tx, rx) = tokio::sync::oneshot::channel();
-        std::thread::spawn(move || {
-            let _ = tx.send(ppmap_capture::run_worker_codex(profile, uid));
-        });
-        cx.notify();
-        cx.spawn(async move |this, cx| {
-            if let Ok(res) = rx.await {
-                let _ = this.update(cx, |app, cx| {
-                    app.capturing = false;
-                    match res {
-                        Ok(codex_res) => {
-                            if let Ok(merged) = app
-                                .store
-                                .save_and_merge_codex(app.current_uid, &codex_res.entries)
-                            {
-                                app.codex = merged;
                             }
                         }
                         Err(err) => {
@@ -705,11 +668,6 @@ impl PpMapApp {
         self.settings.auto_interval_secs = secs;
         self.save_settings();
         cx.notify();
-    }
-
-    pub fn clear_codex_data(&mut self) {
-        let _ = self.store.clear_codex(self.current_uid);
-        self.codex.clear();
     }
 
     pub fn cache_size_bytes(&self) -> u64 {
@@ -918,13 +876,6 @@ impl Render for PpMapApp {
                             })),
                     )
                     .child(
-                        segmented_item("nav-recipes", s.tab_recipes, self.active_tab == AppTab::Recipes, &tokens)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.active_tab = AppTab::Recipes;
-                                cx.notify();
-                            })),
-                    )
-                    .child(
                         segmented_item("nav-settings", s.tab_settings, self.active_tab == AppTab::Settings, &tokens)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.active_tab = AppTab::Settings;
@@ -937,7 +888,6 @@ impl Render for PpMapApp {
         let content = match self.active_tab {
             AppTab::Map => map_view::render_map_view(self, window, cx).into_any_element(),
             AppTab::Codex => codex_view::render_codex_view(self, window, cx).into_any_element(),
-            AppTab::Recipes => recipe_view::render_recipe_view(self, window, cx).into_any_element(),
             AppTab::Settings => settings_view::render_settings_view(self, window, cx).into_any_element(),
         };
 
