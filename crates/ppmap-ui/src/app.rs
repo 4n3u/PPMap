@@ -1,11 +1,11 @@
-use crate::components::{Tone, callout, segmented_item, segmented_shell};
+use crate::components::{SearchInput, Tone, callout, segmented_item, segmented_shell};
 use crate::i18n::ui_strings;
 use crate::theme::{SeedTokens, font, space};
 use crate::views::{codex_view, map_view, settings_view};
 use gpui::{
-    Bounds, Context, FontWeight, InteractiveElement, IntoElement, KeyDownEvent, ParentElement,
-    Pixels, Point, Render, RenderImage, StatefulInteractiveElement, Styled, Window,
-    WindowControlArea, div, img, px,
+    AppContext, Bounds, Context, Entity, FontWeight, InteractiveElement, IntoElement,
+    KeyDownEvent, ParentElement, Pixels, Point, Render, RenderImage, StatefulInteractiveElement,
+    Styled, Window, WindowControlArea, div, img, px,
 };
 use ppmap_api::{DataSource, DecodedImage, IconCache, Locale, MiracleClient, MiracleIndex};
 use ppmap_core::{
@@ -142,6 +142,7 @@ pub struct PpMapApp {
     pub codex_only_locked: bool,
     pub omnidex_category: OmnidexCategory,
     pub omnidex_limit: usize,
+    pub codex_search: Entity<SearchInput>,
     pub codex_query: String,
 }
 
@@ -158,6 +159,13 @@ impl PpMapApp {
         let settings = store.load_settings();
         let codex = store.load_codex(0);
         let omnidex = store.load_omnidex(0);
+        let codex_search = cx.new(SearchInput::new);
+        cx.observe(&codex_search, |this, input, cx| {
+            this.codex_query = input.read(cx).value().to_string();
+            this.omnidex_limit = 240;
+            cx.notify();
+        })
+        .detach();
         let miracle_client =
             Arc::new(MiracleClient::new(store.cache_dir.clone()).expect("miracle client"));
         let icon_cache =
@@ -219,6 +227,7 @@ impl PpMapApp {
             codex_only_locked: false,
             omnidex_category: OmnidexCategory::All,
             omnidex_limit: 240,
+            codex_search,
             codex_query: String::new(),
         };
 

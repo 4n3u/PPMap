@@ -1,3 +1,7 @@
+pub mod search_input;
+
+pub use search_input::SearchInput;
+
 use crate::theme::{SeedTokens, font, radius, space};
 use gpui::{
     AnyElement, Div, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,

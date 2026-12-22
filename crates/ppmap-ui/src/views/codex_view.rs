@@ -209,6 +209,12 @@ pub fn render_codex_view(
     let active_locked = active_total.saturating_sub(active_unlocked);
 
     let query = app.codex_query.to_ascii_lowercase();
+    let tokens_copy = tokens;
+    let ph = s.search_placeholder;
+    app.codex_search.update(cx, |input, _| {
+        input.set_tokens(tokens_copy);
+        input.set_placeholder(ph);
+    });
     let matching: Vec<&OmniCard> = all_cards
         .iter()
         .filter(|c| {
@@ -341,15 +347,23 @@ pub fn render_codex_view(
                         ),
                 ),
         )
-        .child(cat_row);
+        .child(
+            div()
+                .w_full()
+                .flex()
+                .items_center()
+                .justify_between()
+                .gap(px(space::X2))
+                .child(cat_row.flex_1().min_w_0())
+                .child(app.codex_search.clone()),
+        );
 
-    let mut grid = div()
-        .id("codex-grid")
-        .flex_1()
-        .min_h_0()
-        .overflow_y_scroll()
+    let mut cards = div()
+        .w_full()
         .flex()
         .flex_wrap()
+        .content_start()
+        .items_start()
         .gap(px(space::X2_5));
 
     for entry in visible {
@@ -405,9 +419,10 @@ pub fn render_codex_view(
             text_col = text_col.child(render_stars(entry.stars, &tokens));
         }
 
-        grid = grid.child(
+        cards = cards.child(
             card(&tokens)
                 .w(px(210.0))
+                .flex_none()
                 .child(
                     div()
                         .flex()
@@ -443,7 +458,7 @@ pub fn render_codex_view(
 
     if has_more {
         let remaining = total_matching - visible.len();
-        grid = grid.child(
+        cards = cards.child(
             div()
                 .w_full()
                 .py(px(space::X2))
@@ -463,6 +478,13 @@ pub fn render_codex_view(
                 ),
         );
     }
+
+    let grid = div()
+        .id("codex-grid")
+        .flex_1()
+        .min_h_0()
+        .overflow_y_scroll()
+        .child(cards);
 
     let mut root = div()
         .flex()
