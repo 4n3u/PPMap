@@ -7,6 +7,7 @@ use std::num::NonZeroUsize;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use tokio::sync::Semaphore;
 
 #[derive(Debug, Clone)]
 pub struct DecodedImage {
@@ -22,6 +23,7 @@ pub struct IconCache {
     disk_dir: PathBuf,
     mem: Arc<Mutex<LruCache<String, Arc<DecodedImage>>>>,
     inflight: Arc<Mutex<HashSet<String>>>,
+    net_limit: Arc<Semaphore>,
 }
 
 impl IconCache {
@@ -38,6 +40,7 @@ impl IconCache {
             disk_dir,
             mem: Arc::new(Mutex::new(LruCache::new(cap))),
             inflight: Arc::new(Mutex::new(HashSet::new())),
+            net_limit: Arc::new(Semaphore::new(12)),
         })
     }
 
@@ -74,6 +77,7 @@ impl IconCache {
         let bytes = if path.is_file() {
             fs::read(&path).context("read cached icon")?
         } else {
+            let _permit = self.net_limit.acquire().await.context("icon semaphore")?;
             let resp = self.http.get(url).send().await?.error_for_status()?;
             let b = resp.bytes().await?.to_vec();
             let tmp = path.with_extension("bin.tmp");

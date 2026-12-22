@@ -25,6 +25,7 @@ pub fn render_codex_view(app: &mut PpMapApp, window: &Window, cx: &mut Context<P
         .iter()
         .filter(|e| e.config_id().and_then(|c| app.codex.get(&c)).copied().unwrap_or(0) > 0)
         .count();
+    let locked_count = critters.len().saturating_sub(unlocked_count);
 
     let filtered: Vec<_> = critters
         .iter()
@@ -53,7 +54,6 @@ pub fn render_codex_view(app: &mut PpMapApp, window: &Window, cx: &mut Context<P
             }
             true
         })
-        .take(120)
         .collect();
 
     let header = div()
@@ -91,7 +91,12 @@ pub fn render_codex_view(app: &mut PpMapApp, window: &Window, cx: &mut Context<P
                 .items_center()
                 .gap(px(space::X2))
                 .child(
-                    chip("cx-all", s.all, !app.codex_only_unlocked && !app.codex_only_locked, &tokens)
+                    chip(
+                        "cx-all",
+                        format!("{} ({})", s.all, critters.len()),
+                        !app.codex_only_unlocked && !app.codex_only_locked,
+                        &tokens,
+                    )
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.codex_only_unlocked = false;
                             this.codex_only_locked = false;
@@ -99,7 +104,12 @@ pub fn render_codex_view(app: &mut PpMapApp, window: &Window, cx: &mut Context<P
                         })),
                 )
                 .child(
-                    chip("cx-unl", s.unlocked, app.codex_only_unlocked, &tokens)
+                    chip(
+                        "cx-unl",
+                        format!("{} ({unlocked_count})", s.unlocked),
+                        app.codex_only_unlocked,
+                        &tokens,
+                    )
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.codex_only_unlocked = true;
                             this.codex_only_locked = false;
@@ -107,7 +117,12 @@ pub fn render_codex_view(app: &mut PpMapApp, window: &Window, cx: &mut Context<P
                         })),
                 )
                 .child(
-                    chip("cx-lock", s.locked, app.codex_only_locked, &tokens)
+                    chip(
+                        "cx-lock",
+                        format!("{} ({locked_count})", s.locked),
+                        app.codex_only_locked,
+                        &tokens,
+                    )
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.codex_only_unlocked = false;
                             this.codex_only_locked = true;

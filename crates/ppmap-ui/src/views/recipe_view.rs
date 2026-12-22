@@ -18,17 +18,25 @@ pub fn render_recipe_view(app: &mut PpMapApp, window: &Window, cx: &mut Context<
         .map(|i| i.recipes.clone())
         .unwrap_or_default();
 
+    let is_cooking_recipe = |r: &ppmap_api::MiracleEntry| -> bool {
+        r.icon
+            .as_deref()
+            .is_some_and(|u| u.to_ascii_lowercase().contains("_cook_"))
+            || r.id.starts_with("recipe.201")
+            || r.id.starts_with("recipe.204")
+            || r.output
+                .as_ref()
+                .and_then(|o| o.kind.as_deref())
+                .is_some_and(|k| k == "item")
+    };
+
+    let cook_count = recipes.iter().filter(|r| is_cooking_recipe(r)).count();
+    let diy_count = recipes.len().saturating_sub(cook_count);
+
     let filtered: Vec<_> = recipes
         .iter()
         .filter(|r| {
-            let is_cook = r
-                .icon
-                .as_deref()
-                .is_some_and(|u| u.to_ascii_lowercase().contains("cook"))
-                || r.output
-                    .as_ref()
-                    .and_then(|o| o.kind.as_deref())
-                    .is_some_and(|k| k == "item");
+            let is_cook = is_cooking_recipe(r);
             match app.recipe_filter.as_deref() {
                 Some("cook") if !is_cook => return false,
                 Some("diy") if is_cook => return false,
@@ -42,7 +50,6 @@ pub fn render_recipe_view(app: &mut PpMapApp, window: &Window, cx: &mut Context<
             }
             true
         })
-        .take(150)
         .collect();
 
     let header = div()
@@ -75,21 +82,36 @@ pub fn render_recipe_view(app: &mut PpMapApp, window: &Window, cx: &mut Context<
                 .items_center()
                 .gap(px(space::X2))
                 .child(
-                    chip("rc-all", s.all, app.recipe_filter.is_none(), &tokens)
+                    chip(
+                        "rc-all",
+                        format!("{} ({})", s.all, recipes.len()),
+                        app.recipe_filter.is_none(),
+                        &tokens,
+                    )
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.recipe_filter = None;
                             cx.notify();
                         })),
                 )
                 .child(
-                    chip("rc-cook", "Cooking", app.recipe_filter.as_deref() == Some("cook"), &tokens)
+                    chip(
+                        "rc-cook",
+                        format!("Cooking ({cook_count})"),
+                        app.recipe_filter.as_deref() == Some("cook"),
+                        &tokens,
+                    )
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.recipe_filter = Some("cook".to_string());
                             cx.notify();
                         })),
                 )
                 .child(
-                    chip("rc-diy", "DIY / Furniture", app.recipe_filter.as_deref() == Some("diy"), &tokens)
+                    chip(
+                        "rc-diy",
+                        format!("DIY / Furniture ({diy_count})"),
+                        app.recipe_filter.as_deref() == Some("diy"),
+                        &tokens,
+                    )
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.recipe_filter = Some("diy".to_string());
                             cx.notify();
