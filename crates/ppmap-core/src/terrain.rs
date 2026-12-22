@@ -108,6 +108,8 @@ pub struct TerrainCell {
     pub neighbor_h: [f32; 4],
     /// Whether the face in direction [W, E, N, S] is exposed as a cliff wall.
     pub has_drop: [bool; 4],
+    /// Whether the face in direction [W, E, N, S] is a waterfall dropping into lower water.
+    pub is_waterfall: [bool; 4],
     pub is_coastal: bool,
     pub ao: f32,
     pub top_rgb: [u8; 3],
@@ -192,7 +194,7 @@ fn visual_height(ct: TerrainCellType, elev: u8) -> f32 {
     match ct {
         TerrainCellType::Sea => 0.0,
         TerrainCellType::TidalFlat => 0.12,
-        TerrainCellType::River => (elev as f32 * HEIGHT_UNIT).max(0.2) - 0.55,
+        TerrainCellType::River => (elev as f32 * HEIGHT_UNIT - 0.55).max(0.02),
         TerrainCellType::Beach => (elev as f32 * HEIGHT_UNIT).max(0.55),
         TerrainCellType::Chasm => 0.0,
         TerrainCellType::Land => elev as f32 * HEIGHT_UNIT + 0.95,
@@ -326,6 +328,18 @@ pub fn build_terrain(raw: &RawTerrainGrid) -> Result<RenderedTerrain> {
         let i = idx_at(x as usize, y as usize);
         visual_height(TerrainCellType::from_u8(types[i]), heights[i])
     };
+    let cell_type_at = |x: isize, y: isize| -> TerrainCellType {
+        if x < 0 || y < 0 || x >= cw as isize || y >= ch as isize {
+            return TerrainCellType::Sea;
+        }
+        TerrainCellType::from_u8(types[idx_at(x as usize, y as usize)])
+    };
+    let is_water_type = |t: TerrainCellType| {
+        matches!(
+            t,
+            TerrainCellType::River | TerrainCellType::TidalFlat | TerrainCellType::Sea
+        )
+    };
     let is_land_like = |x: isize, y: isize| -> bool {
         if x < 0 || y < 0 || x >= cw as isize || y >= ch as isize {
             return false;
@@ -368,6 +382,13 @@ pub fn build_terrain(raw: &RawTerrainGrid) -> Result<RenderedTerrain> {
                 h - neighbor_h[1] > 0.15,
                 h - neighbor_h[2] > 0.15,
                 h - neighbor_h[3] > 0.15,
+            ];
+            let is_water_cell = matches!(ct, TerrainCellType::River | TerrainCellType::TidalFlat);
+            let is_waterfall = [
+                is_water_cell && has_drop[0] && is_water_type(cell_type_at(ix - 1, iy)),
+                is_water_cell && has_drop[1] && is_water_type(cell_type_at(ix + 1, iy)),
+                is_water_cell && has_drop[2] && is_water_type(cell_type_at(ix, iy - 1)),
+                is_water_cell && has_drop[3] && is_water_type(cell_type_at(ix, iy + 1)),
             ];
 
             // Ambient occlusion: darken tiles recessed next to taller cliffs.
@@ -418,6 +439,7 @@ pub fn build_terrain(raw: &RawTerrainGrid) -> Result<RenderedTerrain> {
                 h,
                 neighbor_h,
                 has_drop,
+                is_waterfall,
                 is_coastal: ct == TerrainCellType::Sea && adj_land,
                 ao,
                 top_rgb,
@@ -493,6 +515,59 @@ mod tests {
         assert!(land.ao >= 0.76 && land.ao <= 1.0);
         assert!(rendered.mesh_cells.iter().any(|c| c.is_coastal));
         let z = rendered.compute_fit_zoom(900.0, 680.0);
-        assert!(z >= 1.8 && z <= 22.0);
+        assert!((1.8..=22.0).contains(&z));
+    }
+
+    #[test]
+    fn river_dropping_into_lower_water_marks_waterfall() {
+        let mut tiles = vec![TerrainCellType::Sea as u8; 4 * 4 * 9];
+        let mut heightmap = vec![0u8; 5 * 5 * 2];
+        // Elevated River cell at (1, 1) next to Sea everywhere else.
+        let base = (1 * 4 + 1) * 9;
+        for b in &mut tiles[base..base + 9] {
+            *b = TerrainCellType::River as u8;
+        }
+        // Set surrounding heightmap corners for cell (1, 1) to level 2.
+        for dy in 0..=1 {
+            for dx in 0..=1 {
+                let idx = ((1 + dy) * 5 + (1 + dx)) * 2;
+                heightmap[idx] = 2;
+            }
+        }
+        // Adjacent Land cell at (2, 1) at the same level should NOT be a waterfall.
+        let land_base = (1 * 4 + 2) * 9;
+        for b in &mut tiles[land_base..land_base + 9] {
+            *b = TerrainCellType::Land as u8;
+        }
+        for dy in 0..=1 {
+            let idx = ((1 + dy) * 5 + 3) * 2;
+            heightmap[idx] = 2;
+        }
+        let raw = RawTerrainGrid {
+            origin_grid: [0.0, 0.0],
+            width: 4,
+            height: 4,
+            tiles,
+            heightmap,
+            overlay: vec![],
+        };
+        let rendered = build_terrain(&raw).expect("build terrain");
+        let river = rendered
+            .mesh_cells
+            .iter()
+            .find(|c| c.cell_type == TerrainCellType::River)
+            .expect("river cell");
+        // W (-X), S (-Y), N (+Y) drop into Sea -> waterfall; E (+X) faces taller Land -> not waterfall.
+        assert!(river.is_waterfall[0]);
+        assert!(!river.is_waterfall[1]);
+        assert!(river.is_waterfall[2]);
+        assert!(river.is_waterfall[3]);
+
+        let land = rendered
+            .mesh_cells
+            .iter()
+            .find(|c| c.cell_type == TerrainCellType::Land)
+            .expect("land cell");
+        assert_eq!(land.is_waterfall, [false; 4]);
     }
 }

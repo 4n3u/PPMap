@@ -114,6 +114,71 @@ fn paint_cliff_wall(
     );
 }
 
+fn paint_waterfall_wall(
+    window: &mut Window,
+    top_a: (f32, f32),
+    top_b: (f32, f32),
+    bot_a: (f32, f32),
+    bot_b: (f32, f32),
+    shaded: bool,
+) {
+    // Bright aqua falling-water body matching original waterfall palette (#9edcf0).
+    let body_rgb = if shaded {
+        [0x76, 0xc3, 0xdd]
+    } else {
+        [0x9e, 0xdc, 0xf0]
+    };
+    let lip_rgb = if shaded {
+        [0xb8, 0xe8, 0xf7]
+    } else {
+        [0xd8, 0xf4, 0xfc]
+    };
+
+    fill_quad_path(
+        window,
+        expand_quad([top_a, top_b, bot_b, bot_a], 0.35),
+        rgb_to_hsla(body_rgb),
+    );
+
+    // Foam crest along the top spillway edge.
+    let frac = 0.20f32;
+    let mid_a = (
+        top_a.0 + (bot_a.0 - top_a.0) * frac,
+        top_a.1 + (bot_a.1 - top_a.1) * frac,
+    );
+    let mid_b = (
+        top_b.0 + (bot_b.0 - top_b.0) * frac,
+        top_b.1 + (bot_b.1 - top_b.1) * frac,
+    );
+    fill_quad_path(
+        window,
+        expand_quad([top_a, top_b, mid_b, mid_a], 0.3),
+        rgb_to_hsla(lip_rgb),
+    );
+
+    // Vertical white falling-water streaks.
+    let mut streaks = PathBuilder::stroke(px(1.2));
+    for f in [0.24f32, 0.50f32, 0.76f32] {
+        let sx = top_a.0 * (1.0 - f) + top_b.0 * f;
+        let sy = top_a.1 * (1.0 - f) + top_b.1 * f;
+        let ex = bot_a.0 * (1.0 - f) + bot_b.0 * f;
+        let ey = bot_a.1 * (1.0 - f) + bot_b.1 * f;
+        streaks.move_to(point(px(sx), px(sy)));
+        streaks.line_to(point(px(ex), px(ey)));
+    }
+    if let Ok(path) = streaks.build() {
+        window.paint_path(path, rgba(0xffffffb8));
+    }
+
+    // Soft splash foam line at the bottom edge.
+    let mut foam = PathBuilder::stroke(px(1.4));
+    foam.move_to(point(px(bot_a.0), px(bot_a.1)));
+    foam.line_to(point(px(bot_b.0), px(bot_b.1)));
+    if let Ok(path) = foam.build() {
+        window.paint_path(path, rgba(0xe8fbffaa));
+    }
+}
+
 struct DrawnMarker {
     depth: f32,
     sx: f32,
@@ -547,22 +612,38 @@ pub fn render_map_view(
                             if vis_w && cell.has_drop[0] {
                                 let b0 = project_point(gx - half, gy - half, cell.neighbor_h[0], &cam);
                                 let b3 = project_point(gx - half, gy + half, cell.neighbor_h[0], &cam);
-                                paint_cliff_wall(window, (p3.0, p3.1), (p0.0, p0.1), (b3.0, b3.1), (b0.0, b0.1), cell.turf_rgb_x, cell.soil_rgb_x);
+                                if cell.is_waterfall[0] {
+                                    paint_waterfall_wall(window, (p3.0, p3.1), (p0.0, p0.1), (b3.0, b3.1), (b0.0, b0.1), true);
+                                } else {
+                                    paint_cliff_wall(window, (p3.0, p3.1), (p0.0, p0.1), (b3.0, b3.1), (b0.0, b0.1), cell.turf_rgb_x, cell.soil_rgb_x);
+                                }
                             }
                             if vis_e && cell.has_drop[1] {
                                 let b1 = project_point(gx + half, gy - half, cell.neighbor_h[1], &cam);
                                 let b2 = project_point(gx + half, gy + half, cell.neighbor_h[1], &cam);
-                                paint_cliff_wall(window, (p1.0, p1.1), (p2.0, p2.1), (b1.0, b1.1), (b2.0, b2.1), cell.turf_rgb_x, cell.soil_rgb_x);
+                                if cell.is_waterfall[1] {
+                                    paint_waterfall_wall(window, (p1.0, p1.1), (p2.0, p2.1), (b1.0, b1.1), (b2.0, b2.1), true);
+                                } else {
+                                    paint_cliff_wall(window, (p1.0, p1.1), (p2.0, p2.1), (b1.0, b1.1), (b2.0, b2.1), cell.turf_rgb_x, cell.soil_rgb_x);
+                                }
                             }
                             if vis_s && cell.has_drop[2] {
                                 let b0 = project_point(gx - half, gy - half, cell.neighbor_h[2], &cam);
                                 let b1 = project_point(gx + half, gy - half, cell.neighbor_h[2], &cam);
-                                paint_cliff_wall(window, (p0.0, p0.1), (p1.0, p1.1), (b0.0, b0.1), (b1.0, b1.1), cell.turf_rgb_z, cell.soil_rgb_z);
+                                if cell.is_waterfall[2] {
+                                    paint_waterfall_wall(window, (p0.0, p0.1), (p1.0, p1.1), (b0.0, b0.1), (b1.0, b1.1), false);
+                                } else {
+                                    paint_cliff_wall(window, (p0.0, p0.1), (p1.0, p1.1), (b0.0, b0.1), (b1.0, b1.1), cell.turf_rgb_z, cell.soil_rgb_z);
+                                }
                             }
                             if vis_n && cell.has_drop[3] {
                                 let b3 = project_point(gx - half, gy + half, cell.neighbor_h[3], &cam);
                                 let b2 = project_point(gx + half, gy + half, cell.neighbor_h[3], &cam);
-                                paint_cliff_wall(window, (p3.0, p3.1), (p2.0, p2.1), (b3.0, b3.1), (b2.0, b2.1), cell.turf_rgb_z, cell.soil_rgb_z);
+                                if cell.is_waterfall[3] {
+                                    paint_waterfall_wall(window, (p3.0, p3.1), (p2.0, p2.1), (b3.0, b3.1), (b2.0, b2.1), false);
+                                } else {
+                                    paint_cliff_wall(window, (p3.0, p3.1), (p2.0, p2.1), (b3.0, b3.1), (b2.0, b2.1), cell.turf_rgb_z, cell.soil_rgb_z);
+                                }
                             }
                         }
 
