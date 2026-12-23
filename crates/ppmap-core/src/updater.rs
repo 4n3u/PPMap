@@ -41,7 +41,7 @@ pub fn is_newer(remote: &str, current: &str) -> bool {
 pub async fn check_latest_release(current_version: &str) -> Result<Option<ReleaseInfo>> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(8))
-        .user_agent("PPMap/1.1.1")
+        .user_agent("PPMap/1.1.2")
         .build()?;
     let rel: GitHubRelease = client
         .get(LATEST_RELEASE_API)

@@ -33,7 +33,7 @@ impl IconCache {
         let cap = NonZeroUsize::new(capacity.max(32)).unwrap();
         let http = reqwest::Client::builder()
             .timeout(Duration::from_secs(15))
-            .user_agent("PPMap/1.1.1")
+            .user_agent("PPMap/1.1.2")
             .build()?;
         Ok(Self {
             http,

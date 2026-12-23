@@ -27,7 +27,7 @@ impl MiracleClient {
         fs::create_dir_all(&cache_dir)?;
         let http = reqwest::Client::builder()
             .timeout(Duration::from_secs(30))
-            .user_agent("PPMap/1.1.1 (MiracleParade API client)")
+            .user_agent("PPMap/1.1.2 (MiracleParade API client)")
             .build()?;
         Ok(Self { http, cache_dir })
     }
