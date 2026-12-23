@@ -179,6 +179,203 @@ fn paint_waterfall_wall(
     }
 }
 
+/// Draw one 3D timber deck section (pilings, side skirts, planked top, bollards).
+fn paint_dock_section(
+    window: &mut Window,
+    x0: f32,
+    x1: f32,
+    y0: f32,
+    y1: f32,
+    h_top: f32,
+    cam: &MapCamera,
+    vis_w: bool,
+    vis_e: bool,
+    vis_s: bool,
+    vis_n: bool,
+    draw_sides: bool,
+) {
+    let h_bot = 0.0;
+    // Water-plane soft contact shadow beneath deck
+    let w0 = project_point(x0 - 0.35, y0 - 0.35, 0.02, cam);
+    let w1 = project_point(x1 + 0.35, y0 - 0.35, 0.02, cam);
+    let w2 = project_point(x1 + 0.35, y1 + 0.35, 0.02, cam);
+    let w3 = project_point(x0 - 0.35, y1 + 0.35, 0.02, cam);
+    fill_quad_path(
+        window,
+        expand_quad([(w0.0, w0.1), (w1.0, w1.1), (w2.0, w2.1), (w3.0, w3.1)], 0.2),
+        rgba(0x13425250).into(),
+    );
+
+    // Timber pilings standing down into the water
+    if draw_sides {
+        let piling_x = [x0 + 0.6, x1 - 0.6];
+        let piling_y = [y0 + 0.6, y1 - 0.6];
+        let mut posts = PathBuilder::stroke(px((cam.zoom * 0.42).clamp(2.2, 6.5)));
+        for &px_g in &piling_x {
+            for &py_g in &piling_y {
+                let top = project_point(px_g, py_g, h_top, cam);
+                let bot = project_point(px_g, py_g, h_bot, cam);
+                posts.move_to(point(px(top.0), px(top.1)));
+                posts.line_to(point(px(bot.0), px(bot.1)));
+            }
+        }
+        if let Ok(path) = posts.build() {
+            window.paint_path(path, rgb_to_hsla([0x5a, 0x3d, 0x24]));
+        }
+    }
+
+    // Deck top corners: p0=SW, p1=SE, p2=NE, p3=NW
+    let p0 = project_point(x0, y0, h_top, cam);
+    let p1 = project_point(x1, y0, h_top, cam);
+    let p2 = project_point(x1, y1, h_top, cam);
+    let p3 = project_point(x0, y1, h_top, cam);
+
+    // Side fascia / timber skirts
+    if draw_sides {
+        let skirt_bot = (h_top - 0.42).max(0.0);
+        let side_x = rgb_to_hsla([0x7c, 0x55, 0x32]);
+        let side_z = rgb_to_hsla([0x9c, 0x70, 0x45]);
+        if vis_w {
+            let b0 = project_point(x0, y0, skirt_bot, cam);
+            let b3 = project_point(x0, y1, skirt_bot, cam);
+            fill_quad_path(window, expand_quad([(p3.0, p3.1), (p0.0, p0.1), (b0.0, b0.1), (b3.0, b3.1)], 0.35), side_x);
+        }
+        if vis_e {
+            let b1 = project_point(x1, y0, skirt_bot, cam);
+            let b2 = project_point(x1, y1, skirt_bot, cam);
+            fill_quad_path(window, expand_quad([(p1.0, p1.1), (p2.0, p2.1), (b2.0, b2.1), (b1.0, b1.1)], 0.35), side_x);
+        }
+        if vis_s {
+            let b0 = project_point(x0, y0, skirt_bot, cam);
+            let b1 = project_point(x1, y0, skirt_bot, cam);
+            fill_quad_path(window, expand_quad([(p0.0, p0.1), (p1.0, p1.1), (b1.0, b1.1), (b0.0, b0.1)], 0.35), side_z);
+        }
+        if vis_n {
+            let b3 = project_point(x0, y1, skirt_bot, cam);
+            let b2 = project_point(x1, y1, skirt_bot, cam);
+            fill_quad_path(window, expand_quad([(p3.0, p3.1), (p2.0, p2.1), (b2.0, b2.1), (b3.0, b3.1)], 0.35), side_z);
+        }
+    }
+
+    // Warm sunlit cedar deck surface
+    fill_quad_path(
+        window,
+        expand_quad([(p0.0, p0.1), (p1.0, p1.1), (p2.0, p2.1), (p3.0, p3.1)], 0.4),
+        rgb_to_hsla([0xd4, 0xa9, 0x76]),
+    );
+
+    // Subtle timber plank seams running east-west
+    let mut planks = PathBuilder::stroke(px(0.9));
+    let mut gy = y0 + 1.4;
+    while gy < y1 - 0.5 {
+        let a = project_point(x0 + 0.15, gy, h_top + 0.01, cam);
+        let b = project_point(x1 - 0.15, gy, h_top + 0.01, cam);
+        planks.move_to(point(px(a.0), px(a.1)));
+        planks.line_to(point(px(b.0), px(b.1)));
+        gy += 1.45;
+    }
+    if let Ok(path) = planks.build() {
+        window.paint_path(path, rgba(0x7c542e48));
+    }
+
+    // Crisp outer rim edge
+    let mut rim = PathBuilder::stroke(px(1.2));
+    rim.move_to(point(px(p0.0), px(p0.1)));
+    rim.line_to(point(px(p1.0), px(p1.1)));
+    rim.line_to(point(px(p2.0), px(p2.1)));
+    rim.line_to(point(px(p3.0), px(p3.1)));
+    rim.close();
+    if let Ok(path) = rim.build() {
+        window.paint_path(path, rgb_to_hsla([0xe8, 0xc7, 0x9b]));
+    }
+
+    // Corner bollards
+    let br = (cam.zoom * 0.24).clamp(1.8, 3.8);
+    for &(bx, by) in &[(x0 + 0.45, y0 + 0.45), (x1 - 0.45, y0 + 0.45), (x0 + 0.45, y1 - 0.45), (x1 - 0.45, y1 - 0.45)] {
+        let bp = project_point(bx, by, h_top + 0.18, cam);
+        window.paint_quad(gpui::quad(
+            Bounds::new(point(px(bp.0 - br), px(bp.1 - br)), size(px(br * 2.0), px(br * 2.0))),
+            Corners::all(px(br)),
+            rgb_to_hsla([0x8b, 0x62, 0x3b]),
+            gpui::Edges::all(px(0.8)),
+            rgb_to_hsla([0xeb, 0xd1, 0xad]),
+            gpui::BorderStyle::Solid,
+        ));
+    }
+}
+
+/// Detect and render the station wooden pier/dock anchored to entity `80005`.
+fn paint_station_dock(
+    window: &mut Window,
+    snap: &ppmap_core::CaptureSnapshot,
+    terrain: &ppmap_core::RenderedTerrain,
+    cam: &MapCamera,
+    vis_w: bool,
+    vis_e: bool,
+    vis_s: bool,
+    vis_n: bool,
+    draw_cliffs: bool,
+) {
+    let Some(station) = snap.entities.iter().find(|e| {
+        e.config_id == 80005 || e.asset_path.ends_with("80005_Env_904AreaBldg_station")
+    }) else {
+        return;
+    };
+    let [dx, dy] = station.grid_xy;
+
+    // Extend south boarding pier toward Car_Dock boat berths if present.
+    let south_y = snap
+        .entities
+        .iter()
+        .filter(|e| e.asset_path.ends_with("Car_Dock"))
+        .map(|e| e.grid_xy[1])
+        .fold(f32::INFINITY, f32::min);
+    let south_tip = if south_y.is_finite() {
+        (south_y - 0.5).clamp(dy - 17.5, dy - 9.0)
+    } else {
+        dy - 14.5
+    };
+
+    // Scan northward to connect cleanly to the nearest beach/land tile.
+    let mut shore_y = dy + 17.5;
+    'scan: for step_y in 6..=26 {
+        let gy = dy + step_y as f32;
+        for step_x in -6..=2 {
+            let gx = dx + step_x as f32;
+            let tx = (gx - terrain.origin_grid[0] - terrain.crop_min[0] as f32) as isize;
+            let ty = (gy - terrain.origin_grid[1] - terrain.crop_min[1] as f32) as isize;
+            if tx >= 0
+                && ty >= 0
+                && let Some((ct, _, _)) = terrain.cell_at(tx as usize, ty as usize)
+                && matches!(
+                    ct,
+                    ppmap_core::TerrainCellType::Beach | ppmap_core::TerrainCellType::Land
+                )
+            {
+                shore_y = gy + 0.8;
+                break 'scan;
+            }
+        }
+    }
+
+    let mut sections = [
+        // North approach walkway connecting shoreline to main deck
+        (dx - 7.5, dx + 2.5, dy + 6.0, shore_y, 0.68f32),
+        // Main station platform (holds 80005, 10741, 10742, 10708)
+        (dx - 14.5, dx + 9.5, dy - 7.5, dy + 6.5, 0.72f32),
+        // South boarding pier down to Car_Dock
+        (dx + 0.5, dx + 6.5, south_tip, dy - 7.2, 0.62f32),
+    ];
+    sections.sort_by(|a, b| {
+        let da = project_point((a.0 + a.1) * 0.5, (a.2 + a.3) * 0.5, a.4, cam).2;
+        let db = project_point((b.0 + b.1) * 0.5, (b.2 + b.3) * 0.5, b.4, cam).2;
+        db.total_cmp(&da)
+    });
+    for (x0, x1, y0, y1, h_top) in sections {
+        paint_dock_section(window, x0, x1, y0, y1, h_top, cam, vis_w, vis_e, vis_s, vis_n, draw_cliffs);
+    }
+}
+
 struct DrawnMarker {
     depth: f32,
     sx: f32,
@@ -683,6 +880,9 @@ pub fn render_map_view(
 
                     // Collect & depth-sort markers (far -> near)
                     if let Some(ref snap) = snap_arc {
+                        // Render wooden station dock/pier over the sea bay before entity markers.
+                        paint_station_dock(window, snap, terrain, &cam, vis_w, vis_e, vis_s, vis_n, draw_cliffs);
+
                         // Map fish shadow GUID -> matched logical FishGroup (carries real species cfg, star, rainbow, king!)
                         let mut fish_by_guid: HashMap<&str, &FishGroup> = HashMap::new();
                         for fg in &snap.fish_groups {
